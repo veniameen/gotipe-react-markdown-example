@@ -3,7 +3,10 @@
 Can you change two digits without changing the rest of the Markdown? The notes have
 YAML front matter, double underscores for bold text and different line endings.
 
-[Try both notes in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe) · [Download the project](https://gotipe.com/examples/gotipe-react-markdown.zip) ([SHA-256](https://gotipe.com/examples/gotipe-react-markdown.zip.sha256))
+[**Edit both notes in your browser**](https://veniameen.github.io/gotipe-react-markdown-example/) · [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe) · [Download the project](https://gotipe.com/examples/gotipe-react-markdown.zip) ([SHA-256](https://gotipe.com/examples/gotipe-react-markdown.zip.sha256))
+
+In the browser demo, type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
+return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings. Reload to reset.
 
 ## Run it locally
 
