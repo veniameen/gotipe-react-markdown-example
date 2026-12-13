@@ -1,0 +1,44 @@
+# React Markdown editor with GoTipe and Vite
+
+Can you change two digits without changing the rest of the Markdown? The notes have
+YAML front matter, double underscores for bold text and different line endings.
+
+[Try both notes in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe) · [Download the project](https://gotipe.com/examples/gotipe-react-markdown.zip) ([SHA-256](https://gotipe.com/examples/gotipe-react-markdown.zip.sha256))
+
+## Run it locally
+
+Clone this repository or extract the project ZIP. In the folder containing
+`package.json`, use Node.js 24 with npm.
+
+```sh
+npm ci --ignore-scripts
+npm run dev
+```
+
+Open the local address Vite prints. The two buttons switch between **a.md** and **b.md**.
+The JSON below the editor shows the current Markdown strings, including hidden line endings.
+The strings stay in memory. Reloading resets both notes.
+
+1. Append `1` to **Draft A**. Switch to **b.md** and append `2` to **Draft B**.
+2. Switch back to **a.md**. You should see **Draft A1**. The second string should still contain **Draft B2**.
+3. Check that the first string keeps `title: Alpha` and `\r\n`, the second keeps `title: Beta` and `\n`, and both keep the double underscores.
+
+Run `npm run build` for the type check and production bundle. Use `npm run preview` to try that build.
+
+## Where the text goes
+
+- `src/main.tsx` mounts the app. It has a different entry point from the GoTipe starter with the ready block editor.
+- `src/App.tsx` owns the two strings. Replace the sample notes and save callback here to connect your own storage.
+- `src/MarkdownFile.tsx` creates an editor for each active file ID. It uses the Markdown snapshot from the previous save. Switching files starts a new undo history.
+
+See the [React guide](https://gotipe.com/docs/frameworks/react/?utm_source=github&utm_medium=referral&utm_campaign=react_markdown_example#run-a-react-markdown-editor-in-vite)
+and the [limits of source preservation](https://gotipe.com/docs/conversion/markdown/#limits).
+For a ready interface with the slash menu and block handles, see the separately licensed
+[PageEditor](https://gotipe.com/docs/ui/page-editor/).
+
+[Report a result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=example_result.yml&title=React%20Vite%20Markdown%20round%20trip).
+Include the browser, which step you tried and the first unexpected difference. Issues are public.
+Keep your own files, paths and credentials private.
+
+The example source and the GoTipe packages it uses are MIT licensed. See LICENSE-MIT.
+Prepared by the GoTipe project with AI assistance.
