@@ -8,10 +8,19 @@ YAML front matter, double underscores for bold text and different line endings.
 In the browser demo, type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
 return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings. Reload to reset.
 
+## Start your own project
+
+On the [original repository](https://github.com/veniameen/gotipe-react-markdown-example),
+choose **Use this template** → **Create a new repository**. Pick a name and visibility,
+then clone your copy. You can also download the ZIP above and skip GitHub setup.
+
+The workflow in a copy installs the locked dependencies and checks the production build.
+Only the original repository prepares and publishes the GitHub Pages demo. You can run
+your copy locally without setting up Pages.
+
 ## Run it locally
 
-Clone this repository or extract the project ZIP. In the folder containing
-`package.json`, use Node.js 24 with npm.
+In the folder containing `package.json`, use Node.js 24 with npm.
 
 ```sh
 npm ci --ignore-scripts
@@ -27,6 +36,23 @@ The strings stay in memory. Reloading resets both notes.
 3. Check that the first string keeps `title: Alpha` and `\r\n`, the second keeps `title: Beta` and `\n`, and both keep the double underscores.
 
 Run `npm run build` for the type check and production bundle. Use `npm run preview` to try that build.
+
+## Try a third file
+
+Add this line inside the `notes` object in [src/App.tsx](src/App.tsx), after the `b.md` entry.
+
+```ts
+"c.md": "---\ntitle: Gamma\n---\n\n__Keep this too__\n\nDraft C\n",
+```
+
+Open **c.md**, append `3` to **Draft C**, then switch to **a.md** and back.
+Look for `Draft C3` in the third saved string. The other two strings should stay
+unchanged. The extra button comes from the keys in `notes`. The save handler uses
+the file ID, so a change goes back to the file it came from.
+
+When you connect your own storage, load each file's source before mounting it.
+To try the component in an existing React app, see the
+[MarkdownFile setup with shadcn](https://gotipe.com/docs/frameworks/react/#add-markdownfile-to-an-existing-app).
 
 ## Where the text goes
 
