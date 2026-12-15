@@ -3,7 +3,7 @@
 Can you change two digits without changing the rest of the Markdown? The notes have
 YAML front matter, double underscores for bold text and different line endings.
 
-[**Edit both notes in your browser**](https://veniameen.github.io/gotipe-react-markdown-example/) · [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe) · [Download the project](https://gotipe.com/examples/gotipe-react-markdown.zip) ([SHA-256](https://gotipe.com/examples/gotipe-react-markdown.zip.sha256))
+[**Edit both notes in your browser**](https://veniameen.github.io/gotipe-react-markdown-example/) · [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe) · [Download the project with autosave and tests](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip) ([SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip.sha256))
 
 In the browser demo, type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
 return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings. Reload to reset.
@@ -15,8 +15,14 @@ Use sample text only. Type the two digits as above, then reload **in the same ta
 Open **b.md** again. The last lines should still say **Draft A1** and **Draft B2**.
 You can also compare the two strings below the editor to check the original line endings.
 
-To try this locally, clone this repository or use its template. Add `?autosave=tab` to
-the address printed by Vite. The ZIP and LiveCodes links above run the in-memory exercise.
+To run it locally, extract the ZIP above, enter `gotipe-react-autosave` and follow
+[Run it locally](#run-it-locally). Add `?autosave=tab` to the address printed by Vite.
+The plain address resets both notes on reload. Try both in the same project.
+
+For the three source files in the React guide, use the smaller
+[in-memory ZIP](https://gotipe.com/examples/gotipe-react-markdown.zip)
+([SHA-256](https://gotipe.com/examples/gotipe-react-markdown.zip.sha256)).
+That ZIP and LiveCodes reset both notes on reload.
 
 [App.tsx](src/App.tsx) passes a file ID and the serialized Markdown to
 [tabDrafts.ts](src/tabDrafts.ts) on every edit. Each note gets its own
@@ -35,9 +41,9 @@ On the [original repository](https://github.com/veniameen/gotipe-react-markdown-
 choose **Use this template** → **Create a new repository**. Pick a name and visibility,
 then clone your copy. You can also download the ZIP above and skip GitHub setup.
 
-The workflow in a copy installs the locked dependencies and checks the production build.
+The workflow in a GitHub template copy installs the locked dependencies and checks the production build.
 Only the original repository prepares and publishes the GitHub Pages demo. You can run
-your copy locally without setting up Pages.
+your copy locally without setting up Pages. The downloadable project omits the workflow.
 
 ## Run it locally
 
@@ -57,6 +63,15 @@ At the default address the strings stay in memory. Reloading resets both notes.
 3. Check that the first string keeps `title: Alpha` and `\r\n`, the second keeps `title: Beta` and `\n`, and both keep the double underscores.
 
 Run `npm test` to check draft recovery and failure handling. `npm run build` runs the tests, type check and production build. Use `npm run preview` to try that build.
+
+## Why does an empty note still have 24 bytes?
+
+In a fresh tab with autosave on, click inside **Draft A**, select all and press Backspace.
+Reload the tab. The editor is blank. The JSON for **a.md** still reads
+`---\r\ntitle: Alpha\r\n---\r\n`. The selection covered the body of the note.
+Its YAML header lives in the source snapshot. Six dashes, twelve bytes for
+`title: Alpha` and three CRLF pairs account for 24 of the original 52 bytes.
+When testing a save handler, compare the whole string even if the body looks empty.
 
 ## Try a third file
 

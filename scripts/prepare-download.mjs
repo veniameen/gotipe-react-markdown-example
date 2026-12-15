@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { lstat, readFile, writeFile } from "node:fs/promises";
+
+const files = [
+  ".gitignore",
+  "LICENSE-MIT",
+  "README.md",
+  "index.html",
+  "package-lock.json",
+  "package.json",
+  "scripts/tab-drafts.test.mjs",
+  "src/App.tsx",
+  "src/MarkdownFile.tsx",
+  "src/main.tsx",
+  "src/tabDrafts.ts",
+  "tsconfig.json",
+];
+
+export async function prepareDownload() {
+  const name = "gotipe-react-autosave";
+  const prefix = name + "/";
+  const filename = name + ".zip";
+  // Include only the reviewed sources. A checkout can also contain local drafts and credentials.
+  const archive = execFileSync("git", [
+    "archive", "--format=zip", "--prefix=" + prefix, "HEAD", "--", ...files,
+  ]);
+  const path = "dist/" + filename;
+  await writeFile(path, archive, { flag: "wx" });
+
+  const entries = execFileSync("unzip", ["-Z1", path], { encoding: "utf8" }).trimEnd().split("\n");
+  const expected = ["", "src/", "scripts/", ...files].map((entry) => prefix + entry);
+  assert.deepEqual(entries.sort(), expected.sort());
+  for (const file of files) {
+    assert((await lstat(file)).isFile(), file);
+    const bytes = execFileSync("unzip", ["-p", path, prefix + file]);
+    assert(bytes.equals(await readFile(file)), file + " differs from the committed source");
+  }
+
+  const digest = createHash("sha256").update(archive).digest("hex");
+  await writeFile(path + ".sha256", digest + "  " + filename + "\n", { flag: "wx" });
+}
