@@ -8,6 +8,27 @@ YAML front matter, double underscores for bold text and different line endings.
 In the browser demo, type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
 return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings. Reload to reset.
 
+## Try a Markdown editor with autosave
+
+[Open the same two notes with tab autosave](https://veniameen.github.io/gotipe-react-markdown-example/?autosave=tab).
+Use sample text only. Type the two digits as above, then reload **in the same tab**.
+Open **b.md** again. The last lines should still say **Draft A1** and **Draft B2**.
+You can also compare the two strings below the editor to check the original line endings.
+
+To try this locally, clone this repository or use its template. Add `?autosave=tab` to
+the address printed by Vite. The ZIP and LiveCodes links above run the in-memory exercise.
+
+[App.tsx](src/App.tsx) passes a file ID and the serialized Markdown to
+[tabDrafts.ts](src/tabDrafts.ts) on every edit. Each note gets its own
+[sessionStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage)
+key. Loading a note reads that key before the editor parses the text. An empty string
+means you cleared the note. Only a missing key brings back the sample.
+
+This is temporary browser storage for small drafts. It makes no writes to your original
+files or a server. Other pages on the same origin in the same tab can read this storage.
+If the browser blocks storage or runs out of space, copy your edits before reloading.
+A fresh, independent tab starts with the samples. A duplicated tab can inherit a copy.
+
 ## Start your own project
 
 On the [original repository](https://github.com/veniameen/gotipe-react-markdown-example),
@@ -29,13 +50,13 @@ npm run dev
 
 Open the local address Vite prints. The two buttons switch between **a.md** and **b.md**.
 The JSON below the editor shows the current Markdown strings, including hidden line endings.
-The strings stay in memory. Reloading resets both notes.
+At the default address the strings stay in memory. Reloading resets both notes.
 
 1. Append `1` to **Draft A**. Switch to **b.md** and append `2` to **Draft B**.
 2. Switch back to **a.md**. You should see **Draft A1**. The second string should still contain **Draft B2**.
 3. Check that the first string keeps `title: Alpha` and `\r\n`, the second keeps `title: Beta` and `\n`, and both keep the double underscores.
 
-Run `npm run build` for the type check and production bundle. Use `npm run preview` to try that build.
+Run `npm test` to check draft recovery and failure handling. `npm run build` runs the tests, type check and production build. Use `npm run preview` to try that build.
 
 ## Try a third file
 
@@ -66,7 +87,7 @@ For a ready interface with the slash menu and block handles, see the separately 
 [PageEditor](https://gotipe.com/docs/ui/page-editor/).
 
 [Report a result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=example_result.yml&title=React%20Vite%20Markdown%20round%20trip).
-Include the browser, which step you tried and the first unexpected difference. Issues are public.
+Include your browser and whether you tried the default or tab autosave link. Which edits survived a reload? Issues are public.
 Keep your own files, paths and credentials private.
 
 The example source and the GoTipe packages it uses are MIT licensed. See LICENSE-MIT.
