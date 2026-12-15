@@ -8,6 +8,8 @@ YAML front matter, double underscores for bold text and different line endings.
 In the browser demo, type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
 return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings. Reload to reset.
 
+[Check your own Markdown plan locally](#check-your-own-markdown-plan). No browser or upload required.
+
 ## Try a Markdown editor with autosave
 
 [Open the same two notes with tab autosave](https://veniameen.github.io/gotipe-react-markdown-example/?autosave=tab).
@@ -34,6 +36,51 @@ This is temporary browser storage for small drafts. It makes no writes to your o
 files or a server. Other pages on the same origin in the same tab can read this storage.
 If the browser blocks storage or runs out of space, copy your edits before reloading.
 A fresh, independent tab starts with the samples. A duplicated tab can inherit a copy.
+
+## Check your own Markdown plan
+
+An agent has written a plan. Can you edit one paragraph without rewriting the YAML,
+a table or the list below it? Find out before connecting an editor to your files.
+
+Download the autosave ZIP above and open a terminal in the extracted
+`gotipe-react-autosave` folder, or use a clone of this repository. Use Node.js 24.
+Run the built-in plan first. Then point the same command at a local Markdown file.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+node scripts/check-plan.mjs
+node scripts/check-plan.mjs ../PLAN.md
+```
+
+The built-in plan produces three lines.
+
+```text
+PASS open and save
+PASS one insertion on line 10
+PASS reopen and save again
+```
+
+The [check](scripts/check-plan.mjs) opens the file with the same GoTipe extensions as
+the React example, using the headless JavaScript editor in Node. It inserts
+`Reviewed ` at the start of the first single-line plain paragraph, compares all
+UTF-8 bytes against that one expected change, then parses and saves the result again.
+The check runs in memory. It never writes the file, prints its text or uploads it.
+Use UTF-8 files up to 1 MiB. Keep private documents out of the hosted demo.
+
+To pick the paragraph on line 12, run `node scripts/check-plan.mjs ../PLAN.md 12`.
+The exit code tells you what to do next.
+
+- **0** — all three comparisons passed for this edit. Test the changes your app actually makes too.
+- **1** — review the first unexpected difference. Byte and line numbers start at 1.
+  For example, try a paragraph containing `Next ![[map]]`. Editing it can escape
+  the brackets. Keep the original file until you have checked the diff.
+- **2** — the check could not finish. Choose a single line of plain text with blank
+  lines around it, outside headings, lists and code, and check the file path.
+
+Did you try this on your own plan? [Ask for integration help or share the outcome](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check).
+A short description of the task, the result and any remaining obstacle is enough.
+The issue will be public. Omit file names, paths, private text and credentials.
+If you want help reproducing a mismatch, use invented text with the same formatting.
 
 ## Start your own project
 

@@ -11,6 +11,8 @@ const files = [
   "package-lock.json",
   "package.json",
   "scripts/tab-drafts.test.mjs",
+  "scripts/check-plan.mjs",
+  "scripts/check-plan.test.mjs",
   "src/App.tsx",
   "src/MarkdownFile.tsx",
   "src/main.tsx",
@@ -20,13 +22,13 @@ const files = [
 
 export async function prepareDownload() {
   const name = "gotipe-react-autosave";
-  const prefix = name + "/";
-  const filename = name + ".zip";
+  const prefix = `${name}/`;
+  const filename = `${name}.zip`;
   // Include only the reviewed sources. A checkout can also contain local drafts and credentials.
   const archive = execFileSync("git", [
-    "archive", "--format=zip", "--prefix=" + prefix, "HEAD", "--", ...files,
+    "archive", "--format=zip", `--prefix=${prefix}`, "HEAD", "--", ...files,
   ]);
-  const path = "dist/" + filename;
+  const path = `dist/${filename}`;
   await writeFile(path, archive, { flag: "wx" });
 
   const entries = execFileSync("unzip", ["-Z1", path], { encoding: "utf8" }).trimEnd().split("\n");
@@ -35,9 +37,9 @@ export async function prepareDownload() {
   for (const file of files) {
     assert((await lstat(file)).isFile(), file);
     const bytes = execFileSync("unzip", ["-p", path, prefix + file]);
-    assert(bytes.equals(await readFile(file)), file + " differs from the committed source");
+    assert(bytes.equals(await readFile(file)), `${file} differs from the committed source`);
   }
 
   const digest = createHash("sha256").update(archive).digest("hex");
-  await writeFile(path + ".sha256", digest + "  " + filename + "\n", { flag: "wx" });
+  await writeFile(`${path}.sha256`, `${digest}  ${filename}\n`, { flag: "wx" });
 }
