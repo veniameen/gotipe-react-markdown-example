@@ -75,6 +75,21 @@ begin with plain text, for example `Review [the guide](./guide.md) today.`
 The script checks the exact line you pick. It adds the prefix before “Review”
 and verifies that the link and the rest of the document stay byte-for-byte intact.
 
+### Check a save without edits
+
+A plan with just a heading and checkboxes has no paragraph for the insertion
+test. To find out whether simply opening and saving it would change the file,
+run this after `npm ci`.
+
+```sh
+node scripts/check-plan.mjs ../PLAN.md --roundtrip
+```
+
+Look for `PASS open and save` and `PASS reopen and save again`. Both saves
+must match the original byte for byte. This checks the headless editor with
+its source snapshot. It tells you nothing about a checkbox toggle or how
+your app writes to disk.
+
 ### Replay your own edit
 
 Keep the original. Make a separate copy in a text editor, change one phrase and
@@ -96,13 +111,13 @@ replacement from the first difference to the last. A pass covers that replacemen
 only. A mismatch beside `__bold__` can mean the installed writer changed the
 underscores to stars.
 
-The exit code tells you what to do next.
+### Read the result
 
-- **0** — all three comparisons passed for this edit. Test the changes your app actually makes too.
+- **0** — both saves matched in `--roundtrip` mode, or all three comparisons passed for an edit.
 - **1** — review the first unexpected difference. Byte and line numbers start at 1.
   For example, try a paragraph containing `Next ![[map]]`. Editing it can escape
   the brackets. Keep the original file until you have checked the diff.
-- **2** — no edit was tested. Check the path, try a suggested line or choose a
+- **2** — the check could not finish. Check the path and encoding. For an edit, choose a
   single-line paragraph outside headings, lists and code blocks.
 
 Did you try the sample or your own file? [Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)

@@ -43,6 +43,48 @@ test("checks no-op, one scoped edit and reopen on the built-in release plan", ()
   );
 });
 
+test("checks an unchanged checklist with no paragraph available for an edit", () => {
+  const lines = [
+    "---", "agent:", "  code: 0042", "  time: 16:30", "---", "",
+    "# План e\u0301 📝", "", "- [ ] Read [confidential](./link.md)", "- [x] Run tests",
+  ];
+  for (const bom of ["", "\ufeff"]) {
+    for (const newline of ["\n", "\r\n"]) {
+      for (const end of ["", newline]) {
+        const result = checkFile(bom + lines.join(newline) + end, "--roundtrip");
+        assert.equal(result.status, 0);
+        assert.equal(result.output, "PASS open and save\nPASS reopen and save again\n");
+      }
+    }
+  }
+  const ordinary = checkFile(lines.join("\n"));
+  assert.equal(ordinary.status, 2);
+  assert.match(ordinary.output, /SKIP edit\..*--roundtrip/);
+});
+
+test("checks only unchanged bytes when an editable paragraph is present", () => {
+  const text = "  confidential\r\n\r\nA plain line.";
+  const result = checkFile(text, "--roundtrip");
+  assert.equal(result.status, 0);
+  assert.equal(result.output, "PASS open and save\nPASS reopen and save again\n");
+  assert.equal(checkFile(text).status, 1);
+  assert.equal(replay(text, text).status, 2);
+});
+
+test("rejects ambiguous roundtrip requests before trying either check", () => {
+  for (const args of [["--roundtrip", "2"], ["2", "--roundtrip"], ["--roundtrip", "--expect", "draft"]]) {
+    const result = checkFile("confidential", ...args);
+    assert.equal(result.status, 2);
+    assert.match(result.output, /Usage:.*--roundtrip/);
+    assert.doesNotMatch(result.output, /PASS/);
+  }
+  for (const invalid of [Buffer.from([255]), "nul\0text", Buffer.alloc(1024 * 1024 + 1, 97)]) {
+    const result = checkFile(invalid, "--roundtrip");
+    assert.equal(result.status, 2);
+    assert.doesNotMatch(result.output, /PASS/);
+  }
+});
+
 test("respects nested YAML, BOM, Unicode, duplicate text, CRLF and no final newline", () => {
   const text =
     "\ufeff---\r\nagent:\r\n  mode: confidential\r\n---\r\n\r\n# 📝\r\n\r\nПлан e\u0301\r\n\r\nПлан e\u0301";

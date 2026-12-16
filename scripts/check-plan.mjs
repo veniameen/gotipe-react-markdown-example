@@ -155,13 +155,21 @@ function replacement(before, after) {
   return { from, to, text: after.slice(from, end) };
 }
 
-async function check(source, requested, draft) {
+function checkReopen(editor, saved, expected) {
+  const reopened = parseMarkdown(saved);
+  editor.setContent(reopened.doc);
+  const again = serializeMarkdown(editor.getJSON(), reopened.snapshot);
+  return compare("reopen and save again", expected, again.text) ? 0 : 1;
+}
+
+async function check(source, { requested, draft, roundtrip = false } = {}) {
   const parsed = parseMarkdown(source);
   const editor = await createHeadlessEditor({ extensions: [FullPreset, rawBlock, rawMark] });
   try {
     editor.setContent(parsed.doc);
     const opened = serializeMarkdown(editor.getJSON(), parsed.snapshot);
     if (!compare("open and save", source, opened.text)) return 1;
+    if (roundtrip) return checkReopen(editor, opened.text, source);
 
     const replay = draft !== undefined;
     const edit = replay
@@ -176,7 +184,7 @@ async function check(source, requested, draft) {
       console.error(
         suggestion
           ? `SKIP edit. To test this paragraph, pass line ${suggestion} after the file path.`
-          : "SKIP edit. Choose a single-line plain paragraph outside a list, heading or code block.",
+          : "SKIP edit. Choose a single-line plain paragraph or use --roundtrip to check saving without edits.",
       );
       return 2;
     }
@@ -193,10 +201,7 @@ async function check(source, requested, draft) {
     const label = replay ? "your edit" : "one insertion";
     if (!compare(`${label} on line ${line}`, expected, saved.text)) return 1;
 
-    const reopened = parseMarkdown(saved.text);
-    editor.setContent(reopened.doc);
-    const again = serializeMarkdown(editor.getJSON(), reopened.snapshot);
-    return compare("reopen and save again", expected, again.text) ? 0 : 1;
+    return checkReopen(editor, saved.text, expected);
   } finally {
     editor.destroy();
   }
@@ -219,20 +224,21 @@ function readPlan(file) {
 async function main(args) {
   if (args.length === 0) return check(sample);
   const [file, option, copy] = args;
+  const roundtrip = option === "--roundtrip" && args.length === 2;
   const replay = option === "--expect" && args.length === 3;
   const byLine =
     args.length === 2 && /^[1-9]\d*$/.test(option) && Number.isSafeInteger(Number(option));
-  if (args.length > 1 && !byLine && !replay) {
-    console.error("Usage: node scripts/check-plan.mjs [file.md [line-number | --expect edited.md]]");
+  if (args.length > 1 && !byLine && !replay && !roundtrip) {
+    console.error("Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --expect edited.md]]");
     return 2;
   }
   const source = readPlan(file);
   if (source === undefined) return 2;
   if (replay) {
     const draft = readPlan(copy);
-    return draft === undefined ? 2 : check(source, undefined, draft);
+    return draft === undefined ? 2 : check(source, { draft });
   }
-  return check(source, byLine ? Number(option) : undefined);
+  return check(source, { requested: byLine ? Number(option) : undefined, roundtrip });
 }
 
 try {
