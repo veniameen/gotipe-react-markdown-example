@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { lstat, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { prepareDownload } from "./prepare-download.mjs";
+import { prepareOffline } from "./prepare-offline.mjs";
 
 // Only the Pages build uses this base path and tagged guide link.
 const base = "/gotipe-react-markdown-example/";
@@ -77,3 +78,4 @@ const hosted = html
 await writeFile("dist/licenses.txt", notices.join("\n\n"), { flag: "wx" });
 await writeFile(index, hosted);
 await prepareDownload();
+await prepareOffline();

@@ -8,7 +8,7 @@ YAML front matter, double underscores for bold text and different line endings.
 In the browser demo, type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
 return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings. Reload to reset.
 
-[Check your own Markdown plan locally](#check-your-own-markdown-plan). No browser or upload required.
+[Check your own Markdown plan locally](#check-your-own-markdown-plan). Use Node.js 24 without installing React or uploading your file.
 
 ## Try a Markdown editor with autosave
 
@@ -42,15 +42,20 @@ A fresh, independent tab starts with the samples. A duplicated tab can inherit a
 An agent has written a plan. Can you edit one paragraph without rewriting the YAML,
 a table or the list below it? Find out before connecting an editor to your files.
 
-Download the autosave ZIP above and open a terminal in the extracted
-`gotipe-react-autosave` folder, or use a clone of this repository. Use Node.js 24.
-Run the built-in plan first. Then point the same command at a local Markdown file.
+[Download the offline Markdown check (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
+and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256).
+Extract into a fresh folder and open a terminal in `gotipe-markdown-check`.
+You need Node.js 24. The editor and parser are included, so you can disconnect.
+Run the sample first, then replace `../PLAN.md` with the path to your own file.
 
 ```sh
-npm ci --ignore-scripts --no-audit --no-fund
 node scripts/check-plan.mjs
 node scripts/check-plan.mjs ../PLAN.md
 ```
+
+If you already [installed the React project](#run-it-locally), the same commands
+work there. The offline download bundles the checker from this repository and
+runs the same tests. See [the build script](scripts/prepare-offline.mjs).
 
 The built-in plan produces three lines.
 
@@ -79,7 +84,7 @@ and verifies that the link and the rest of the document stay byte-for-byte intac
 
 A plan with just a heading and checkboxes has no paragraph for the insertion
 test. To find out whether simply opening and saving it would change the file,
-run this after `npm ci`.
+run this from the same folder.
 
 ```sh
 node scripts/check-plan.mjs ../PLAN.md --roundtrip

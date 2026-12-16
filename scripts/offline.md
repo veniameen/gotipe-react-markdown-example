@@ -1,0 +1,37 @@
+# Will an edit change the rest of my Markdown?
+
+Use Node.js 24 in this extracted folder. The checker already contains the
+GoTipe editor and Markdown parser. You can disconnect before you run it.
+No npm install, browser or account is required.
+
+1. Run `node scripts/check-plan.mjs` to check the built-in sample. Expect three PASS lines.
+2. Keep your original file. Save a separate copy with a one-word change at the
+   start of a plain, single-line paragraph. For example, change “Ship Friday.”
+   to “Ship Monday.” Keep the same encoding and line endings.
+3. Replace both paths in this command. Quote paths that contain spaces.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"
+```
+
+The checker reads UTF-8 files up to 1 MiB. It edits in memory and compares the
+entire result with your copy. It never writes either file or prints their text.
+
+- **PASS** on all three steps means this particular edit matched your copy exactly.
+- **REVIEW** shows where an unexpected difference starts. Check the first save.
+  An edit beside `__bold__` can change underscores to stars.
+- **SKIP** means the checker could not replay that edit. Try changing only plain
+  text before the first link or formatting. Keep the original result unresolved.
+
+With only the original file, run `node scripts/check-plan.mjs "../PLAN.md"`
+to try one insertion. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
+for two saves without typing. Neither check replays the change in your copy.
+
+[What did you need to preserve, and what happened?](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)
+Mention whether you tried your own file or the sample. You can also
+[reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
+Both channels are public. Leave out paths, filenames, private text and credentials.
+
+[Source and React example](https://github.com/veniameen/gotipe-react-markdown-example#check-your-own-markdown-plan).
+See NOTICES.txt for versions and licenses. To run the included tests, use
+`node --test scripts/check-plan.test.mjs`. They create temporary sample files.
