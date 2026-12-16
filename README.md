@@ -53,6 +53,9 @@ node scripts/check-plan.mjs
 node scripts/check-plan.mjs ../PLAN.md
 ```
 
+Run `node scripts/check-plan.mjs --help` (or `-h`) for commands you can copy and
+two public places to ask a question. Help works offline and reads no document.
+
 If you already [installed the React project](#run-it-locally), the same commands
 work there. The offline download bundles the checker from this repository and
 runs the same tests. See [the build script](scripts/prepare-offline.mjs).

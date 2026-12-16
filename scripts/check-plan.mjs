@@ -309,7 +309,44 @@ function readPlan(file) {
   return bytes.toString();
 }
 
+const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --expect edited.md]]";
+
+function showHelp() {
+  console.log([
+    "Check a Markdown edit locally with GoTipe (Node.js 24).",
+    usage,
+    "",
+    "Try the two included files. Only line 8 should change.",
+    "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md",
+    "",
+    "Use your own UTF-8 files up to 1 MiB. Replace the quoted paths below.",
+    "Save twice without editing",
+    'node scripts/check-plan.mjs "../PLAN.md" --roundtrip',
+    "In a copy, change the first word of a single-line paragraph or top-level",
+    "list item. Keep the marker and line endings, then compare both files.",
+    'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
+    "With just the original, try an insertion in a paragraph. A line number selects it.",
+    "",
+    "The checker reads locally. It never writes or uploads your files.",
+    "Check results   0 passed   1 review the edit or diff   2 incomplete",
+    "See README.md for examples and limits.",
+    "",
+    "Need help? Say what should stay intact and whether you used a sample or your own file.",
+    "Replies are public. Omit file names, paths, private text and credentials.",
+    "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
+    "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
+  ].join("\n"));
+}
+
 async function main(args) {
+  if (args[0] === "--help" || args[0] === "-h") {
+    if (args.length !== 1) {
+      console.error(usage);
+      return 2;
+    }
+    showHelp();
+    return 0;
+  }
   if (args.length === 0) return check(sample);
   const [file, option, copy] = args;
   const roundtrip = option === "--roundtrip" && args.length === 2;
@@ -317,7 +354,7 @@ async function main(args) {
   const byLine =
     args.length === 2 && /^[1-9]\d*$/.test(option) && Number.isSafeInteger(Number(option));
   if (args.length > 1 && !byLine && !replay && !roundtrip) {
-    console.error("Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --expect edited.md]]");
+    console.error(usage);
     return 2;
   }
   const source = readPlan(file);
@@ -340,3 +377,5 @@ try {
   );
   process.exitCode = 2;
 }
+
+if (process.exitCode !== 0) console.error("For examples and help, run node scripts/check-plan.mjs --help");

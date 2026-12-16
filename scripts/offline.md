@@ -4,6 +4,9 @@ Use Node.js 24 in this extracted folder. The checker already contains the
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.
 
+Run `node scripts/check-plan.mjs --help` (or `-h`) for commands you can copy and
+two public places to ask a question. Help works offline and reads no document.
+
 ## Try the two included files
 
 Open [PLAN.md](samples/PLAN.md) and [EDITED.md](samples/EDITED.md) side by side.

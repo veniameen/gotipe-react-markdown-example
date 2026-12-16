@@ -34,6 +34,36 @@ function checkFile(source, ...args) {
   }
 }
 
+test("shows offline help without checking a file and gives a runnable first step", () => {
+  const long = run("--help");
+  assert.equal(long.status, 0);
+  assert.deepEqual(run("-h"), long);
+  assert.doesNotMatch(long.output, /File not found|^PASS |^REVIEW |^SKIP /m);
+  const example = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
+  assert.ok(long.output.split("\n").includes(example));
+  assert.match(long.output, /--roundtrip/);
+  assert.match(long.output, /UTF-8.*1 MiB/);
+  assert.match(long.output, /public.*(private|omit)/i);
+  assert.deepEqual(long.output.match(/https:\/\/\S+/g), [
+    "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
+    "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
+  ]);
+});
+
+test("points to help on an error without printing user input or links", () => {
+  const missing = run("private-note.md/missing-file.md");
+  assert.match(missing.output, /File not found/);
+  const review = checkFile("Next ![[map]]", "1");
+  assert.equal(review.status, 1);
+  assert.match(review.output, /first unexpected difference/);
+  const errors = [missing, checkFile("# confidential"), run("--help", "private-note.md")];
+  for (const error of errors) assert.equal(error.status, 2);
+  for (const result of [...errors, review]) {
+    assert.match(result.output, /node scripts\/check-plan\.mjs --help/);
+    assert.doesNotMatch(result.output, /https?:|PASS reopen/);
+  }
+});
+
 test("checks no-op, one scoped edit and reopen on the built-in release plan", () => {
   const result = run();
   assert.equal(result.status, 0);
