@@ -99,8 +99,37 @@ function compare(stage, expected, actual) {
   return false;
 }
 
-// Infer one replacement in the initial plain text of a single paragraph. The
-// expected copy is a byte-level reference. Only the original goes into the editor.
+// A list has one snapshot range. Item and text offsets are relative to that
+// range, including when a heading or front matter comes before the list.
+function listTarget({ doc, snapshot }, index, line) {
+  const range = snapshot.blocks.find((block) => block.start <= index && index <= block.end);
+  if (!range) return;
+  const list = doc.blocks.find((block) => block.id === range.id);
+  if (!["bulletList", "orderedList", "todoList"].includes(list?.type)) return;
+
+  const offset = index - range.start;
+  const row = range.tree.children.find((item) => item.start <= offset && offset <= item.end);
+  if (!row) return;
+  const item = list.children.find((child) => child.id === row.id);
+  const run = item?.content?.[0];
+  if (!run?.text?.trim() || run.marks?.length || item.children.length) return;
+  const raw = snapshot.text.slice(range.start + row.start, range.start + row.end);
+  if (/[\r\n]/.test(raw)) return;
+
+  // Use only an exact mapping for the first plain run. The list marker and
+  // checkbox are outside it, even when two rows have identical text.
+  const part = range.segments.find((seg) => seg.blockId === item.id && seg.textFrom === 0);
+  if (!part?.exact || part.textTo !== run.text.length) return;
+  const start = range.start + part.mdFrom;
+  if (snapshot.text.slice(start, range.start + part.mdTo) !== run.text) return;
+  return { blockId: item.id, line, start, text: run.text, kind: item.type };
+}
+
+function replayTarget(parsed, index, line) {
+  return paragraph(parsed.doc, parsed.snapshot, line).target ?? listTarget(parsed, index, line);
+}
+
+// The expected copy is a byte-level reference. Only the original goes into the editor.
 function plannedEdit(parsed, draft) {
   const source = parsed.snapshot.text;
   let index = 0;
@@ -108,9 +137,10 @@ function plannedEdit(parsed, draft) {
   if (index === source.length && index === draft.length) return;
   const line = lineAt(source, index);
   const desired = parseMarkdown(draft);
-  const { target } = paragraph(parsed.doc, parsed.snapshot, line);
-  const next = paragraph(desired.doc, desired.snapshot, line).target;
-  if (!target || !next || target.start !== next.start || target.text === next.text) return;
+  const target = replayTarget(parsed, index, line);
+  const next = replayTarget(desired, index, line);
+  if (!target || !next || target.kind !== next.kind) return;
+  if (target.start !== next.start || target.text === next.text) return;
 
   const before = target.text;
   const after = next.text;
@@ -147,7 +177,7 @@ function skippedEditHint(source, draft) {
     const a = before.next().value;
     const b = after.next().value;
     if (!a || !b) {
-      if (a || b) return "The line count changed. Keep the same lines and edit one paragraph.";
+      if (a || b) return "The line count changed. Keep the same lines and edit one paragraph or list item.";
       break;
     }
     if (a[1] !== b[1]) changedLines++;
@@ -157,8 +187,8 @@ function skippedEditHint(source, draft) {
     const name = { "\r\n": "CRLF", "\n": "LF", "\r": "CR" }[firstEndingChange];
     return `Keep the original line endings. The first changed one was ${name}.`;
   }
-  if (changedLines > 1) return "Text changed on multiple lines. Try one single-line paragraph.";
-  return "Change only the leading plain text of one single-line paragraph.";
+  if (changedLines > 1) return "Text changed on multiple lines. Try one single-line paragraph or list item.";
+  return "Change only the leading plain text of one single-line paragraph or top-level list item.";
 }
 
 // Select a single span. Use UTF-16 offsets, widening the selection if a shared

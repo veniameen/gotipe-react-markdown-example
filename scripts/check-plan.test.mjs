@@ -299,3 +299,59 @@ test("separates changed lines, a changed line count and ineligible Markdown", ()
     assert.doesNotMatch(result.output, /Friday|Monday|PASS your edit|PASS reopen/);
   }
 });
+
+test("replays only the chosen list item below front matter and repeated labels", () => {
+  const who = "<@11111111-1111-4111-8111-111111111111>";
+  const item = "Ask **Sam** " + who + " in [this room](./confidential).";
+  for (const [first, second] of [["- ", "- "], ["* ", "* "], ["1. ", "2. "], ["- [ ] ", "- [x] "]]) {
+    const header = "\ufeff---\r\ncode: 0042\r\n---\r\n\r\n" + first + item + "\r\n" + second;
+    const source = header + item + "\r\n";
+    const copy = header + item.replace("Ask", "Tell") + "\r\n";
+    const result = replay(source, copy);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /PASS your edit on line 6\nPASS reopen/);
+    assert.doesNotMatch(result.output, /Sam|11111111/);
+  }
+});
+
+test("supports a task label with Unicode, including an insertion at the line end", () => {
+  const source = "# Tasks\n\n- [ ] Проверить 🐲 Cafe\u0301\n- [x] Done";
+  for (const [from, to] of [["Проверить", "Обновить"], ["🐲", "🐶"], ["e\u0301", "e\u0300"], ["Done", "Done today"]]) {
+    const result = replay(source, source.replace(from, to));
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /PASS your edit on line [34]\nPASS reopen/);
+  }
+  assert.equal(checkFile(source).status, 2);
+  assert.equal(checkFile(source, "3").status, 2);
+});
+
+test("reports the pinned writer changing adjacent bold markers on the first list save", () => {
+  const before = "- Ask __Sam__ <@11111111-1111-4111-8111-111111111111>\n- Next";
+  const result = replay(before, before.replace("Ask", "Tell"));
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /REVIEW your edit on line 1 first unexpected difference at byte 8 on line 1/);
+  assert.doesNotMatch(result.output, /11111111|Sam|PASS reopen/);
+});
+
+test("does not mistake list structure, nested items or formatting for plain text", () => {
+  for (const [before, after] of [
+    ["- Ask", "* Ask"],
+    ["1. Ask", "2. Ask"],
+    ["- [x] Ask", "- [ ] Ask"],
+    ["- Ask", "- [ ] Ask"],
+    ["- Ask", "-  Ask"],
+    ["- Ask **Sam**", "- Ask **Sara**"],
+    ["- **Ask**", "- **Tell**"],
+    ["- Ask [here](./a)", "- Ask [here](./b)"],
+    ["- Ask\n  - Child", "- Tell\n  - Child"],
+    ["- Ask\n  - Child", "- Ask\n  - New"],
+    ["- Ask\n  again", "- Tell\n  again"],
+    ["- Ask\n- Ask", "- Tell\n- Tell"],
+    ["- Ask\n- Ask", "- Tell\r\n- Ask"],
+  ]) {
+    const result = replay(before, after);
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /SKIP edit/);
+    assert.doesNotMatch(result.output, /PASS your edit|PASS reopen/);
+  }
+});

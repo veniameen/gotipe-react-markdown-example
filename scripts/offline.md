@@ -6,8 +6,9 @@ No npm install, browser or account is required.
 
 1. Run `node scripts/check-plan.mjs` to check the built-in sample. Expect three PASS lines.
 2. Keep your original file. Save a separate copy with a one-word change at the
-   start of a plain, single-line paragraph. For example, change “Ship Friday.”
-   to “Ship Monday.” Keep the same encoding and line endings.
+   start of a single-line paragraph or top-level list item. For example,
+   change `- [ ] Ask **Sam**` to `- [ ] Tell **Sam**`. Keep the same
+   encoding and line endings.
 3. Replace both paths in this command. Quote paths that contain spaces.
 
 ```sh
@@ -24,10 +25,11 @@ entire result with your copy. It never writes either file or prints their text.
   one word and got a warning about line endings, check whether your editor
   converted CRLF to LF on save. Start from a fresh copy. Keep the original
   line endings, final newline and UTF-8 byte order mark (BOM) if present.
-  Edit only plain text before the first link or formatting in one paragraph.
+  Edit only the leading plain text. Leave bullets, numbers, checkboxes,
+  links and formatting intact. Skip nested and multiline items.
 
 With only the original file, run `node scripts/check-plan.mjs "../PLAN.md"`
-to try one insertion. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
+to try one insertion in a paragraph. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
 for two saves without typing. Neither check replays the change in your copy.
 
 [What did you need to preserve, and what happened?](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)

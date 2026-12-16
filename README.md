@@ -109,9 +109,22 @@ GoTipe opens the original and makes one replacement in memory. The script compar
 the result with your edited copy, then reopens it and checks again. Neither file
 is changed. The command line only needs the paths. Keep them out of public reports.
 
-Pick a single-line paragraph and edit the plain text before the first link or
-formatting. The check skips identical files, changed link destinations and edits
-spanning paragraphs. Several changes within the same plain text count as one
+Edit the leading plain text of a single-line paragraph or a single-line item in
+a top-level list. For example, take a plan consisting only of these two tasks.
+
+```md
+- [ ] Ask **Sam** about [the build](./build.md).
+- [x] Ask **Sam** about [the build](./build.md).
+```
+
+Change just the second “Ask” to “Tell” in the copy. Look for
+`PASS your edit on line 2`. The two-file check uses the position of the change
+even when the labels repeat. It also works with bullets and numbered lists.
+Keep the marker, checkbox, formatting and link destinations intact. Nested and
+multiline items, identical copies and changes to multiple lines give **SKIP**.
+The one-file insertion test still needs a paragraph.
+
+Several changes within the same plain text count as one
 replacement from the first difference to the last. A pass covers that replacement
 only. A mismatch beside `__bold__` can mean the installed writer changed the
 underscores to stars.
