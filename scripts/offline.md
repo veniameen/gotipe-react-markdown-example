@@ -20,15 +20,19 @@ entire result with your copy. It never writes either file or prints their text.
 - **PASS** on all three steps means this particular edit matched your copy exactly.
 - **REVIEW** shows where an unexpected difference starts. Check the first save.
   An edit beside `__bold__` can change underscores to stars.
-- **SKIP** means the checker could not replay that edit. Try changing only plain
-  text before the first link or formatting. Keep the original result unresolved.
+- **SKIP** means the checker could not replay that edit. If you changed just
+  one word and got a warning about line endings, check whether your editor
+  converted CRLF to LF on save. Start from a fresh copy. Keep the original
+  line endings, final newline and UTF-8 byte order mark (BOM) if present.
+  Edit only plain text before the first link or formatting in one paragraph.
 
 With only the original file, run `node scripts/check-plan.mjs "../PLAN.md"`
 to try one insertion. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
 for two saves without typing. Neither check replays the change in your copy.
 
 [What did you need to preserve, and what happened?](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)
-Mention whether you tried your own file or the sample. You can also
+Mention whether you tried your own file or the sample. If you got SKIP,
+which hint did you see and could you finish the check? You can also
 [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
 Both channels are public. Leave out paths, filenames, private text and credentials.
 

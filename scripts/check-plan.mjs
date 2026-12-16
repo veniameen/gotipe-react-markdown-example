@@ -121,6 +121,46 @@ function plannedEdit(parsed, draft) {
   return { target, ...replacement(before, after) };
 }
 
+// Only diagnose the two inputs after replay was declined. Never normalize
+// a file to make an edit eligible or include its text in the message.
+function skippedEditHint(source, draft) {
+  if (source === draft) {
+    return "The files are identical. Use --roundtrip to check a save without edits.";
+  }
+  if (source.startsWith("\ufeff") !== draft.startsWith("\ufeff")) {
+    const option = source.startsWith("\ufeff") ? "with" : "without";
+    return `The byte order mark changed. Save the copy as UTF-8 ${option} BOM.`;
+  }
+  if (/[\r\n]$/.test(source) !== /[\r\n]$/.test(draft)) {
+    return /[\r\n]$/.test(source)
+      ? "Restore the missing final newline in the copy."
+      : "Remove the extra final newline from the copy.";
+  }
+
+  // Compare one line at a time, keeping CRLF together and checking mixed endings.
+  const line = /([^\r\n]*)(\r\n?|\n|$)/g;
+  const before = source.matchAll(line);
+  const after = draft.matchAll(line);
+  let changedLines = 0;
+  let firstEndingChange;
+  for (;;) {
+    const a = before.next().value;
+    const b = after.next().value;
+    if (!a || !b) {
+      if (a || b) return "The line count changed. Keep the same lines and edit one paragraph.";
+      break;
+    }
+    if (a[1] !== b[1]) changedLines++;
+    if (a[2] !== b[2]) firstEndingChange ??= a[2];
+  }
+  if (firstEndingChange) {
+    const name = { "\r\n": "CRLF", "\n": "LF", "\r": "CR" }[firstEndingChange];
+    return `Keep the original line endings. The first changed one was ${name}.`;
+  }
+  if (changedLines > 1) return "Text changed on multiple lines. Try one single-line paragraph.";
+  return "Change only the leading plain text of one single-line paragraph.";
+}
+
 // Select a single span. Use UTF-16 offsets, widening the selection if a shared
 // prefix or suffix ends in the middle of an emoji or combining sequence.
 function replacement(before, after) {
@@ -176,7 +216,7 @@ async function check(source, { requested, draft, roundtrip = false } = {}) {
       ? plannedEdit(parsed, draft)
       : paragraph(parsed.doc, parsed.snapshot, requested);
     if (replay && !edit) {
-      console.error("SKIP edit. Change only the leading plain text of one single-line paragraph.");
+      console.error("SKIP edit.", skippedEditHint(source, draft));
       return 2;
     }
     const { target, suggestion, from = 0, to = 0, text = "Reviewed " } = edit;

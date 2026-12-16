@@ -122,8 +122,11 @@ underscores to stars.
 - **1** — review the first unexpected difference. Byte and line numbers start at 1.
   For example, try a paragraph containing `Next ![[map]]`. Editing it can escape
   the brackets. Keep the original file until you have checked the diff.
-- **2** — the check could not finish. Check the path and encoding. For an edit, choose a
-  single-line paragraph outside headings, lists and code blocks.
+- **2** — the check could not finish. Follow the suggestion after `SKIP edit.`
+  For instance, your editor may have converted CRLF to LF while saving one word.
+  Make a fresh copy with the original line endings, final newline and UTF-8 byte
+  order mark (BOM) if present. Edit one plain line outside headings, lists and
+  code blocks. For identical files, use `--roundtrip` to test an unchanged save.
 
 Did you try the sample or your own file? [Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)
 or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).

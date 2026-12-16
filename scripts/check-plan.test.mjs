@@ -256,3 +256,46 @@ test("validates the second file and rejects ambiguous arguments without exposing
     assert.equal(checkFile("Plain.", ...args).status, 2);
   }
 });
+
+test("helps distinguish identical copies from a save without edits", () => {
+  const result = replay("confidential", "confidential");
+  assert.equal(result.status, 2);
+  assert.match(result.output, /SKIP edit\. .*identical.*--roundtrip/);
+  assert.doesNotMatch(result.output, /PASS reopen/);
+});
+
+test("identifies copy formatting changes without accepting a normalized diff", () => {
+  const original = "---\r\ncode: 0042\r\n---\r\n\r\nShip Friday.\r\n\r\n- [ ] confidential\r\n";
+  const edited = original.replace("Friday", "Monday");
+  for (const [before, after, hint] of [
+    [original, edited.replaceAll("\r\n", "\n"), /line endings.*was CRLF/],
+    [original.replace("\r\n", "\n"), edited, /line endings.*was LF/],
+    [original.replaceAll("\r\n", "\r"), edited, /line endings.*was CR\./],
+    [original, edited.slice(0, -2), /missing final newline/],
+    [original.slice(0, -2), edited, /extra final newline/],
+    [original, "\ufeff" + edited, /without BOM/],
+    ["\ufeff" + original, edited, /with BOM/],
+  ]) {
+    const result = replay(before, after);
+    assert.equal(result.status, 2);
+    assert.match(result.output, hint);
+    assert.doesNotMatch(result.output, /Friday|Monday|0042|PASS your edit|PASS reopen/);
+  }
+  assert.equal(replay(original, edited).status, 0);
+});
+
+test("separates changed lines, a changed line count and ineligible Markdown", () => {
+  const original = "Ship Friday.\n\n- [ ] confidential";
+  const edited = original.replace("Friday", "Monday");
+  for (const [after, hint] of [
+    [edited.replace("[ ]", "[x]"), /multiple lines/],
+    [edited + "\n- [ ] More", /line count/],
+    [original.replace("[ ]", "[x]"), /leading plain text/],
+    ["Ship **Monday**.\n\n- [ ] confidential", /leading plain text/],
+  ]) {
+    const result = replay(original, after);
+    assert.equal(result.status, 2);
+    assert.match(result.output, hint);
+    assert.doesNotMatch(result.output, /Friday|Monday|PASS your edit|PASS reopen/);
+  }
+});
