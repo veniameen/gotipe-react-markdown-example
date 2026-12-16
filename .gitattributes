@@ -1,0 +1,2 @@
+# These sample documents exercise the exact CRLF bytes on every platform.
+samples/*.md -text whitespace=cr-at-eol

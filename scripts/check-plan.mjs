@@ -14,10 +14,10 @@ const rawMark = defineExtension({
 
 const sample = [
   "---",
-  "name: release-check",
   "tools:",
   "  docs:",
-  "    mode: local",
+  "    start: 16:30",
+  "    id: 0042",
   "---",
   "",
   "# Release checklist",

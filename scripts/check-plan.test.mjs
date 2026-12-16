@@ -43,6 +43,27 @@ test("checks no-op, one scoped edit and reopen on the built-in release plan", ()
   );
 });
 
+test("replays the sample handoff without changing the YAML, table or CRLF", () => {
+  const plan = fileURLToPath(new URL("../samples/PLAN.md", import.meta.url));
+  const copy = fileURLToPath(new URL("../samples/EDITED.md", import.meta.url));
+  const before = readFileSync(plan, "utf8");
+  const after = readFileSync(copy, "utf8");
+  assert.ok(before.startsWith("---\r\nstart: 16:30\r\nid: 0042\r\n---\r\n"));
+  assert.equal(before.split("\r\n")[7], "Update the schedule.");
+  assert.ok(before.endsWith("| Alpha | [Run](./run.md) |\r\n"));
+  assert.equal(after, before.replace("Update the schedule.", "Confirm the schedule."));
+
+  for (const [result, edit] of [
+    [run(plan), "one insertion"],
+    [run(plan, "--expect", copy), "your edit"],
+  ]) {
+    assert.equal(result.status, 0);
+    assert.equal(result.output, `PASS open and save\nPASS ${edit} on line 8\nPASS reopen and save again\n`);
+  }
+  assert.equal(readFileSync(plan, "utf8"), before);
+  assert.equal(readFileSync(copy, "utf8"), after);
+});
+
 test("checks an unchanged checklist with no paragraph available for an edit", () => {
   const lines = [
     "---", "agent:", "  code: 0042", "  time: 16:30", "---", "",

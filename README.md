@@ -57,13 +57,26 @@ If you already [installed the React project](#run-it-locally), the same commands
 work there. The offline download bundles the checker from this repository and
 runs the same tests. See [the build script](scripts/prepare-offline.mjs).
 
-The built-in plan produces three lines.
+The built-in plan has `start: 16:30` and `id: 0042` inside a nested YAML header.
+Expect these three lines.
 
 ```text
 PASS open and save
 PASS one insertion on line 10
 PASS reopen and save again
 ```
+
+To see exactly what changed, open [PLAN.md](samples/PLAN.md) and
+[EDITED.md](samples/EDITED.md). In this shorter plan, “Update the schedule.”
+becomes “Confirm the schedule.” on line 8. Both files are in the ZIP.
+
+```sh
+node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md
+```
+
+Look for `PASS your edit on line 8` between the two save checks. The time
+`16:30`, ID `0042`, table link and CRLF line endings must all stay intact.
+Then [try the same command with your own two files](#replay-your-own-edit).
 
 The [check](scripts/check-plan.mjs) opens the file with the same GoTipe extensions as
 the React example, using the headless JavaScript editor in Node. It inserts

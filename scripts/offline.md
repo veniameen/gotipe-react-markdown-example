@@ -4,12 +4,32 @@ Use Node.js 24 in this extracted folder. The checker already contains the
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.
 
-1. Run `node scripts/check-plan.mjs` to check the built-in sample. Expect three PASS lines.
-2. Keep your original file. Save a separate copy with a one-word change at the
-   start of a single-line paragraph or top-level list item. For example,
-   change `- [ ] Ask **Sam**` to `- [ ] Tell **Sam**`. Keep the same
-   encoding and line endings.
-3. Replace both paths in this command. Quote paths that contain spaces.
+## Try the two included files
+
+Open [PLAN.md](samples/PLAN.md) and [EDITED.md](samples/EDITED.md) side by side.
+On line 8, “Update the schedule.” becomes “Confirm the schedule.” The time
+`16:30`, ID `0042`, table link and CRLF line endings should all survive.
+
+```sh
+node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md
+```
+
+```text
+PASS open and save
+PASS your edit on line 8
+PASS reopen and save again
+```
+
+For an insertion on the same line, run `node scripts/check-plan.mjs samples/PLAN.md`.
+With no arguments, `node scripts/check-plan.mjs` uses a longer built-in plan
+with nested YAML. Its insertion is on line 10.
+
+## Try your own edit
+
+Keep your original file. In a separate copy, change one word at the start of
+a single-line paragraph or top-level list item. For example, change
+`- [ ] Ask **Sam**` to `- [ ] Tell **Sam**`. Keep the encoding and line endings.
+Replace both paths below. Quote paths that contain spaces.
 
 ```sh
 node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"

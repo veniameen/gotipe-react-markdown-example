@@ -63,10 +63,13 @@ export async function prepareOffline() {
     const files = new Map([
       [entry, await bundle()],
       [tests, await readFile(tests, "utf8")],
+      ["samples/PLAN.md", await readFile("samples/PLAN.md", "utf8")],
+      ["samples/EDITED.md", await readFile("samples/EDITED.md", "utf8")],
       ["README.md", await readFile("scripts/offline.md", "utf8")],
       ["NOTICES.txt", await notices()],
     ]);
     await mkdir(join(tmp, name, "scripts"), { recursive: true });
+    await mkdir(join(tmp, name, "samples"));
     const paths = [];
     for (const [file, text] of files) {
       const path = name + "/" + file;

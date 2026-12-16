@@ -4,12 +4,15 @@ import { createHash } from "node:crypto";
 import { lstat, readFile, writeFile } from "node:fs/promises";
 
 const files = [
+  ".gitattributes",
   ".gitignore",
   "LICENSE-MIT",
   "README.md",
   "index.html",
   "package-lock.json",
   "package.json",
+  "samples/PLAN.md",
+  "samples/EDITED.md",
   "scripts/tab-drafts.test.mjs",
   "scripts/check-plan.mjs",
   "scripts/check-plan.test.mjs",
@@ -32,7 +35,7 @@ export async function prepareDownload() {
   await writeFile(path, archive, { flag: "wx" });
 
   const entries = execFileSync("unzip", ["-Z1", path], { encoding: "utf8" }).trimEnd().split("\n");
-  const expected = ["", "src/", "scripts/", ...files].map((entry) => prefix + entry);
+  const expected = ["", "src/", "scripts/", "samples/", ...files].map((entry) => prefix + entry);
   assert.deepEqual(entries.sort(), expected.sort());
   for (const file of files) {
     assert((await lstat(file)).isFile(), file);
