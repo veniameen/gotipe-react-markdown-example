@@ -43,27 +43,46 @@ function lineAt(source, offset) {
   return 1 + (source.slice(0, offset).match(/\r\n?|\n/g)?.length ?? 0);
 }
 
-function paragraph(doc, snapshot, requested) {
-  const starts = [0];
-  for (const match of snapshot.text.matchAll(/\r\n?|\n/g))
-    starts.push(match.index + match[0].length);
-  if (requested !== undefined && requested > starts.length) return undefined;
-  // Compute the expected edit from the input, independently of serialization.
-  // Avoid guessing at cursor positions inside markup, lists or multiline blocks.
-  const ranges = new Map(snapshot.blocks.map((block) => [block.id, block]));
-  for (const block of doc.blocks) {
-    if (block.type !== "paragraph" || block.content?.length !== 1) continue;
-    const run = block.content[0];
-    const range = ranges.get(block.id);
-    if (!range || run.marks?.length || !run.text.trim() || /[\r\n]/.test(run.text)) continue;
-    if (snapshot.text.slice(range.start, range.end) !== run.text) continue;
-    if (
-      requested !== undefined &&
-      range.start !== starts[requested - 1] + (requested === 1 ? snapshot.bom.length : 0)
-    )
-      continue;
-    return { blockId: block.id, line: lineAt(snapshot.text, range.start), start: range.start };
+function paragraphStart(snapshot, requested) {
+  let start = snapshot.bom.length;
+  if (requested > 1) {
+    let line = 1;
+    for (const match of snapshot.text.matchAll(/\r\n?|\n/g)) {
+      if (++line === requested) {
+        start = match.index + match[0].length;
+        break;
+      }
+    }
+    if (line < requested) return -1;
   }
+  // Snapshot ranges begin after indentation. Compare those spaces on save too.
+  while (snapshot.text[start] === " ") start++;
+  return start;
+}
+
+function paragraph(doc, snapshot, requested) {
+  // Compute the insertion point from the input, independently of serialization.
+  // Never guess a cursor position inside markup, lists or multiline blocks.
+  const ranges = new Map(snapshot.blocks.map((block) => [block.id, block]));
+  const start = requested === undefined ? undefined : paragraphStart(snapshot, requested);
+  let suggestion;
+  for (const block of doc.blocks) {
+    if (block.type !== "paragraph") continue;
+    const run = block.content?.[0];
+    const range = ranges.get(block.id);
+    if (!range || run?.marks?.length || !run?.text?.trim()) continue;
+    if (start !== undefined && range.start !== start) continue;
+    const raw = snapshot.text.slice(range.start, range.end);
+    if (/[\r\n]/.test(raw) || !raw.startsWith(run.text)) continue;
+    const plain = block.content.length === 1 && raw === run.text;
+    if (plain || requested !== undefined) {
+      const line = lineAt(snapshot.text, range.start);
+      return { target: { blockId: block.id, line, start: range.start } };
+    }
+    // A formatted line can change on save. Let the caller choose it explicitly.
+    suggestion ??= lineAt(snapshot.text, range.start);
+  }
+  return { suggestion };
 }
 
 function compare(stage, expected, actual) {
@@ -88,10 +107,12 @@ async function check(source, requested) {
     const opened = serializeMarkdown(editor.getJSON(), parsed.snapshot);
     if (!compare("open and save", source, opened.text)) return 1;
 
-    const target = paragraph(parsed.doc, parsed.snapshot, requested);
+    const { target, suggestion } = paragraph(parsed.doc, parsed.snapshot, requested);
     if (!target) {
       console.error(
-        "SKIP edit. Choose a single-line plain paragraph outside a list, heading or code block.",
+        suggestion
+          ? `SKIP edit. To test this paragraph, pass line ${suggestion} after the file path.`
+          : "SKIP edit. Choose a single-line plain paragraph outside a list, heading or code block.",
       );
       return 2;
     }

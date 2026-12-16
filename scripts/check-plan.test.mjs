@@ -84,3 +84,52 @@ test("rejects malformed, binary, oversized and missing inputs without echoing pa
   assert.equal(run("private-note.md/missing-file.md").status, 2);
   assert.equal(run(tmpdir()).status, 2);
 });
+
+test("suggests the exact line of a formatted paragraph, then checks it only by request", () => {
+  const text =
+    "\ufeff# Title\r\n\r\nCheck [the plan](./plan.md) for **confidential** notes.\r\n\r\n* Draft\r\n";
+  const first = checkFile(text);
+  assert.equal(first.status, 2);
+  assert.match(first.output, /SKIP edit\..*line 3/);
+  assert.doesNotMatch(first.output, /insertion|plan\.md/);
+  const retry = checkFile(text, "3");
+  assert.equal(retry.status, 0);
+  assert.match(retry.output, /PASS one insertion on line 3\nPASS reopen/);
+  assert.equal(checkFile(text, "1").status, 2);
+});
+
+test("keeps the plain default and flags changes to formatting on an explicit line", () => {
+  const text = "Keep __confidential__\n\nPlain sentence.\n";
+  const first = checkFile(text);
+  assert.equal(first.status, 0);
+  assert.match(first.output, /PASS one insertion on line 3/);
+  const retry = checkFile(text, "1");
+  assert.equal(retry.status, 1);
+  assert.match(retry.output, /REVIEW one insertion on line 1/);
+  assert.doesNotMatch(retry.output, /PASS reopen/);
+});
+
+test("does not offer or edit text inside markup, a list, a fence or a multiline paragraph", () => {
+  for (const text of [
+    "**confidential** first.\n",
+    "* See [confidential](https://example.com)\n",
+    "\x60\x60\x60\nSee **confidential**\n\x60\x60\x60\n",
+    "See **confidential**\nsecond line\n",
+  ]) {
+    const first = checkFile(text);
+    assert.equal(first.status, 2);
+    assert.doesNotMatch(first.output, /line [0-9]/);
+    assert.equal(checkFile(text, "1").status, 2);
+  }
+});
+
+test("keeps a visible indentation warning instead of passing a later paragraph", () => {
+  for (const text of ["  confidential\n\nSecond.\n", "\ufeff   confidential\r\n"]) {
+    for (const result of [checkFile(text), checkFile(text, "1")]) {
+      assert.equal(result.status, 1);
+      assert.match(result.output, /REVIEW one insertion on line 1/);
+      assert.doesNotMatch(result.output, /PASS reopen/);
+    }
+  }
+  assert.equal(checkFile("    confidential\n", "1").status, 2);
+});

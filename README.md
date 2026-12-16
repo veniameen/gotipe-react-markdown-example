@@ -68,14 +68,21 @@ The check runs in memory. It never writes the file, prints its text or uploads i
 Use UTF-8 files up to 1 MiB. Keep private documents out of the hosted demo.
 
 To pick the paragraph on line 12, run `node scripts/check-plan.mjs ../PLAN.md 12`.
+If the file has no plain paragraph, you may see a suggestion such as
+`SKIP edit. To test this paragraph, pass line 3 after the file path.`
+Run `node scripts/check-plan.mjs ../PLAN.md 3` to try that line. It needs to
+begin with plain text, for example `Review [the guide](./guide.md) today.`
+The script checks the exact line you pick. It adds the prefix before “Review”
+and verifies that the link and the rest of the document stay byte-for-byte intact.
+
 The exit code tells you what to do next.
 
 - **0** — all three comparisons passed for this edit. Test the changes your app actually makes too.
 - **1** — review the first unexpected difference. Byte and line numbers start at 1.
   For example, try a paragraph containing `Next ![[map]]`. Editing it can escape
   the brackets. Keep the original file until you have checked the diff.
-- **2** — the check could not finish. Choose a single line of plain text with blank
-  lines around it, outside headings, lists and code, and check the file path.
+- **2** — no edit was tested. Check the path, try a suggested line or choose a
+  single-line paragraph outside headings, lists and code blocks.
 
 Did you try this on your own plan? [Ask for integration help or share the outcome](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check).
 A short description of the task, the result and any remaining obstacle is enough.
