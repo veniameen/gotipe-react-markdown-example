@@ -77,7 +77,7 @@ function paragraph(doc, snapshot, requested) {
     const plain = block.content.length === 1 && raw === run.text;
     if (plain || requested !== undefined) {
       const line = lineAt(snapshot.text, range.start);
-      return { target: { blockId: block.id, line, start: range.start } };
+      return { target: { blockId: block.id, line, start: range.start, text: run.text } };
     }
     // A formatted line can change on save. Let the caller choose it explicitly.
     suggestion ??= lineAt(snapshot.text, range.start);
@@ -99,7 +99,63 @@ function compare(stage, expected, actual) {
   return false;
 }
 
-async function check(source, requested) {
+// Infer one replacement in the initial plain text of a single paragraph. The
+// expected copy is a byte-level reference. Only the original goes into the editor.
+function plannedEdit(parsed, draft) {
+  const source = parsed.snapshot.text;
+  let index = 0;
+  while (index < source.length && source[index] === draft[index]) index++;
+  if (index === source.length && index === draft.length) return;
+  const line = lineAt(source, index);
+  const desired = parseMarkdown(draft);
+  const { target } = paragraph(parsed.doc, parsed.snapshot, line);
+  const next = paragraph(desired.doc, desired.snapshot, line).target;
+  if (!target || !next || target.start !== next.start || target.text === next.text) return;
+
+  const before = target.text;
+  const after = next.text;
+  // Everything outside the two plain runs must be identical, including the BOM,
+  // indentation, markup and line endings. Never paste changed markup as text.
+  const tail = source.slice(target.start + before.length);
+  if (index < target.start || tail !== draft.slice(next.start + after.length)) return;
+  return { target, ...replacement(before, after) };
+}
+
+// Select a single span. Use UTF-16 offsets, widening the selection if a shared
+// prefix or suffix ends in the middle of an emoji or combining sequence.
+function replacement(before, after) {
+  let from = 0;
+  while (from < before.length && before[from] === after[from]) from++;
+  let to = before.length;
+  let end = after.length;
+  while (to > from && end > from && before[to - 1] === after[end - 1]) {
+    to--;
+    end--;
+  }
+
+  const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  const a = segmenter.segment(before);
+  const b = segmenter.segment(after);
+  function start(parts, offset) {
+    return parts.containing(offset)?.index ?? offset;
+  }
+  function extra(parts, offset) {
+    const group = parts.containing(offset);
+    if (!group || group.index === offset) return 0;
+    return group.index + group.segment.length - offset;
+  }
+  from = Math.min(start(a, from), start(b, from));
+  // One side may group the common suffix differently, e.g. a flag emoji.
+  for (;;) {
+    const more = Math.max(extra(a, to), extra(b, end));
+    if (!more) break;
+    to += more;
+    end += more;
+  }
+  return { from, to, text: after.slice(from, end) };
+}
+
+async function check(source, requested, draft) {
   const parsed = parseMarkdown(source);
   const editor = await createHeadlessEditor({ extensions: [FullPreset, rawBlock, rawMark] });
   try {
@@ -107,7 +163,15 @@ async function check(source, requested) {
     const opened = serializeMarkdown(editor.getJSON(), parsed.snapshot);
     if (!compare("open and save", source, opened.text)) return 1;
 
-    const { target, suggestion } = paragraph(parsed.doc, parsed.snapshot, requested);
+    const replay = draft !== undefined;
+    const edit = replay
+      ? plannedEdit(parsed, draft)
+      : paragraph(parsed.doc, parsed.snapshot, requested);
+    if (replay && !edit) {
+      console.error("SKIP edit. Change only the leading plain text of one single-line paragraph.");
+      return 2;
+    }
+    const { target, suggestion, from = 0, to = 0, text = "Reviewed " } = edit;
     if (!target) {
       console.error(
         suggestion
@@ -116,19 +180,18 @@ async function check(source, requested) {
       );
       return 2;
     }
-    const prefix = "Reviewed ";
-    const ok = editor
-      .chain()
-      .setSelection({ type: "cursor", blockId: target.blockId, offset: 0 })
-      .insertText(prefix)
-      .run();
-    if (!ok) {
-      console.error("REVIEW editor declined the insertion");
+    const { blockId, start, line } = target;
+    const selection = from === to
+      ? { type: "cursor", blockId, offset: from }
+      : { type: "text", blockId, from, to };
+    if (!editor.chain().setSelection(selection).insertText(text).run()) {
+      console.error("REVIEW editor declined the edit");
       return 1;
     }
     const saved = serializeMarkdown(editor.getJSON(), opened.snapshot);
-    const expected = source.slice(0, target.start) + prefix + source.slice(target.start);
-    if (!compare(`one insertion on line ${target.line}`, expected, saved.text)) return 1;
+    const expected = draft ?? (source.slice(0, start) + text + source.slice(start));
+    const label = replay ? "your edit" : "one insertion";
+    if (!compare(`${label} on line ${line}`, expected, saved.text)) return 1;
 
     const reopened = parseMarkdown(saved.text);
     editor.setContent(reopened.doc);
@@ -139,27 +202,37 @@ async function check(source, requested) {
   }
 }
 
-async function main(args) {
-  const [file, line] = args;
-  if (
-    args.length > 2 ||
-    (line !== undefined && (!/^[1-9]\d*$/.test(line) || !Number.isSafeInteger(Number(line))))
-  ) {
-    console.error("Usage: node scripts/check-plan.mjs [file.md [line-number]]");
-    return 2;
-  }
-  if (file === undefined) return check(sample);
+function readPlan(file) {
   const stat = statSync(file);
   if (!stat.isFile() || stat.size > 1024 * 1024) {
     console.error("Choose a regular Markdown file up to 1 MiB.");
-    return 2;
+    return;
   }
   const bytes = readFileSync(file);
   if (!isUtf8(bytes) || bytes.includes(0)) {
     console.error("Choose UTF-8 Markdown without NUL bytes.");
+    return;
+  }
+  return bytes.toString();
+}
+
+async function main(args) {
+  if (args.length === 0) return check(sample);
+  const [file, option, copy] = args;
+  const replay = option === "--expect" && args.length === 3;
+  const byLine =
+    args.length === 2 && /^[1-9]\d*$/.test(option) && Number.isSafeInteger(Number(option));
+  if (args.length > 1 && !byLine && !replay) {
+    console.error("Usage: node scripts/check-plan.mjs [file.md [line-number | --expect edited.md]]");
     return 2;
   }
-  return check(bytes.toString(), line === undefined ? undefined : Number(line));
+  const source = readPlan(file);
+  if (source === undefined) return 2;
+  if (replay) {
+    const draft = readPlan(copy);
+    return draft === undefined ? 2 : check(source, undefined, draft);
+  }
+  return check(source, byLine ? Number(option) : undefined);
 }
 
 try {

@@ -75,6 +75,27 @@ begin with plain text, for example `Review [the guide](./guide.md) today.`
 The script checks the exact line you pick. It adds the prefix before “Review”
 and verifies that the link and the rest of the document stay byte-for-byte intact.
 
+### Replay your own edit
+
+Keep the original. Make a separate copy in a text editor, change one phrase and
+save the copy with the same encoding and line endings. For example, change
+`Ship Friday.` to `Ship Monday.` above a task list. Run this from the same folder.
+
+```sh
+node scripts/check-plan.mjs ../PLAN.md --expect ../EDITED.md
+```
+
+GoTipe opens the original and makes one replacement in memory. The script compares
+the result with your edited copy, then reopens it and checks again. Neither file
+is changed. The command line only needs the paths. Keep them out of public reports.
+
+Pick a single-line paragraph and edit the plain text before the first link or
+formatting. The check skips identical files, changed link destinations and edits
+spanning paragraphs. Several changes within the same plain text count as one
+replacement from the first difference to the last. A pass covers that replacement
+only. A mismatch beside `__bold__` can mean the installed writer changed the
+underscores to stars.
+
 The exit code tells you what to do next.
 
 - **0** — all three comparisons passed for this edit. Test the changes your app actually makes too.
@@ -84,9 +105,10 @@ The exit code tells you what to do next.
 - **2** — no edit was tested. Check the path, try a suggested line or choose a
   single-line paragraph outside headings, lists and code blocks.
 
-Did you try this on your own plan? [Ask for integration help or share the outcome](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check).
-A short description of the task, the result and any remaining obstacle is enough.
-The issue will be public. Omit file names, paths, private text and credentials.
+Did you try the sample or your own file? [Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)
+or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
+What did you need to keep intact, and what happened? Both replies are public.
+Omit file names, paths, private text and credentials.
 If you want help reproducing a mismatch, use invented text with the same formatting.
 
 ## Start your own project

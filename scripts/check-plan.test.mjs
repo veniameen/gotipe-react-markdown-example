@@ -133,3 +133,84 @@ test("keeps a visible indentation warning instead of passing a later paragraph",
   }
   assert.equal(checkFile("    confidential\n", "1").status, 2);
 });
+
+function replay(before, after) {
+  const dir = mkdtempSync(join(tmpdir(), "plan-check-"));
+  const file = join(dir, "private-note.md");
+  const expected = join(dir, "confidential draft.md");
+  try {
+    writeFileSync(file, before);
+    writeFileSync(expected, after);
+    const result = run(file, "--expect", expected);
+    assert.deepEqual(readFileSync(file), Buffer.from(before));
+    assert.deepEqual(readFileSync(expected), Buffer.from(after));
+    assert.deepEqual(readdirSync(dir).sort(), ["confidential draft.md", "private-note.md"]);
+    return result;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("replays the requested Friday edit beside a link, leaving the other Friday intact", () => {
+  const title = "\ufeff---\r\ncode: 0042\r\n---\r\n\r\nShip Friday.\r\n\r\n";
+  const plan = title + "Ship Friday. Read [this](./confidential.md).\r\n\r\n- [ ] Check **0042**";
+  const result = replay(plan, plan.replace("Friday. Read", "Monday. Read"));
+  assert.equal(result.status, 0);
+  assert.equal(
+    result.output,
+    "PASS open and save\nPASS your edit on line 7\nPASS reopen and save again\n",
+  );
+});
+
+test("supports a replacement, insertion or removal in the first plain run", () => {
+  for (const [before, after] of [
+    ["👩‍💻 План 🐲.", "👩‍💻 План 🐶."],
+    ["Cafe\u0301", "Cafe\u0300"],
+    ["confidential", "New confidential"],
+    ["Ship today.", "Ship."],
+    ["Ship", "Ship now"],
+  ]) {
+    const result = replay(before, after);
+    assert.equal(result.status, 0);
+    assert.match(result.output, /PASS your edit on line 1\nPASS reopen/);
+  }
+});
+
+test("reports extra source changes made by the installed Markdown writer", () => {
+  for (const before of ["Ship Friday. __confidential__", "Ship Friday. ![[map]]", "  Ship Friday."]) {
+    const result = replay(before, before.replace("Friday", "Monday"));
+    assert.equal(result.status, 1);
+    assert.match(result.output, /REVIEW your edit on line 1 first unexpected difference at byte/);
+    assert.doesNotMatch(result.output, /PASS reopen/);
+  }
+});
+
+test("declines identical files or a change outside one eligible run", () => {
+  for (const [before, after] of [
+    ["Plain.", "Plain."],
+    ["Original.\n\nTwo.", "First.\n\nSecond."],
+    ["---\na: 1\n---\n\nOK", "---\na: 2\n---\n\nOK"],
+    ["# confidential", "# Other"],
+    ["- [ ] Review", "- [x] Review"],
+    ["A\nB", "A\nC"],
+    ["Ship [Friday](./a)", "Ship [Friday](./b)"],
+    ["Ship Friday.", "Ship **Monday**."],
+    ["Ship Friday.\n", "Ship Monday.\r\n"],
+    ["Ship", "\ufeffShip now"],
+    ["Ship", "Ship\n\nMore"],
+  ]) {
+    const result = replay(before, after);
+    assert.equal(result.status, 2);
+    assert.match(result.output, /SKIP edit/);
+    assert.doesNotMatch(result.output, /PASS your edit|PASS reopen/);
+  }
+});
+
+test("validates the second file and rejects ambiguous arguments without exposing paths", () => {
+  for (const draft of [Buffer.from([255]), "nul\0text", Buffer.alloc(1024 * 1024 + 1, 97)]) {
+    assert.equal(replay("confidential", draft).status, 2);
+  }
+  for (const args of [["--expect"], ["--expect", "confidential.md"], ["3", "confidential.md"]]) {
+    assert.equal(checkFile("Plain.", ...args).status, 2);
+  }
+});
