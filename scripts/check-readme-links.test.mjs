@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { checkReadmeLinks } from "./check-readme-links.mjs";
+
+test("the project ZIP omits the build script even when it exists in the checkout", () => {
+  const files = new Set(["README.md", "scripts/check-plan.mjs"]);
+  assert.throws(
+    () => checkReadmeLinks("See [the build script](scripts/prepare-offline.mjs).", files),
+    /missing archive file: scripts\/prepare-offline\.mjs/,
+  );
+  checkReadmeLinks([
+    "[Read the build script](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/scripts/prepare-offline.mjs)",
+    "[Open the checker](./scripts/check-plan.mjs) or [read the result](#read-the-result).",
+    "Example text: `[the guide](./guide.md)`.",
+    "```md\n- [ ] Read [the build](./build.md).\n```",
+  ].join("\n\n"), files);
+});
+
+test("nested and reference links resolve against the files in each download", () => {
+  const text = '- [Sample](samples/PLAN.md#edit) and [copy][edit]\n\n[edit]: <samples/my copy.md> "Edit"';
+  const files = new Map([["samples/PLAN.md", ""], ["samples/my copy.md", ""]]);
+  checkReadmeLinks(text, files);
+  for (const name of files.keys()) {
+    const incomplete = new Map(files);
+    incomplete.delete(name);
+    assert.throws(() => checkReadmeLinks(text, incomplete), { message: "README.md links to missing archive file: " + name });
+  }
+});

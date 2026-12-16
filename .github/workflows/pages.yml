@@ -3,7 +3,6 @@ name: Check and deploy the React Markdown example
 on:
   push:
     branches: [main]
-    paths-ignore: [README.md]
   pull_request:
   workflow_dispatch:
 
@@ -33,6 +32,9 @@ jobs:
       - name: Build the original GitHub Pages demo
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: npm run build -- --base=/gotipe-react-markdown-example/
+      - name: Check README links in project downloads
+        if: github.repository == 'veniameen/gotipe-react-markdown-example'
+        run: node --test scripts/check-readme-links.test.mjs
       - name: Verify the original demo and prepare its notices
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: node scripts/prepare-pages.mjs

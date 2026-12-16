@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { build } from "vite";
+import { checkReadmeLinks } from "./check-readme-links.mjs";
 
 const name = "gotipe-markdown-check";
 const entry = "scripts/check-plan.mjs";
@@ -88,6 +89,7 @@ export async function prepareOffline() {
     execFileSync("unzip", ["-q", zip, "-d", extracted]);
     const cwd = join(extracted, name);
     for (const [file, text] of files) assert.equal(await readFile(join(cwd, file), "utf8"), text);
+    checkReadmeLinks(files.get("README.md"), files);
     // Run the same suite from the extracted download, outside the installed project.
     execFileSync(process.execPath, ["--test", tests], { cwd, stdio: "inherit" });
     const bytes = await readFile(zip);

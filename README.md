@@ -57,8 +57,9 @@ Run `node scripts/check-plan.mjs --help` (or `-h`) for commands you can copy and
 two public places to ask a question. Help works offline and reads no document.
 
 If you already [installed the React project](#run-it-locally), the same commands
-work there. The offline download bundles the checker from this repository and
-runs the same tests. See [the build script](scripts/prepare-offline.mjs).
+work there. To see what goes into the offline ZIP, read the
+[build script on GitHub](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/scripts/prepare-offline.mjs).
+It bundles the checker with GoTipe and runs the same tests on the extracted copy.
 
 The built-in plan has `start: 16:30` and `id: 0042` inside a nested YAML header.
 Expect these three lines.

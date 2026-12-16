@@ -64,5 +64,7 @@ which hint did you see and could you finish the check? You can also
 Both channels are public. Leave out paths, filenames, private text and credentials.
 
 [Source and React example](https://github.com/veniameen/gotipe-react-markdown-example#check-your-own-markdown-plan).
-See NOTICES.txt for versions and licenses. To run the included tests, use
+See `NOTICES.txt` for the versions and licenses in this ZIP. The
+[build script on GitHub](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/scripts/prepare-offline.mjs)
+shows how the editor and parser get bundled. To run the included tests offline, use
 `node --test scripts/check-plan.test.mjs`. They create temporary sample files.

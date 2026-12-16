@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstat, readFile, writeFile } from "node:fs/promises";
+import { checkReadmeLinks } from "./check-readme-links.mjs";
 
 const files = [
   ".gitattributes",
@@ -43,6 +44,7 @@ export async function prepareDownload() {
     assert(bytes.equals(await readFile(file)), `${file} differs from the committed source`);
   }
 
+  checkReadmeLinks(await readFile("README.md", "utf8"), new Set(files));
   const digest = createHash("sha256").update(archive).digest("hex");
   await writeFile(`${path}.sha256`, `${digest}  ${filename}\n`, { flag: "wx" });
 }
