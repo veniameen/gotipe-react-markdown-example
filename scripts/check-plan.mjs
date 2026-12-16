@@ -99,18 +99,7 @@ function compare(stage, expected, actual) {
   return false;
 }
 
-// A list has one snapshot range. Item and text offsets are relative to that
-// range, including when a heading or front matter comes before the list.
-function listTarget({ doc, snapshot }, index, line) {
-  const range = snapshot.blocks.find((block) => block.start <= index && index <= block.end);
-  if (!range) return;
-  const list = doc.blocks.find((block) => block.id === range.id);
-  if (!["bulletList", "orderedList", "todoList"].includes(list?.type)) return;
-
-  const offset = index - range.start;
-  const row = range.tree.children.find((item) => item.start <= offset && offset <= item.end);
-  if (!row) return;
-  const item = list.children.find((child) => child.id === row.id);
+function listLabel(snapshot, range, row, item, part, line) {
   const run = item?.content?.[0];
   if (!run?.text?.trim() || run.marks?.length || item.children.length) return;
   const raw = snapshot.text.slice(range.start + row.start, range.start + row.end);
@@ -118,11 +107,31 @@ function listTarget({ doc, snapshot }, index, line) {
 
   // Use only an exact mapping for the first plain run. The list marker and
   // checkbox are outside it, even when two rows have identical text.
-  const part = range.segments.find((seg) => seg.blockId === item.id && seg.textFrom === 0);
   if (!part?.exact || part.textTo !== run.text.length) return;
   const start = range.start + part.mdFrom;
   if (snapshot.text.slice(start, range.start + part.mdTo) !== run.text) return;
   return { blockId: item.id, line, start, text: run.text, kind: item.type };
+}
+
+// With an index, only the row containing the edit can match. Without one,
+// look for a possible next step, without choosing an edit for the caller.
+function listTarget({ doc, snapshot }, index, line) {
+  const ranges = new Map(snapshot.blocks.map((block) => [block.id, block]));
+  for (const list of doc.blocks) {
+    if (!["bulletList", "orderedList", "todoList"].includes(list.type)) continue;
+    const range = ranges.get(list.id);
+    if (!range || (index !== undefined && (index < range.start || index > range.end))) continue;
+    const items = new Map(list.children.map((item) => [item.id, item]));
+    const starts = new Map();
+    for (const part of range.segments) {
+      if (part.textFrom === 0 && !starts.has(part.blockId)) starts.set(part.blockId, part);
+    }
+    for (const row of range.tree.children) {
+      if (index !== undefined && (index < range.start + row.start || index > range.start + row.end)) continue;
+      const label = listLabel(snapshot, range, row, items.get(row.id), starts.get(row.id), line);
+      if (label || index !== undefined) return label;
+    }
+  }
 }
 
 function replayTarget(parsed, index, line) {
@@ -251,6 +260,15 @@ async function check(source, { requested, draft, roundtrip = false } = {}) {
     }
     const { target, suggestion, from = 0, to = 0, text = "Reviewed " } = edit;
     if (!target) {
+      if (requested === undefined && !suggestion && listTarget(parsed)) {
+        console.error(
+          "SKIP edit. No plain paragraph. Use --roundtrip to check saving without edits.\n" +
+          "In a copy, change one word at the start of a top-level list item. Keep the marker and formatting.\n" +
+          "Replace both paths in this command.\n" +
+          "node scripts/check-plan.mjs ../PLAN.md --expect ../EDITED.md",
+        );
+        return 2;
+      }
       console.error(
         suggestion
           ? `SKIP edit. To test this paragraph, pass line ${suggestion} after the file path.`

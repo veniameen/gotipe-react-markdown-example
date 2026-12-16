@@ -83,8 +83,9 @@ and verifies that the link and the rest of the document stay byte-for-byte intac
 ### Check a save without edits
 
 A plan with just a heading and checkboxes has no paragraph for the insertion
-test. To find out whether simply opening and saving it would change the file,
-run this from the same folder.
+test. If you see a command with `--expect`, you can [test a change to a list
+item](#replay-your-own-edit) using a copy. To check whether simply opening and
+saving the original would change it, run this from the same folder.
 
 ```sh
 node scripts/check-plan.mjs ../PLAN.md --roundtrip
@@ -138,8 +139,9 @@ underscores to stars.
 - **2** — the check could not finish. Follow the suggestion after `SKIP edit.`
   For instance, your editor may have converted CRLF to LF while saving one word.
   Make a fresh copy with the original line endings, final newline and UTF-8 byte
-  order mark (BOM) if present. Edit one plain line outside headings, lists and
-  code blocks. For identical files, use `--roundtrip` to test an unchanged save.
+  order mark (BOM) if present. A line number selects a paragraph. For a list
+  item, change the leading plain text in a copy and use `--expect` instead.
+  For identical files, use `--roundtrip` to test an unchanged save.
 
 Did you try the sample or your own file? [Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)
 or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).

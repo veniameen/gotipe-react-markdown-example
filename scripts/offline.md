@@ -29,7 +29,9 @@ entire result with your copy. It never writes either file or prints their text.
   links and formatting intact. Skip nested and multiline items.
 
 With only the original file, run `node scripts/check-plan.mjs "../PLAN.md"`
-to try one insertion in a paragraph. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
+to try one insertion in a paragraph. If the plan has only a task list, the
+checker can suggest the two-file command above. Keep the checkbox as it is
+and edit the first word of the task in the copy. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
 for two saves without typing. Neither check replays the change in your copy.
 
 [What did you need to preserve, and what happened?](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)

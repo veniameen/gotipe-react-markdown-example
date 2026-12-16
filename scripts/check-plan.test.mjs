@@ -355,3 +355,36 @@ test("does not mistake list structure, nested items or formatting for plain text
     assert.doesNotMatch(result.output, /PASS your edit|PASS reopen/);
   }
 });
+
+test("offers the two-copy check for a list without suggesting a paragraph number", () => {
+  for (const [marker, next] of [["- ", "- "], ["1. ", "2. "], ["- [ ] ", "- [x] "]]) {
+    const source = [
+      "\ufeff---", "id: 0042", "start: 16:30", "---", "", "# Tasks", "",
+      marker + "**confidential**", next + "Read 🐲 [the guide](./private-note.md)",
+    ].join("\r\n");
+    const first = checkFile(source);
+    assert.equal(first.status, 2);
+    assert.match(first.output, /SKIP edit\..*--roundtrip/);
+    assert.match(first.output, /node scripts\/check-plan\.mjs \.\.\/PLAN\.md --expect \.\.\/EDITED\.md/);
+    assert.doesNotMatch(first.output, /line [0-9]|Read|0042|16:30|🐲|PASS reopen/);
+    const retry = replay(source, source.replace("Read", "Check"));
+    assert.equal(retry.status, 0, retry.output);
+    assert.match(retry.output, /PASS your edit on line 9\nPASS reopen/);
+  }
+});
+
+test("keeps a requested line, a paragraph suggestion or an unsupported list out of the list hint", () => {
+  for (const [source, ...args] of [
+    ["# Tasks\n\n- Read", "1"],
+    ["# Tasks\n\n- Read", "3"],
+    ["See [the guide](./guide.md)\n\n- Read"],
+    ["- [ ] **confidential**"],
+    ["- Ask\n  - Child"],
+    ["- Ask\n  again"],
+    ["# Tasks\n\n```\n- Read\n```"],
+  ]) {
+    const result = checkFile(source, ...args);
+    assert.equal(result.status, 2);
+    assert.doesNotMatch(result.output, /--expect|PASS reopen/);
+  }
+});
