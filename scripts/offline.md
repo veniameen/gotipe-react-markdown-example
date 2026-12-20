@@ -3,6 +3,7 @@
 Use Node.js 24 in this extracted folder. The checker already contains the
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.
+For a file of instructions, [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd).
 
 Run `node scripts/check-plan.mjs --help` (or `-h`) for commands you can copy and
 two public places to ask a question. Help works offline and reads no document.
@@ -61,6 +62,30 @@ you. Add `--summary` to hide positions.
 with plain bullets can look like checklists. Use `--roundtrip` to check two saves
 without editing. For an ordinary list, change the first word of a single-line
 item in a copy and compare the files with `--expect`.
+
+## Check AGENTS.md or SKILL.md
+
+What happens to the instructions if you just open the file and save it?
+Replace the path with your local file and run this in the extracted folder.
+
+```sh
+node scripts/check-plan.mjs "../AGENTS.md" --roundtrip --summary
+```
+
+Two **PASS** lines mean both saves matched every byte, including any YAML header.
+To test an edit, make a copy. Pick a single-line item in a top-level list.
+For example, in ``1. Run `npm test` before merging.`` change only `Run` to
+`Rerun`. Keep the numbering and line endings. Supply both paths below.
+
+```sh
+node scripts/check-plan.mjs "../AGENTS.md" --expect "../EDITED.md" --summary
+```
+
+Look for `PASS list item wording` between the two save checks. GoTipe replays
+the edit in memory and compares the result with your copy. **SKIP** means
+the edit remains untested. A wrapped item that spans several source lines
+is one reason to see it. Neither command modifies the files or runs their
+instructions.
 
 ## Try the two included files
 

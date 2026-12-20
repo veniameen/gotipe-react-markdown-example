@@ -8,7 +8,9 @@ YAML front matter, double underscores for bold text and different line endings.
 In the browser demo, type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
 return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings. Reload to reset.
 
-[Check your own Markdown plan locally](#check-your-own-markdown-plan). Use Node.js 24 without installing React or uploading your file.
+[Check your own Markdown plan](#check-your-own-markdown-plan) or
+[test an edit to AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd).
+Use Node.js 24 without installing React or uploading your file.
 
 ## Try a Markdown editor with autosave
 
@@ -99,6 +101,37 @@ you. Add `--summary` to hide positions.
 with plain bullets can look like checklists. Use `--roundtrip` to check two saves
 without editing. For an ordinary list, change the first word of a single-line
 item in a copy and compare the files with `--expect`.
+
+### Check AGENTS.md or SKILL.md
+
+What happens to the instructions if you just open the file and save it?
+[Download the offline check](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
+([SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256)).
+Extract it and open a terminal in `gotipe-markdown-check`. With Node.js 24,
+replace the path below with a local UTF-8 file up to 1 MiB.
+
+```sh
+node scripts/check-plan.mjs "../AGENTS.md" --roundtrip --summary
+```
+
+Two **PASS** lines mean both saves matched every byte, including any YAML header.
+To test an edit, make a copy. Pick a single-line item in a top-level list.
+For example, in ``1. Run `npm test` before merging.`` change only `Run` to
+`Rerun`. Keep the numbering and line endings. Supply both paths below.
+
+```sh
+node scripts/check-plan.mjs "../AGENTS.md" --expect "../EDITED.md" --summary
+```
+
+Look for `PASS list item wording` between the two save checks. GoTipe replays
+the edit in memory and compares the result with your copy. **SKIP** means
+the edit remains untested. A wrapped item that spans several source lines
+is one reason to see it. Neither command modifies the files or runs their
+instructions.
+
+[Tell us what you needed to keep and what happened](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20instructions).
+The issue is public. One sentence is enough. Leave out paths, filenames and
+document content.
 
 ### Try the built-in plan and a paragraph in your own file
 
