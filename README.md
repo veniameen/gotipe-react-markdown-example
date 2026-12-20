@@ -141,6 +141,14 @@ A plain word must map to the same part of the paragraph in both files.
 destinations, formatted words or multiline list items give **SKIP** and
 remain unverified.
 
+**Why did the link change when I edited the date?** With Markdown 0.1.3,
+a save can turn `**[the plan](./plan.md)**` into `[**the plan**](./plan.md)`
+in the same paragraph. Both look alike on screen. Run the check again without
+`--summary`. If the first difference matches this pattern, the checker points
+out the moved markers. It still returns **REVIEW**. Keep the original if you
+need an exact edit. The [source fix](https://github.com/veniameen/gotipe/commit/99f29c1f6319c972b762b2376097a2cef79fe8bb)
+is not included in 0.1.3.
+
 [Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20instructions)
 or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
 Both replies are public. Describe the edit and what needed to stay intact.

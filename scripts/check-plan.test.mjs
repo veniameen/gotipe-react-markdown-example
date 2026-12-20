@@ -885,3 +885,34 @@ test("a read-only list and a separate valid task give distinct advice", () => {
   assert.doesNotMatch(summary.output, /\d|Deploy|Check task|No eligible/);
   assert.equal(checkFile(plan, "--toggle", "6").status, 0);
 });
+
+test("explains the pinned writer moving bold inside a link without quoting the file", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    const prefix = "See 🧭 ";
+    const before = prefix + "**[план 🧭](./confidential.md?day=1)**." + eol + "Ship Friday.";
+    const after = before.replace("Friday", "Monday");
+    const result = replay(before, after);
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, /REVIEW your edit on line 2 first unexpected difference at byte 10 on line 1/);
+    assert.match(result.output, /bold markers moved inside a link label/);
+    assert.doesNotMatch(result.output, /план|🧭|day=|PASS reopen|Friday|Monday/);
+    assert.deepEqual(replay(before, after, "--summary"), {
+      status: 1,
+      output: "GoTipe Markdown [sample / own file]\nPASS open and save\n" +
+        "REVIEW paragraph wording first unexpected difference on another line\n",
+    });
+  }
+});
+
+test("avoids a link hint when the label, destination or first difference does not match", () => {
+  for (const markup of [
+    "**[a&amp;b](./confidential.md)**",
+    "**[guide](./confidential.md?a=1&amp;b=2)**",
+    "<strong>confidential</strong> **[guide](./confidential.md)**",
+  ]) {
+    const before = "See " + markup + ".\nShip Friday.";
+    const result = replay(before, before.replace("Friday", "Monday"));
+    assert.equal(result.status, 1, result.output);
+    assert.doesNotMatch(result.output, /bold markers|guide|a&amp;b|PASS reopen/);
+  }
+});

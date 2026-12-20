@@ -89,6 +89,12 @@ function paragraph(doc, snapshot, requested) {
   return { suggestion };
 }
 
+// Match one simple link at the first differing byte. Never print the label or destination.
+function movedBoldMarkers(expected, saved, offset) {
+  const link = /^\*\*\[([^\[\]\\*`\r\n]+)\]\(([^()\\\s]+)\)\*\*/u.exec(expected.toString("utf8", offset));
+  return link && saved.toString("utf8", offset, offset + Buffer.byteLength(link[0])) === `[**${link[1]}**](${link[2]})`;
+}
+
 function compare(stage, expected, actual, summary, editLine) {
   const result = Buffer.from(actual);
   const target = Buffer.from(expected);
@@ -104,6 +110,9 @@ function compare(stage, expected, actual, summary, editLine) {
     console.log("REVIEW", stage, "first unexpected difference" + where);
   } else {
     console.log("REVIEW", stage, "first unexpected difference at byte", offset + 1, "on line", line);
+    if (editLine !== undefined && movedBoldMarkers(target, result, offset)) {
+      console.log("Here the bold markers moved inside a link label. Check the rest of the paragraph too.");
+    }
   }
   return false;
 }
