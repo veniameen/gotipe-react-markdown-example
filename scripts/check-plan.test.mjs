@@ -71,6 +71,41 @@ test("points to help on an error without printing user input or links", () => {
   }
 });
 
+test("offers one static, voluntary feedback link only for interactive file results", () => {
+  const dir = mkdtempSync(join(tmpdir(), "plan-check-"));
+  const file = join(dir, "private-note.md");
+  const form = "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check";
+  const setup = "process.stdout.isTTY = true; process.stderr.isTTY = true;";
+  function terminal(...args) {
+    const child = spawnSync(process.execPath, ["--import", "data:text/javascript," + encodeURIComponent(setup),
+      script, ...args], { encoding: "utf8", timeout: 10000 });
+    assert.ifError(child.error);
+    assert.equal(child.signal, null);
+    assert.doesNotMatch(child.stdout + child.stderr, /confidential|private-note/);
+    return child;
+  }
+  try {
+    writeFileSync(file, "confidential\n");
+    const success = terminal(file);
+    assert.equal(success.status, 0);
+    assert.equal(success.stdout, run(file).output);
+    assert.deepEqual(success.stderr.match(/https?:\/\/\S+/g), [form]);
+    assert.match(success.stderr, /optional.*public/i);
+    assert.equal(terminal(file, "--summary").stderr, "");
+    assert.equal(terminal().stderr, "");
+    assert.equal(terminal("--help").stderr, "");
+    const sample = fileURLToPath(new URL("../samples/PLAN.md", import.meta.url));
+    assert.equal(terminal(sample).stderr, "");
+    writeFileSync(file, "  confidential\n");
+    const review = terminal(file);
+    assert.equal(review.status, 1);
+    assert.deepEqual(review.stderr.match(/https?:\/\/\S+/g), [form]);
+    assert.doesNotMatch(terminal(file, "0").stderr, /https?:/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("checks no-op, one scoped edit and reopen on the built-in release plan", () => {
   const result = run();
   assert.equal(result.status, 0);
@@ -285,6 +320,65 @@ test("reports extra source changes made by the installed Markdown writer", () =>
   }
 });
 
+test("replays one plain segment in a wrapped paragraph without moving a line break", () => {
+  for (const [before, after, line] of [
+    ["A\nB", "A\nC", 2],
+    ["Read the plan\nand keep the link.", "Review the plan\nand keep the link.", 1],
+    ["Check [docs](./d)\nrun tests.\nSend.", "Check [docs](./d)\nrerun tests.\nSend.", 2],
+    ["Ship  \nFriday", "Ship  \nMonday", 2],
+    ["Repeat.\r\nRepeat.\nRepeat.", "Repeat.\r\nEdit.\nRepeat.", 2],
+    ["See **Sam**.\nNow ask [Bob](./id).", "See **Sam**.\nNow tell [Bob](./id).", 2],
+    ["Plan\nCheck it.", "Plan\nCheck it again.", 2],
+  ]) {
+    const result = replay(before, after);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(result.output,
+      "PASS open and save\nPASS your edit on line " + line + "\nPASS reopen and save again\n");
+  }
+});
+
+test("keeps BOM, YAML, CRLF and graphemes when a later line changes", () => {
+  const before = "\ufeff---\r\nid: 0042\r\n---\r\n\r\nconfidential 👩‍💻\r\nПлан 🐲 Cafe\u0301.";
+  for (const draft of [before.replace("🐲", "🐶"), before.replace("\u0301", "\u0300"),
+    before.replace("План", "Задача")]) {
+    const result = replay(before, draft, "--summary");
+    assert.equal(result.status, 0, result.output);
+    assert.equal(result.output, "GoTipe Markdown [sample / own file]\nPASS open and save\n" +
+      "PASS paragraph wording\nPASS reopen and save again\n");
+  }
+});
+
+test("reports a rewrite of a different line in the same paragraph", () => {
+  const original = "Do __this__ first.\nShip Friday.\nKeep this.";
+  const result = replay(original, original.replace("Friday", "Monday"), "--summary");
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /REVIEW paragraph wording first unexpected difference on another line/);
+  assert.doesNotMatch(result.output, /Friday|Monday|PASS reopen|\d/);
+});
+
+test("declines markup, changed breaks and ambiguous edits in wrapped paragraphs", () => {
+  for (const [before, after] of [
+    ["A\nB", "C\nD"],
+    ["A\nB", "A\r\nC"],
+    ["A\nB", "A C"],
+    ["A\nB", "A\n**C**"],
+    ["A\n**B**", "A\n**C**"],
+    ["A\n[B](./d)", "A\n[C](./d)"],
+    ["A\n[B](./d)", "A\n[B](./e)"],
+    ["A\n`B`", "A\n`C`"],
+    ["A\nB\nC", "A\nB C"],
+    ["A\nB\nC", "A\n# B\nC"],
+    ["A\nB\nC", "A\nB  \nC"],
+    ["> A\n> B", "> A\n> C"],
+    ["- A\n  B", "- A\n  C"],
+  ]) {
+    const result = replay(before, after);
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /SKIP edit/);
+    assert.doesNotMatch(result.output, /PASS your edit|PASS reopen/);
+  }
+});
+
 test("declines identical files or a change outside one eligible run", () => {
   for (const [before, after] of [
     ["Plain.", "Plain."],
@@ -292,7 +386,6 @@ test("declines identical files or a change outside one eligible run", () => {
     ["---\na: 1\n---\n\nOK", "---\na: 2\n---\n\nOK"],
     ["# confidential", "# Other"],
     ["- [ ] Review", "- [x] Reviewed"],
-    ["A\nB", "A\nC"],
     ["Ship [Friday](./a)", "Ship [Friday](./b)"],
     ["Ship Friday.", "Ship **Monday**."],
     ["Ship Friday.\n", "Ship Monday.\r\n"],

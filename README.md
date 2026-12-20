@@ -124,10 +124,22 @@ node scripts/check-plan.mjs "../AGENTS.md" --expect "../EDITED.md" --summary
 ```
 
 Look for `PASS list item wording` between the two save checks. GoTipe replays
-the edit in memory and compares the result with your copy. **SKIP** means
-the edit remains untested. A wrapped item that spans several source lines
-is one reason to see it. Neither command modifies the files or runs their
-instructions.
+the edit in memory and compares the result with your copy. Neither command
+modifies the files or runs their instructions.
+
+**What if the paragraph wraps?** Keep the line breaks in your copy. For example,
+change only `Friday` to `Monday` on the second line of this paragraph.
+
+```md
+Review [the plan](./plan.md) before the meeting
+on Friday and bring the checklist.
+```
+
+With the same `--expect` command, look for `PASS paragraph wording`.
+A plain word must map to the same part of the paragraph in both files.
+**REVIEW** can flag an unexpected change on another line. Edits to link
+destinations, formatted words or multiline list items give **SKIP** and
+remain unverified.
 
 [Tell us what you needed to keep and what happened](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20instructions).
 The issue is public. One sentence is enough. Leave out paths, filenames and
@@ -223,8 +235,9 @@ as read-only Markdown. A change inside it gives **SKIP**. Use `--roundtrip`
 to check an unchanged save. If you also want to try a toggle, use a separate
 checklist made entirely of tasks. That result covers only the separate file.
 
-To test a wording change instead, edit the leading plain text of one single-line
-paragraph or top-level list item. For example, start with these two tasks.
+For a [wrapped paragraph](#check-agentsmd-or-skillmd), edit plain text on just one
+source line. For a single-line paragraph or top-level list item, edit the leading
+plain text. For example, start with these two tasks.
 
 ```md
 - [ ] Ask **Sam** about [the build](./build.md).
@@ -235,8 +248,8 @@ Change just the second “Ask” to “Tell” in the copy. Look for
 `PASS your edit on line 2`. The two-file check uses the position of the change
 even when the labels repeat. It also works with bullets and numbered lists.
 For a wording change, keep the marker, checkbox, formatting and link destinations intact. Nested and
-multiline items, identical copies and changes to multiple lines give **SKIP**.
-The one-file insertion test still needs a paragraph.
+multiline list items, identical copies and changes to multiple lines give **SKIP**.
+The one-file insertion test still needs a single-line paragraph.
 
 Several changes within the same plain text count as one
 replacement from the first difference to the last. A pass covers that replacement
@@ -274,6 +287,10 @@ PASS open and save
 PASS checkbox toggle
 PASS reopen and save again
 ```
+
+In an interactive terminal a file check can print an optional public feedback
+link after PASS or REVIEW. It contains no file data. Nothing opens or sends
+automatically. Use `--summary` to omit the link and positions.
 
 The summary omits paths, document text and positions. If you see **REVIEW**,
 run again without `--summary` to find the difference locally. The script sends

@@ -205,8 +205,33 @@ function taskHint(parsed, requested, summary) {
     : fallback;
 }
 
+// A soft break can be two source bytes but only one editor character.
+// Map a change in a wrapped paragraph through both files' source snapshots.
+function wrappedText({ doc, snapshot }, index, line) {
+  const range = snapshot.blocks.find((r) => r.type === "paragraph" && r.start <= index && index <= r.end);
+  if (!range || !/[\r\n]/.test(snapshot.text.slice(range.start, range.end))) return;
+  const part = range.segments.find((p) => p.exact && p.blockId === range.id &&
+    range.start + p.mdFrom <= index && index <= range.start + p.mdTo);
+  if (!part) return;
+  const start = range.start + part.mdFrom;
+  const text = snapshot.text.slice(start, range.start + part.mdTo);
+  if (!text.trim() || /[\r\n]/.test(text) || part.textTo - part.textFrom !== text.length) return;
+  const block = doc.blocks.find((b) => b.id === range.id);
+  let base = 0;
+  for (const run of block?.content ?? []) {
+    const offset = part.textFrom - base;
+    if (offset >= 0 && offset < run.text.length) {
+      // Link labels and bold words can have exact mappings too.
+      if (run.marks?.length || run.text.slice(offset, offset + text.length) !== text) return;
+      return { blockId: range.id, start, line, text, offset: part.textFrom };
+    }
+    base += run.text.length;
+  }
+}
+
 function replayTarget(parsed, index, line) {
-  return paragraph(parsed.doc, parsed.snapshot, line).target ?? listTarget(parsed, index, line);
+  return paragraph(parsed.doc, parsed.snapshot, line).target ??
+    listTarget(parsed, index, line) ?? wrappedText(parsed, index, line);
 }
 
 // Define the expected bytes from the selected source line alone. plannedEdit
@@ -236,7 +261,7 @@ function plannedEdit(parsed, draft, index) {
   const target = replayTarget(parsed, index, line);
   const next = replayTarget(desired, index, line);
   if (!target || !next || target.kind !== next.kind) return;
-  if (target.start !== next.start) return;
+  if (target.start !== next.start || target.offset !== next.offset) return;
   if (target.kind === "checkbox") {
     if (target.checked === next.checked || source.slice(index + 1) !== draft.slice(index + 1)) return;
     return { target, checked: next.checked };
@@ -249,7 +274,9 @@ function plannedEdit(parsed, draft, index) {
   // indentation, markup and line endings. Never paste changed markup as text.
   const tail = source.slice(target.start + before.length);
   if (index < target.start || tail !== draft.slice(next.start + after.length)) return;
-  return { target, ...replacement(before, after) };
+  const { from, to, text } = replacement(before, after);
+  const offset = target.offset ?? 0;
+  return { target, from: offset + from, to: offset + to, text };
 }
 
 // Only diagnose the two inputs after replay was declined. Never normalize
@@ -289,12 +316,12 @@ function skippedEditHint(parsed, draft, changedAt) {
     const name = { "\r\n": "CRLF", "\n": "LF", "\r": "CR" }[firstEndingChange];
     return `Keep the original line endings. The first changed one was ${name}.`;
   }
-  if (changedLines > 1) return "Text changed on multiple lines. Try one single-line paragraph or list item.";
+  if (changedLines > 1) return "Text changed on multiple lines. Change plain text on just one line.";
   if (readOnlyListAt(parsed, changedAt)) {
     return "This list is read-only in GoTipe. Try --roundtrip to check it unchanged. " +
       "To test a toggle, use a separate checklist with no plain bullets.";
   }
-  return "Change only the leading plain text of one single-line paragraph or top-level list item, or toggle one top-level task checkbox.";
+  return "Try one plain word on a paragraph line, the leading plain text of a single-line top-level item, or one task checkbox.";
 }
 
 // Select a single span. Use UTF-16 offsets, widening the selection if a shared
@@ -448,6 +475,7 @@ function readPlan(file) {
 const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line | --expect edited.md] [--summary]]";
 
 const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
+const feedback = "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check";
 
 function showHelp() {
   console.log([
@@ -471,8 +499,9 @@ function showHelp() {
     'node scripts/check-plan.mjs "../PLAN.md" --roundtrip',
     "Check one task checkbox in memory. Replace 4 with its line number, counting from 1.",
     'node scripts/check-plan.mjs "../PLAN.md" --toggle 4',
-    "In a copy, change the first word of a single-line paragraph or top-level",
-    "list item. Or toggle one top-level task checkbox between [ ] and [x].",
+    "In a copy, change one plain word on one line of a wrapped paragraph.",
+    "For a single-line paragraph or top-level list item, edit the first word.",
+    "You can also toggle one top-level task checkbox between [ ] and [x].",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
     "Add --summary at the end of any file check for a short result without paths, document text",
@@ -485,7 +514,7 @@ function showHelp() {
     "",
     "Need help? Say what should stay intact and whether you used a sample or your own file.",
     "Replies are public. Omit file names, paths, private text and credentials.",
-    "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
+    feedback,
     "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
   ].join("\n"));
 }
@@ -541,3 +570,13 @@ try {
 }
 
 if (!summary && process.exitCode !== 0) console.error("For examples and help, run node scripts/check-plan.mjs --help");
+
+// Keep summaries, redirected output, help and the bundled exercises quiet.
+const input = args[0];
+if (!summary && input && !["-h", "--help"].includes(input) && process.exitCode < 2 &&
+    process.stdout.isTTY && process.stderr.isTTY &&
+    !/(?:^|[\\/])samples[\\/](CHECKLIST|PLAN|EDITED)\.md$/i.test(input)) {
+  console.error("What needed to stay intact on your file? Did it?");
+  console.error("Optional public reply. Omit file names, paths, private text and credentials.");
+  console.error(feedback);
+}
