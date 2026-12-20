@@ -265,12 +265,16 @@ Run `npm test` to check draft recovery and failure handling. `npm run build` run
 
 ## Why does an empty note still have 24 bytes?
 
-In a fresh tab with autosave on, click inside **Draft A**, select all and press Backspace.
-Reload the tab. The editor is blank. The JSON for **a.md** still reads
+In a fresh tab with autosave on, append `1` to **Draft A**. Check for **Draft A1**
+in the JSON below the editor. With the cursor still in the editor, select all and
+press Backspace. Reload the tab. The editor is blank. The JSON for **a.md** still reads
 `---\r\ntitle: Alpha\r\n---\r\n`. The selection covered the body of the note.
 Its YAML header lives in the source snapshot. Six dashes, twelve bytes for
 `title: Alpha` and three CRLF pairs account for 24 of the original 52 bytes.
-When testing a save handler, compare the whole string even if the body looks empty.
+
+If **Draft A1** comes back, the app saved your edit but missed the deletion.
+Check whether your save handler skips updates when `editor.isEmpty()` is true.
+If **Draft A** comes back without the `1`, check that tab autosave is on.
 
 ## Try a third file
 
