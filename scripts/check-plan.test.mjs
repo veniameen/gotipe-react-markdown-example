@@ -647,3 +647,69 @@ test("local hints use a bounded list and exclude unsupported rows", () => {
   const many = checkFile("- [ ] confidential\n".repeat(12), "--toggle", "42");
   assert.match(many.output, /Check task lines 1, 2, 3, 4, 5\./);
 });
+
+test("a missed toggle on a plain list offers a possible wording check instead", () => {
+  const plan = "# Ship\n\n- Review header\n- Stage confidential\n";
+  for (const flags of [[], ["--summary"]]) {
+    const tried = checkFile(plan, "--toggle", "4", ...flags);
+    assert.equal(tried.status, 2, tried.output);
+    assert.match(tried.output, /SKIP edit\. No eligible checkbox.*--roundtrip.*--expect/);
+    assert.doesNotMatch(tried.output, /Check task|Choose the line|PASS reopen|Review header|Stage|\d/);
+  }
+  assert.equal(checkFile(plan, "--roundtrip").status, 0);
+  assert.equal(replay(plan, plan.replace("Stage", "Publish"), "--summary").status, 0);
+  const prose = checkFile("Read the [guide](./guide.md)", "--toggle", "1", "--summary");
+  assert.match(prose.output, /No eligible checkbox.*--expect/);
+  assert.doesNotMatch(prose.output, /\d|guide/);
+});
+
+test("a missed toggle does not suggest editing unsupported content", () => {
+  for (const text of [
+    "# No tasks", "- parent\n  - [ ] confidential", "~~~\n- [ ] confidential\n~~~",
+    "> - [x] confidential", "- [ ] confidential\n  more", "**confidential**",
+  ]) {
+    const tried = checkFile(text, "--toggle", "2", "--summary");
+    assert.equal(tried.status, 2, tried.output);
+    assert.match(tried.output, /SKIP edit\. No eligible checkbox.*--roundtrip/);
+    assert.doesNotMatch(tried.output, /--expect|Check task|PASS checkbox|PASS reopen|\d/);
+    assert.equal(checkFile(text, "--roundtrip").status, 0);
+  }
+});
+
+test("local hints use the nearest eligible tasks in file order across sections", () => {
+  const rows = [
+    "# Ship", "", ...Array(20).fill("- [ ] confidential"), "", "## Release", "",
+    "- [ ] Publish", "- [ ] Deploy",
+  ];
+  for (const ending of ["\n", "\r\n"]) {
+    const plan = "\ufeff" + rows.join(ending);
+    const tried = checkFile(plan, "--toggle", "25");
+    assert.equal(tried.status, 2, tried.output);
+    assert.match(tried.output, /Check task lines 20, 21, 22, 26, 27\./);
+    assert.doesNotMatch(tried.output, /PASS checkbox|PASS reopen|Publish|Deploy/);
+    const hidden = checkFile(plan, "--toggle", "25", "--summary");
+    assert.equal(hidden.status, 2);
+    assert.doesNotMatch(hidden.output, /\d|Check task|No eligible|Publish|Deploy/);
+    assert.equal(checkFile(plan, "--toggle", "26").status, 0);
+  }
+});
+
+test("when two tasks are equally close the earlier line comes first", () => {
+  const text = "- [ ] a\n- [ ] b\n- [ ] c\n\n- [ ] d\n- [ ] e\n- [ ] f";
+  const tried = checkFile(text, "--toggle", "4");
+  assert.equal(tried.status, 2, tried.output);
+  assert.match(tried.output, /Check task lines 1, 2, 3, 5, 6\./);
+});
+
+test("a read-only list and a separate valid task give distinct advice", () => {
+  const plan = "- [ ] confidential\n- Plain\n\n## Release\n\n- [x] Deploy";
+  const missed = checkFile(plan, "--toggle", "1");
+  assert.equal(missed.status, 2, missed.output);
+  assert.match(missed.output, /list is read-only.*Check task line 6\./);
+  assert.doesNotMatch(missed.output, /PASS checkbox|PASS reopen/);
+  const summary = checkFile(plan, "--toggle", "1", "--summary");
+  assert.equal(summary.status, 2);
+  assert.match(summary.output, /read-only/);
+  assert.doesNotMatch(summary.output, /\d|Deploy|Check task|No eligible/);
+  assert.equal(checkFile(plan, "--toggle", "6").status, 0);
+});

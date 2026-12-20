@@ -34,11 +34,15 @@ PASS reopen and save again
 ```
 
 **REVIEW** means another difference needs attention. **SKIP** leaves the edit
-unverified. If you miss the row, the checker can suggest up to five task lines.
-Check the numbers in your editor and choose the one you meant. It never switches
-tasks for you. Avoid nested tasks, multiline items and lists that mix tasks with
-plain bullets. Add `--summary` to hide positions, including suggestions. Use
-`--expect` to compare with a copy you already edited.
+unverified. If you miss a row, check the suggested line numbers in your editor.
+The checker shows up to five nearby tasks in file order. If the number is past
+the end of the file, it starts at the top. It never picks a different task for
+you. Add `--summary` to hide positions.
+
+**No eligible checkbox?** Nested tasks, multiline items and lists that mix tasks
+with plain bullets can look like checklists. Use `--roundtrip` to check two saves
+without editing. For an ordinary list, change the first word of a single-line
+item in a copy and compare the files with `--expect`.
 
 ## Try the two included files
 

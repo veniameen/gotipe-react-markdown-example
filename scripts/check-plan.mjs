@@ -39,8 +39,12 @@ const sample = [
   "",
 ].join("\r\n");
 
+function lineBreaks(text) {
+  return text.match(/\r\n?|\n/g)?.length ?? 0;
+}
+
 function lineAt(source, offset) {
-  return 1 + (source.slice(0, offset).match(/\r\n?|\n/g)?.length ?? 0);
+  return 1 + lineBreaks(source.slice(0, offset));
 }
 
 function lineStart(snapshot, requested) {
@@ -156,20 +160,49 @@ function listTarget(parsed, index, line) {
   return listTargets(parsed, index, line).next().value;
 }
 
-// Offer only parsed top-level checkboxes. Never replay a different row or
-// expose line numbers in a summary that the caller may share.
-function taskHint(parsed, requested) {
+// A mixed list can contain a literal checkbox without an editable task node.
+function readOnlyListAt({ doc, snapshot }, offset) {
+  if (offset === undefined) return false;
+  const range = snapshot.blocks.find(
+    (block) => block.type === "markdownRaw" && block.start <= offset && offset <= block.end,
+  );
+  return range && doc.blocks.some((b) => b.id === range.id && b.attrs.kind === "list");
+}
+
+// Keep at most five nearest rows in source order. Ties favor the earlier row.
+// When the requested line is outside the file, start at the top as before.
+function taskHint(parsed, requested, summary) {
+  const { doc, snapshot } = parsed;
+  const anchor = !summary && lineStart(snapshot, requested) < 0 ? 1 : requested;
   const lines = [];
+  let previous = 0;
+  let line = 1;
+  let canEditListText = false;
   for (const target of listTargets(parsed)) {
-    if (target.kind !== "checkbox") continue;
-    const line = lineAt(parsed.snapshot.text, target.start);
+    if (target.kind !== "checkbox") {
+      canEditListText = true;
+      continue;
+    }
+    if (summary) return "Choose a single-line task in a top-level checklist.";
+    // The parser visits rows in source order. Count each line break only once.
+    line += lineBreaks(snapshot.text.slice(previous, target.start));
+    previous = target.start;
     if (line === requested) continue;
+    if (lines.length === 5) {
+      if (Math.abs(line - anchor) >= Math.abs(lines[0] - anchor)) break;
+      lines.shift();
+    }
     lines.push(line);
-    if (lines.length === 5) break;
   }
-  if (!lines.length) return;
-  const label = lines.length === 1 ? "line" : "lines";
-  return `Check task ${label} ${lines.join(", ")}. Use --toggle with the line you intended.`;
+  if (lines.length) {
+    const label = lines.length === 1 ? "line" : "lines";
+    return `Check task ${label} ${lines.join(", ")}. Use --toggle with the line you intended.`;
+  }
+  const fallback = "No eligible checkbox found. Use --roundtrip to check a save without edits.";
+  const { target, suggestion } = paragraph(doc, snapshot);
+  return canEditListText || target || suggestion
+    ? fallback + " For a wording change, use --expect with an edited copy."
+    : fallback;
 }
 
 function replayTarget(parsed, index, line) {
@@ -221,9 +254,8 @@ function plannedEdit(parsed, draft, index) {
 
 // Only diagnose the two inputs after replay was declined. Never normalize
 // a file to make an edit eligible or include its text in the message.
-function skippedEditHint({ doc, snapshot }, draft, changedAt, toggle) {
-  const source = snapshot.text;
-  if (draft === undefined) return "Choose the line of a single-line task in a top-level checklist.";
+function skippedEditHint(parsed, draft, changedAt) {
+  const source = parsed.snapshot.text;
   if (source === draft) {
     return "The files are identical. Use --roundtrip to check a save without edits.";
   }
@@ -258,15 +290,10 @@ function skippedEditHint({ doc, snapshot }, draft, changedAt, toggle) {
     return `Keep the original line endings. The first changed one was ${name}.`;
   }
   if (changedLines > 1) return "Text changed on multiple lines. Try one single-line paragraph or list item.";
-  // Mixed lists may look editable in source but have no task node to toggle.
-  const range = snapshot.blocks.find(
-    (block) => block.type === "markdownRaw" && block.start <= changedAt && changedAt <= block.end,
-  );
-  if (range && doc.blocks.some((b) => b.id === range.id && b.attrs.kind === "list")) {
+  if (readOnlyListAt(parsed, changedAt)) {
     return "This list is read-only in GoTipe. Try --roundtrip to check it unchanged. " +
       "To test a toggle, use a separate checklist with no plain bullets.";
   }
-  if (toggle) return "Choose a single-line task in a top-level checklist. Skip nested and multiline items.";
   return "Change only the leading plain text of one single-line paragraph or top-level list item, or toggle one top-level task checkbox.";
 }
 
@@ -346,13 +373,11 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
     if (!replay) edit = paragraph(parsed.doc, parsed.snapshot, requested);
     else if (reference !== undefined) edit = plannedEdit(parsed, reference, changedAt);
     if (replay && (!edit || (toggle && edit.target.kind !== "checkbox"))) {
-      const hint = skippedEditHint(parsed, reference, changedAt, toggle);
+      const hint = toggle
+        ? (readOnlyListAt(parsed, changedAt) ? "This list is read-only in GoTipe. " : "") + taskHint(parsed, toggle, summary)
+        : skippedEditHint(parsed, reference, changedAt);
       if (summary) console.log("SKIP edit.", hint);
-      else {
-        console.error("SKIP edit.", hint);
-        const suggestion = toggle && taskHint(parsed, toggle);
-        if (suggestion) console.error(suggestion);
-      }
+      else console.error("SKIP edit.", hint);
       return 2;
     }
     const { target, suggestion } = edit;
@@ -421,6 +446,9 @@ function showHelp() {
     "",
     "Check one task in the four-line sample. Your file stays unchanged.",
     checklistExample,
+    "",
+    "If you miss the row, look for nearby task lines. No eligible checkbox?",
+    "Try --roundtrip for a save without edits, or check a wording change as below.",
     "",
     "Compare two included files. Only line 8 should change.",
     "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md",
