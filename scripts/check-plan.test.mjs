@@ -54,6 +54,12 @@ test("shows offline help without checking a file and gives a runnable first step
 test("points to help on an error without printing user input or links", () => {
   const missing = run("private-note.md/missing-file.md");
   assert.match(missing.output, /File not found/);
+  const missingTask = run("private-note.md/missing-file.md", "--toggle", "4");
+  assert.equal(missingTask.status, 2);
+  assert.match(missingTask.output, /node scripts\/check-plan\.mjs samples\/CHECKLIST\.md --toggle 4/);
+  assert.doesNotMatch(missingTask.output, /PASS|https?:/);
+  const hidden = run("private-note.md/missing-file.md", "--toggle", "4", "--summary");
+  assert.deepEqual(hidden, { status: 2, output: "File not found.\n" });
   const review = checkFile("Next ![[map]]", "1");
   assert.equal(review.status, 1);
   assert.match(review.output, /first unexpected difference/);
@@ -593,4 +599,51 @@ test("surfaces changed markup and rejects invalid toggle arguments before file a
     assert.equal(invalid.status, 2);
     assert.match(invalid.output, /Usage:.*--toggle/);
   }
+});
+
+test("the four lines from the React guide work directly from the extracted download", () => {
+  const samples = fileURLToPath(new URL("../samples/", import.meta.url));
+  const file = join(samples, "CHECKLIST.md");
+  const before = readFileSync(file, "utf8");
+  assert.equal(before, "Ship Friday.\n\n- [ ] Read the [guide](./guide.md)\n- [ ] Check **0042**\n");
+  assert.ok(readFileSync(join(samples, "guide.md"), "utf8").includes("CHECKLIST.md"));
+  assert.match(run("--help").output, /^node scripts\/check-plan\.mjs samples\/CHECKLIST\.md --toggle 4$/m);
+  const result = run(file, "--toggle", "4");
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /PASS checkbox toggle on line 4\nPASS reopen and save again/);
+  assert.equal(readFileSync(file, "utf8"), before);
+});
+
+test("a missed checkbox points to actual task lines without changing a different task", () => {
+  const source = [
+    "\ufeff---", "id: 0042", "---", "", "~~~md", "- [ ] in code", "~~~", "",
+    "- plain", "", "# Tasks", "", "- [ ] **confidential** 👩‍💻", "- [x] **confidential** 👩‍💻",
+  ].join("\r\n");
+  for (const n of ["4", "6", "99"]) {
+    const local = checkFile(source, "--toggle", n);
+    assert.equal(local.status, 2, local.output);
+    assert.match(local.output, /Check task lines 13, 14\./);
+    assert.doesNotMatch(local.output, /PASS checkbox|PASS reopen|👩|0042|plain|in code/);
+    const short = checkFile(source, "--toggle", n, "--summary");
+    assert.equal(short.status, 2);
+    assert.doesNotMatch(short.output, /\d|task lines|👩/);
+  }
+  assert.equal(checkFile(source, "--toggle", "13").status, 0);
+});
+
+test("local hints use a bounded list and exclude unsupported rows", () => {
+  for (const doc of [
+    "> - [ ] quoted", "- [ ] mixed\n- plain", "- parent\n  - [ ] nested",
+    "- [ ] task\n  continued", "    - [ ] indented", "```\n- [x] example\n```",
+  ]) {
+    const result = checkFile(doc, "--toggle", "9");
+    assert.equal(result.status, 2);
+    assert.doesNotMatch(result.output, /Check task line|--toggle [0-9]/);
+  }
+  const first = checkFile("- [ ] confidential\n", "--toggle", "4");
+  assert.equal(first.status, 2);
+  assert.match(first.output, /Check task line 1\./);
+  assert.doesNotMatch(first.output, /PASS checkbox|PASS reopen/);
+  const many = checkFile("- [ ] confidential\n".repeat(12), "--toggle", "42");
+  assert.match(many.output, /Check task lines 1, 2, 3, 4, 5\./);
 });

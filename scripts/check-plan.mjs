@@ -132,7 +132,7 @@ function listEntry(snapshot, range, row, item, part, index, line) {
 
 // With an index, only the row containing the edit can match. Without one,
 // look for a possible next step, without choosing an edit for the caller.
-function listTarget({ doc, snapshot }, index, line) {
+function* listTargets({ doc, snapshot }, index, line) {
   const ranges = new Map(snapshot.blocks.map((block) => [block.id, block]));
   for (const list of doc.blocks) {
     if (!["bulletList", "orderedList", "todoList"].includes(list.type)) continue;
@@ -146,9 +146,30 @@ function listTarget({ doc, snapshot }, index, line) {
     for (const row of range.tree.children) {
       if (index !== undefined && (index < range.start + row.start || index > range.start + row.end)) continue;
       const target = listEntry(snapshot, range, row, items.get(row.id), starts.get(row.id), index, line);
-      if (target || index !== undefined) return target;
+      if (target) yield target;
+      if (index !== undefined) return;
     }
   }
+}
+
+function listTarget(parsed, index, line) {
+  return listTargets(parsed, index, line).next().value;
+}
+
+// Offer only parsed top-level checkboxes. Never replay a different row or
+// expose line numbers in a summary that the caller may share.
+function taskHint(parsed, requested) {
+  const lines = [];
+  for (const target of listTargets(parsed)) {
+    if (target.kind !== "checkbox") continue;
+    const line = lineAt(parsed.snapshot.text, target.start);
+    if (line === requested) continue;
+    lines.push(line);
+    if (lines.length === 5) break;
+  }
+  if (!lines.length) return;
+  const label = lines.length === 1 ? "line" : "lines";
+  return `Check task ${label} ${lines.join(", ")}. Use --toggle with the line you intended.`;
 }
 
 function replayTarget(parsed, index, line) {
@@ -327,7 +348,11 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
     if (replay && (!edit || (toggle && edit.target.kind !== "checkbox"))) {
       const hint = skippedEditHint(parsed, reference, changedAt, toggle);
       if (summary) console.log("SKIP edit.", hint);
-      else console.error("SKIP edit.", hint);
+      else {
+        console.error("SKIP edit.", hint);
+        const suggestion = toggle && taskHint(parsed, toggle);
+        if (suggestion) console.error(suggestion);
+      }
       return 2;
     }
     const { target, suggestion } = edit;
@@ -387,12 +412,17 @@ function readPlan(file) {
 
 const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line [--summary] | --expect edited.md [--summary]]]";
 
+const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
+
 function showHelp() {
   console.log([
     "Check a Markdown edit locally with GoTipe (Node.js 24).",
     usage,
     "",
-    "Try the two included files. Only line 8 should change.",
+    "Check one task in the four-line sample. Your file stays unchanged.",
+    checklistExample,
+    "",
+    "Compare two included files. Only line 8 should change.",
     "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md",
     "",
     "Use your own UTF-8 files up to 1 MiB. Replace the quoted paths below.",
@@ -460,6 +490,10 @@ try {
       ? "File not found."
       : "Check failed. Verify the input and installed versions.",
   );
+  if (error?.code === "ENOENT" && args[1] === "--toggle" && !summary) {
+    console.error("Replace the example path with your file, or try the included checklist.");
+    console.error(checklistExample);
+  }
   process.exitCode = 2;
 }
 

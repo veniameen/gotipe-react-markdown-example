@@ -9,8 +9,15 @@ two public places to ask a question. Help works offline and reads no document.
 
 ## Check a task in your own plan
 
-Pick a single-line task in a top-level checklist. Replace the path and `4`
-with your own file and line number. Count from 1, including blank lines.
+Try the [four lines from the React guide](samples/CHECKLIST.md) as they are.
+Line 4 says “Check **0042**”. Line 3 links to the [local guide](samples/guide.md).
+
+```sh
+node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4
+```
+
+Now pick a single-line task in a top-level checklist in your own file. Replace
+the path and `4` below. Count from 1, including blank lines and any YAML header.
 
 ```sh
 node scripts/check-plan.mjs "../PLAN.md" --toggle 4
@@ -27,9 +34,11 @@ PASS reopen and save again
 ```
 
 **REVIEW** means another difference needs attention. **SKIP** leaves the edit
-unverified. Check the line number and avoid nested tasks, multiline items and
-lists with a mixture of tasks and plain bullets. Add `--summary` to omit
-positions. To compare with an edit you already made, use `--expect` instead.
+unverified. If you miss the row, the checker can suggest up to five task lines.
+Check the numbers in your editor and choose the one you meant. It never switches
+tasks for you. Avoid nested tasks, multiline items and lists that mix tasks with
+plain bullets. Add `--summary` to hide positions, including suggestions. Use
+`--expect` to compare with a copy you already edited.
 
 ## Try the two included files
 

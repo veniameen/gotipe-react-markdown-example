@@ -12,6 +12,8 @@ const files = [
   "index.html",
   "package-lock.json",
   "package.json",
+  "samples/CHECKLIST.md",
+  "samples/guide.md",
   "samples/PLAN.md",
   "samples/EDITED.md",
   "scripts/tab-drafts.test.mjs",
