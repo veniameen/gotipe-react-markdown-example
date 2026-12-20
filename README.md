@@ -296,9 +296,14 @@ and the [limits of source preservation](https://gotipe.com/docs/conversion/markd
 For a ready interface with the slash menu and block handles, see the separately licensed
 [PageEditor](https://gotipe.com/docs/ui/page-editor/).
 
-[Report a result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=example_result.yml&title=React%20Vite%20Markdown%20round%20trip).
-Include your browser and whether you tried the default or tab autosave link. Which edits survived a reload? Issues are public.
-Keep your own files, paths and credentials private.
+[Report the sample result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=example_result.yml&title=React%20Vite%20Markdown%20round%20trip).
+Say which browser you used, whether tab autosave was on and which edits survived a reload.
+
+[Check your own Markdown file offline](#check-your-own-markdown-plan) to see whether
+a checkbox edit changes anything else. The check leaves the original file alone.
+[Get help saving files in your React app](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=React%20Markdown%20file%20saving).
+What did you need to preserve, and what happened when you reopened the file?
+Reports are public. Leave out private text, file names, paths and credentials.
 
 The example source and the GoTipe packages it uses are MIT licensed. See LICENSE-MIT.
 Prepared by the GoTipe project with AI assistance.

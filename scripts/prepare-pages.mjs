@@ -43,6 +43,15 @@ for (const [folder, dependency] of Object.entries(packages)) {
 
 const title = "React%20Vite%20Markdown%20round%20trip";
 assert.equal(html.split(title).length, 2);
+const issue = "https://github.com/veniameen/gotipe/issues/new?template=";
+const plan = guide + "#check-your-own-markdown-plan";
+const readme = await readFile("README.md", "utf8");
+for (const text of [html.replaceAll("&amp;", "&"), readme]) {
+  assert(text.includes(issue + "example_result.yml&title=" + title));
+  assert(text.includes(issue + "integration_help.yml&title=React%20Markdown%20file%20saving"));
+  assert(text.includes("Reports are public"));
+}
+assert(html.includes(plan));
 // Keep the project template portable. Only this public demo has a fixed URL and card.
 const pageTitle = "Two Markdown notes in React · GoTipe";
 const description = "Try a React Markdown editor in your browser. Edit two notes and check the saved YAML front matter, bold text and CRLF or LF line endings.";
