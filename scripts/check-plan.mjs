@@ -364,7 +364,7 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
     const opened = serializeMarkdown(editor.getJSON(), parsed.snapshot);
     if (summary) console.log("GoTipe Markdown [sample / own file]");
     if (!compare("open and save", source, opened.text, summary)) return 1;
-    if (roundtrip) return checkReopen(editor, opened.text, source);
+    if (roundtrip) return checkReopen(editor, opened.text, source, summary);
 
     const reference = toggle ? toggledCopy(parsed.snapshot, toggle) : draft;
     const changedAt = reference === undefined ? undefined : firstDifference(source, reference);
@@ -383,6 +383,15 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
     const { target, suggestion } = edit;
     if (!target) {
       const item = requested === undefined && !suggestion && listTarget(parsed);
+      if (summary) {
+        const hint = suggestion
+          ? "Run without --summary to see a suggested paragraph line locally."
+          : item?.kind === "checkbox"
+            ? "No plain paragraph. Use --toggle for a task or --roundtrip for an unchanged save."
+            : "Choose a single-line paragraph or use --roundtrip for an unchanged save.";
+        console.log("SKIP edit.", hint);
+        return 2;
+      }
       if (item) {
         const hint = item.kind === "checkbox"
           ? "Try --toggle LINE with the row number of one task checkbox, or compare an edited copy."
@@ -411,7 +420,8 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
     const saved = serializeMarkdown(editor.getJSON(), opened.snapshot);
     const expected = reference ?? (source.slice(0, start) + insertion + source.slice(start));
     const label = toggle ? "checkbox toggle" : replay ? "your edit" : "one insertion";
-    const brief = toggle ? "checkbox toggle (one file)" : editLabel(target);
+    const brief = !replay ? "paragraph insertion (one file)"
+      : toggle ? "checkbox toggle (one file)" : editLabel(target);
     const stage = summary ? brief : `${label} on line ${line}`;
     if (!compare(stage, expected, saved.text, summary, line)) return 1;
 
@@ -435,7 +445,7 @@ function readPlan(file) {
   return bytes.toString();
 }
 
-const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line [--summary] | --expect edited.md [--summary]]]";
+const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line | --expect edited.md] [--summary]]";
 
 const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
 
@@ -454,6 +464,9 @@ function showHelp() {
     "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md",
     "",
     "Use your own UTF-8 files up to 1 MiB. Replace the quoted paths below.",
+    "Try a one-word insertion in a paragraph. A line number selects it.",
+    'node scripts/check-plan.mjs "../PLAN.md"',
+    'node scripts/check-plan.mjs "../PLAN.md" 12 --summary',
     "Save twice without editing",
     'node scripts/check-plan.mjs "../PLAN.md" --roundtrip',
     "Check one task checkbox in memory. Replace 4 with its line number, counting from 1.",
@@ -462,9 +475,9 @@ function showHelp() {
     "list item. Or toggle one top-level task checkbox between [ ] and [x].",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
-    "Add --summary to --toggle or --expect for a short result without paths, document text",
+    "Add --summary at the end of any file check for a short result without paths, document text",
     "or positions. If you share it, choose sample or own file and describe your goal.",
-    "With just the original, try an insertion in a paragraph. A line number selects it.",
+    "For local line suggestions on SKIP, run again without --summary.",
     "",
     "The checker reads locally. It never writes or uploads your files.",
     "Check results   0 passed   1 review the edit or diff   2 incomplete",
@@ -478,22 +491,23 @@ function showHelp() {
 }
 
 async function main(args, summary) {
+  if (!args.length && !summary) return check(sample);
   if (args[0] === "--help" || args[0] === "-h") {
-    if (args.length !== 1) {
+    if (args.length !== 1 || summary) {
       console.error(usage);
       return 2;
     }
     showHelp();
     return 0;
   }
-  if (args.length === 0) return check(sample);
   const [file, option, value] = args;
+  const isPath = (s) => Boolean(s) && !["-h", "--help", "--summary", "--expect", "--toggle", "--roundtrip"].includes(s);
   const roundtrip = option === "--roundtrip" && args.length === 2;
   const validLine = (s) => /^[1-9]\d*$/.test(s) && Number.isSafeInteger(Number(s));
   const byLine = args.length === 2 && validLine(option);
-  const replay = option === "--expect" && value !== "--summary" && (args.length === 3 || summary);
-  const toggle = option === "--toggle" && validLine(value) && (args.length === 3 || summary);
-  if (file === "--summary" || file === "--toggle" || (args.length > 1 && !byLine && !replay && !roundtrip && !toggle)) {
+  const replay = option === "--expect" && isPath(value) && args.length === 3;
+  const toggle = option === "--toggle" && validLine(value) && args.length === 3;
+  if (!isPath(file) || (args.length > 1 && !byLine && !replay && !roundtrip && !toggle)) {
     console.error(usage);
     return 2;
   }
@@ -504,11 +518,12 @@ async function main(args, summary) {
     const draft = readPlan(value);
     return draft === undefined ? 2 : check(source, { draft, summary });
   }
-  return check(source, { requested: byLine ? Number(option) : undefined, roundtrip });
+  return check(source, { requested: byLine ? Number(option) : undefined, roundtrip, summary });
 }
 
 const args = process.argv.slice(2);
-const summary = args.length === 4 && ["--expect", "--toggle"].includes(args[1]) && args[3] === "--summary";
+const summary = args.at(-1) === "--summary";
+if (summary) args.pop();
 try {
   process.exitCode = await main(args, summary);
 } catch (error) {

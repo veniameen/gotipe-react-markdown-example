@@ -547,12 +547,55 @@ test("a summary separates an unexpected change next to the edit from one on anot
   assert.doesNotMatch(skipped.output, /PASS reopen|\d|https?:/);
 });
 
+test("summarizes an insertion separately from two unchanged saves on one file", () => {
+  const header = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n";
+  const first = "GoTipe Markdown [sample / own file]\nPASS open and save\n";
+  const last = "PASS reopen and save again\n";
+  const plain = header + "План e\u0301 📝 confidential";
+  const formatted = header + "Read [the plan](./confidential.md).";
+  for (const result of [checkFile(plain, "--summary"), checkFile(formatted, "5", "--summary")]) {
+    assert.deepEqual(result, {
+      status: 0,
+      output: first + "PASS paragraph insertion (one file)\n" + last,
+    });
+  }
+  assert.deepEqual(checkFile(formatted, "--roundtrip", "--summary"), {
+    status: 0,
+    output: first + last,
+  });
+});
+
+test("omits suggested lines, file positions and text from skipped and failed insertion summaries", () => {
+  const formatted = "# confidential\n\nRead [the plan](./confidential.md).";
+  for (const result of [
+    checkFile(formatted, "--summary"),
+    checkFile(formatted, "1", "--summary"),
+    checkFile("- [ ] confidential", "--summary"),
+  ]) {
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /PASS open and save\nSKIP edit/);
+    assert.doesNotMatch(result.output, /\d|Read|PASS reopen|PASS paragraph|https?:/);
+  }
+  for (const result of [
+    checkFile("  confidential\r\n\r\nA plain line.", "--summary"),
+    checkFile("confidential\n\nNext ![[map]]", "3", "--summary"),
+  ]) {
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, /REVIEW paragraph insertion \(one file\).*unexpected difference/);
+    assert.doesNotMatch(result.output, /\d|Next|PASS reopen|https?:/);
+  }
+});
+
 test("rejects malformed summary requests before reading the file", () => {
   for (const args of [
     ["--summary"], ["--roundtrip", "--summary"], ["--expect", "--summary"],
-    ["1", "--summary"], ["--expect", "foo", "--summary", "--summary"],
+    ["private-note.md", "--expect", "--summary"], ["private-note.md", "--toggle", "--summary"],
+    ["private-note.md", "--summary", "1"], ["private-note.md", "--summary", "--summary"],
+    ["private-note.md", "1", "--summary", "--summary"],
+    ["private-note.md", "--roundtrip", "--summary", "--summary"],
+    ["private-note.md", "--expect", "foo", "--summary", "--summary"],
   ]) {
-    const result = run("private-note.md", ...args);
+    const result = run(...args);
     assert.equal(result.status, 2);
     assert.match(result.output, /Usage/);
     assert.doesNotMatch(result.output, /File not found|PASS|GoTipe Markdown/);

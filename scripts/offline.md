@@ -7,6 +7,24 @@ No npm install, browser or account is required.
 Run `node scripts/check-plan.mjs --help` (or `-h`) for commands you can copy and
 two public places to ask a question. Help works offline and reads no document.
 
+**Does your file have paragraphs, tasks or both?** For a paragraph, replace the
+path below with a local UTF-8 file up to 1 MiB. Keep the quotes around paths
+with spaces.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md"
+```
+
+The checker inserts `Reviewed ` at the start of one plain paragraph in memory.
+Look for three **PASS** lines. They cover the first save, that insertion and
+a save after reopening. Your file stays unchanged. If you see **SKIP** with
+a suggested line, inspect that paragraph before choosing it. For example,
+to try line 12 and omit positions from the output, run
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" 12 --summary
+```
+
 ## Check a task in your own plan
 
 Try the [four lines from the React guide](samples/CHECKLIST.md) as they are.
@@ -106,7 +124,8 @@ for two saves without typing. Neither check replays the change in your copy.
 node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
 ```
 
-You can also use `--toggle 4 --summary` for one file. Both summaries omit paths, document
+Add `--summary` at the end of any file check, including a paragraph insertion
+or `--roundtrip` for two saves without edits. The summary omits paths, document
 text and positions. Nothing is sent. For a mismatch, run again without
 `--summary` to see the byte and line numbers locally.
 

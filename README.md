@@ -39,15 +39,33 @@ A fresh, independent tab starts with the samples. A duplicated tab can inherit a
 
 ## Check your own Markdown plan
 
-An agent has written a plan. Can you check off one task without rewriting the YAML,
-a table or another task? Try it on one file, or [compare two copies](#replay-your-own-edit).
+An agent has written a plan. Can you edit one paragraph or check off a task
+without rewriting the YAML or a table? Try one file or [compare two copies](#replay-your-own-edit).
 
 [Download the offline Markdown check (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
 and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256).
 Extract into a fresh folder and open a terminal in `gotipe-markdown-check`.
 You need Node.js 24. The editor and parser are included, so you can disconnect.
 
-Try the [four lines from the React guide](samples/CHECKLIST.md) as they are.
+**Does your file have paragraphs, tasks or both?** For a paragraph, replace the
+path below with a local UTF-8 file up to 1 MiB. Keep the quotes around paths
+with spaces.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md"
+```
+
+The checker inserts `Reviewed ` at the start of one plain paragraph in memory.
+Look for three **PASS** lines. They cover the first save, that insertion and
+a save after reopening. Your file stays unchanged. If you see **SKIP** with
+a suggested line, inspect that paragraph before choosing it. For example,
+to try line 12 and omit positions from the output, run
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" 12 --summary
+```
+
+**For a checkbox**, try the [four lines from the React guide](samples/CHECKLIST.md).
 Line 4 says “Check **0042**”. Line 3 links to the [local guide](samples/guide.md).
 
 ```sh
@@ -84,11 +102,10 @@ item in a copy and compare the files with `--expect`.
 
 ### Try the built-in plan and a paragraph in your own file
 
-Run the sample first, then replace `../PLAN.md` with the path to your own file.
+To see a successful insertion before choosing a file, run the built-in sample.
 
 ```sh
 node scripts/check-plan.mjs
-node scripts/check-plan.mjs ../PLAN.md
 ```
 
 Run `node scripts/check-plan.mjs --help` (or `-h`) for commands you can copy and
@@ -208,7 +225,9 @@ underscores to stars.
 
 ### Describe a check without quoting the document
 
-For a short local summary, add `--summary` to either `--toggle` or `--expect`.
+For a short local summary, add `--summary` at the end of any file check.
+Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip --summary` for
+two saves without edits. To compare a change with your own copy, run
 
 ```sh
 node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
