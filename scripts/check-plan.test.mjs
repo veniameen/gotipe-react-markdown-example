@@ -34,6 +34,11 @@ function checkFile(source, ...args) {
   }
 }
 
+const helpLinks = [
+  "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
+  "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
+];
+
 test("shows offline help without checking a file and gives a runnable first step", () => {
   const long = run("--help");
   assert.equal(long.status, 0);
@@ -45,10 +50,7 @@ test("shows offline help without checking a file and gives a runnable first step
   assert.match(long.output, /checkbox/);
   assert.match(long.output, /UTF-8.*1 MiB/);
   assert.match(long.output, /public.*(private|omit)/i);
-  assert.deepEqual(long.output.match(/https:\/\/\S+/g), [
-    "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
-    "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
-  ]);
+  assert.deepEqual(long.output.match(/https:\/\/\S+/g), helpLinks);
 });
 
 test("points to help on an error without printing user input or links", () => {
@@ -71,36 +73,70 @@ test("points to help on an error without printing user input or links", () => {
   }
 });
 
-test("offers one static, voluntary feedback link only for interactive file results", () => {
+function terminal(args, stdout = true, stderr = true) {
+  const setup = `process.stdout.isTTY = ${stdout}; process.stderr.isTTY = ${stderr};`;
+  const child = spawnSync(process.execPath, ["--import", "data:text/javascript," + encodeURIComponent(setup),
+    script, ...args], { encoding: "utf8", timeout: 10000 });
+  assert.ifError(child.error);
+  assert.equal(child.signal, null);
+  assert.doesNotMatch(child.stdout + child.stderr, /confidential|private-note/);
+  return child;
+}
+
+function checkLinks(result, status) {
+  assert.equal(result.status, status);
+  assert.deepEqual(result.stderr.match(/https?:\/\/\S+/g), helpLinks);
+  assert.match(result.stderr, /optional.*public/i);
+  assert.match(result.stderr, /omit.*paths.*private.*credentials/i);
+  assert.doesNotMatch(result.stdout, /https?:/);
+}
+
+test("offers the same two public routes for an edit and for a mismatch", () => {
   const dir = mkdtempSync(join(tmpdir(), "plan-check-"));
   const file = join(dir, "private-note.md");
-  const form = "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check";
-  const setup = "process.stdout.isTTY = true; process.stderr.isTTY = true;";
-  function terminal(...args) {
-    const child = spawnSync(process.execPath, ["--import", "data:text/javascript," + encodeURIComponent(setup),
-      script, ...args], { encoding: "utf8", timeout: 10000 });
-    assert.ifError(child.error);
-    assert.equal(child.signal, null);
-    assert.doesNotMatch(child.stdout + child.stderr, /confidential|private-note/);
-    return child;
-  }
   try {
     writeFileSync(file, "confidential\n");
-    const success = terminal(file);
-    assert.equal(success.status, 0);
+    const success = terminal([file]);
+    checkLinks(success, 0);
     assert.equal(success.stdout, run(file).output);
-    assert.deepEqual(success.stderr.match(/https?:\/\/\S+/g), [form]);
-    assert.match(success.stderr, /optional.*public/i);
-    assert.equal(terminal(file, "--summary").stderr, "");
-    assert.equal(terminal().stderr, "");
-    assert.equal(terminal("--help").stderr, "");
-    const sample = fileURLToPath(new URL("../samples/PLAN.md", import.meta.url));
-    assert.equal(terminal(sample).stderr, "");
+    assert.match(success.stderr, /did the edit/i);
+    const saveOnly = terminal([file, "--roundtrip"]);
+    checkLinks(saveOnly, 0);
+    assert.match(saveOnly.stderr, /without edits/i);
+    assert.doesNotMatch(saveOnly.stderr, /did the edit/i);
     writeFileSync(file, "  confidential\n");
-    const review = terminal(file);
-    assert.equal(review.status, 1);
-    assert.deepEqual(review.stderr.match(/https?:\/\/\S+/g), [form]);
-    assert.doesNotMatch(terminal(file, "0").stderr, /https?:/);
+    const review = terminal([file]);
+    checkLinks(review, 1);
+    assert.match(review.stderr, /help.*what changed/i);
+    assert.doesNotMatch(review.stderr, /did the edit/i);
+    assert.doesNotMatch(terminal([file, "--summary"]).stderr, /https?:/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("keeps help links out of samples, errors, incomplete checks, summaries and redirections", () => {
+  const dir = mkdtempSync(join(tmpdir(), "plan-check-"));
+  const file = join(dir, "private-note.md");
+  try {
+    writeFileSync(file, "confidential\n");
+    for (const [out, err] of [[false, true], [true, false], [false, false]]) {
+      const result = terminal([file], out, err);
+      assert.equal(result.status, 0);
+      assert.equal(result.stderr, "");
+    }
+    const sample = fileURLToPath(new URL("../samples/PLAN.md", import.meta.url));
+    for (const args of [[file, "--summary"], [], ["--help"], [sample]]) {
+      const result = terminal(args);
+      assert.equal(result.status, 0);
+      assert.equal(result.stderr, "");
+    }
+    for (const args of [[file, "0"], [file, "--expect", file]]) {
+      const result = terminal(args);
+      assert.equal(result.status, 2);
+      assert.match(result.stderr, /--help/);
+      assert.doesNotMatch(result.stdout + result.stderr, /https?:/);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

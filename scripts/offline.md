@@ -167,9 +167,15 @@ or `--roundtrip` for two saves without edits. The summary omits paths, document
 text and positions. Nothing is sent. For a mismatch, run again without
 `--summary` to see the byte and line numbers locally.
 
-In an interactive terminal a file check can print an optional public feedback
-link after PASS or REVIEW. It contains no file data. Nothing opens or sends
-automatically. Use `--summary` to omit the link and positions.
+After **PASS** or **REVIEW** on your own file, an interactive terminal shows
+two optional ways to ask for help. The links are the same for every file.
+Nothing opens or sends automatically. Add `--summary` to hide links and positions.
+
+If the diff surprises you, one sentence is enough. For example,
+
+> I changed a weekday and the bold markers moved inside a link on another line.
+
+We can try to reproduce that with invented text. You keep the file.
 
 If you want to [share the result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check),
 keep either “sample” or “own file” in the first line. What did you need

@@ -475,7 +475,10 @@ function readPlan(file) {
 const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line | --expect edited.md] [--summary]]";
 
 const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
-const feedback = "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check";
+const helpLinks = [
+  "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
+  "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
+];
 
 function showHelp() {
   console.log([
@@ -514,8 +517,7 @@ function showHelp() {
     "",
     "Need help? Say what should stay intact and whether you used a sample or your own file.",
     "Replies are public. Omit file names, paths, private text and credentials.",
-    feedback,
-    "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
+    ...helpLinks,
   ].join("\n"));
 }
 
@@ -576,7 +578,13 @@ const input = args[0];
 if (!summary && input && !["-h", "--help"].includes(input) && process.exitCode < 2 &&
     process.stdout.isTTY && process.stderr.isTTY &&
     !/(?:^|[\\/])samples[\\/](CHECKLIST|PLAN|EDITED)\.md$/i.test(input)) {
-  console.error("What needed to stay intact on your file? Did it?");
+  if (process.exitCode === 1) {
+    console.error("Need help with the difference? Describe what changed using a made-up example.");
+  } else if (args[1] === "--roundtrip") {
+    console.error("This checked saving without edits. What edit do you want to try?");
+  } else {
+    console.error("Did the edit work for your task? What needed to stay intact?");
+  }
   console.error("Optional public reply. Omit file names, paths, private text and credentials.");
-  console.error(feedback);
+  console.error(helpLinks.join("\n"));
 }

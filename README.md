@@ -141,9 +141,10 @@ A plain word must map to the same part of the paragraph in both files.
 destinations, formatted words or multiline list items give **SKIP** and
 remain unverified.
 
-[Tell us what you needed to keep and what happened](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20instructions).
-The issue is public. One sentence is enough. Leave out paths, filenames and
-document content.
+[Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20instructions)
+or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
+Both replies are public. Describe the edit and what needed to stay intact.
+Leave out paths, filenames, credentials and document content.
 
 ### Try the built-in plan and a paragraph in your own file
 
@@ -288,9 +289,15 @@ PASS checkbox toggle
 PASS reopen and save again
 ```
 
-In an interactive terminal a file check can print an optional public feedback
-link after PASS or REVIEW. It contains no file data. Nothing opens or sends
-automatically. Use `--summary` to omit the link and positions.
+After **PASS** or **REVIEW** on your own file, an interactive terminal shows
+two optional ways to ask for help. The links are the same for every file.
+Nothing opens or sends automatically. Add `--summary` to hide links and positions.
+
+If the diff surprises you, one sentence is enough. For example,
+
+> I changed a weekday and the bold markers moved inside a link on another line.
+
+We can try to reproduce that with invented text. You keep the file.
 
 The summary omits paths, document text and positions. If you see **REVIEW**,
 run again without `--summary` to find the difference locally. The script sends
@@ -301,7 +308,6 @@ and add one sentence about your goal and whether you achieved it.
 or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
 Both replies are public.
 Omit file names, paths, private text and credentials.
-If you want help reproducing a mismatch, use invented text with the same formatting.
 
 ## Start your own project
 
