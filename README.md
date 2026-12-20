@@ -130,6 +130,11 @@ Use one single-line task in a top-level checklist. The checker compares every
 byte with your copy, reopens the result and compares again. Neither file changes.
 Keep file paths out of public reports.
 
+Does your list contain both `- [ ] Ship` and `- Notes`? GoTipe keeps that list
+as read-only Markdown. A change inside it gives **SKIP**. Use `--roundtrip`
+to check an unchanged save. If you also want to try a toggle, use a separate
+checklist made entirely of tasks. That result covers only the separate file.
+
 To test a wording change instead, edit the leading plain text of one single-line
 paragraph or top-level list item. For example, start with these two tasks.
 
@@ -163,9 +168,31 @@ underscores to stars.
   item, change the leading plain text or toggle one checkbox in a copy and use `--expect`.
   For identical files, use `--roundtrip` to test an unchanged save.
 
-Did you try the sample or your own file? [Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)
+### Describe a check without quoting the document
+
+For a short local summary, add `--summary` to the two-file command.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
+```
+
+For a successful checkbox edit you should see
+
+```text
+GoTipe Markdown [sample / own file]
+PASS open and save
+PASS checkbox toggle
+PASS reopen and save again
+```
+
+The summary omits paths, document text and positions. If you see **REVIEW**,
+run again without `--summary` to find the difference locally. The script sends
+nothing. If you choose to share a result, keep either “sample” or “own file”
+and add one sentence about your goal and whether you achieved it.
+
+[Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)
 or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
-What did you need to keep intact, and what happened? Both replies are public.
+Both replies are public.
 Omit file names, paths, private text and credentials.
 If you want help reproducing a mismatch, use invented text with the same formatting.
 

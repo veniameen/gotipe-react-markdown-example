@@ -54,14 +54,28 @@ entire result with your copy. It never writes either file or prints their text.
   line endings, final newline and UTF-8 byte order mark (BOM) if present.
   Change either one checkbox or the leading plain text. Leave bullets,
   numbers, links and formatting intact. Skip nested and multiline items.
+  A list mixing tasks and ordinary bullets stays read-only. You can check
+  that file unchanged with `--roundtrip`. A separate checklist with tasks
+  only lets you test a toggle on that checklist.
 
 With only the original file, run `node scripts/check-plan.mjs "../PLAN.md"`
 to try one insertion in a paragraph. If the plan has only a task list, the
 checker can suggest the two-file command above. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
 for two saves without typing. Neither check replays the change in your copy.
 
-[What did you need to preserve, and what happened?](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)
-Mention whether you tried your own file or the sample. If you got SKIP,
+## Describe the result without sharing the document
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
+```
+
+This runs the same check and prints a short summary without paths, document
+text or positions. Nothing is sent. For a mismatch, run again without
+`--summary` to see the byte and line numbers locally.
+
+If you want to [share the result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check),
+keep either “sample” or “own file” in the first line. What did you need
+to preserve, and did the saved file meet that need? If you got SKIP,
 which hint did you see and could you finish the check? You can also
 [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
 Both channels are public. Leave out paths, filenames, private text and credentials.

@@ -228,14 +228,14 @@ test("keeps a visible indentation warning instead of passing a later paragraph",
   assert.equal(checkFile("    confidential\n", "1").status, 2);
 });
 
-function replay(before, after) {
+function replay(before, after, ...options) {
   const dir = mkdtempSync(join(tmpdir(), "plan-check-"));
   const file = join(dir, "private-note.md");
   const expected = join(dir, "confidential draft.md");
   try {
     writeFileSync(file, before);
     writeFileSync(expected, after);
-    const result = run(file, "--expect", expected);
+    const result = run(file, "--expect", expected, ...options);
     assert.deepEqual(readFileSync(file), Buffer.from(before));
     assert.deepEqual(readFileSync(expected), Buffer.from(after));
     assert.deepEqual(readdirSync(dir).sort(), ["confidential draft.md", "private-note.md"]);
@@ -487,5 +487,68 @@ test("keeps a requested line, a paragraph suggestion or an unsupported list out 
     const result = checkFile(source, ...args);
     assert.equal(result.status, 2);
     assert.doesNotMatch(result.output, /--expect|PASS reopen/);
+  }
+});
+
+test("identifies a read-only list only when the requested edit is inside it", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    for (const rows of [["- [ ] confidential", "- Other"], ["- Other", "- [ ] confidential"]]) {
+      const before = "\ufeff" + rows.join(eol) + eol + eol + "Ship Friday.";
+      const after = before.replace("[ ]", "[x]");
+      for (const flags of [[], ["--summary"]]) {
+        const result = replay(before, after, ...flags);
+        assert.equal(result.status, 2, result.output);
+        assert.match(result.output, /SKIP edit.*list.*read-only.*--roundtrip/);
+        assert.doesNotMatch(result.output, /Other|Ship|Friday|PASS reopen|toggle one/);
+      }
+      const unrelated = replay(before, before.replace("Friday", "**Friday**"));
+      assert.doesNotMatch(unrelated.output, /read-only/);
+      assert.equal(replay(before, before.replace("Friday", "Monday")).status, 0);
+      assert.equal(checkFile(before, "--roundtrip").status, 0);
+    }
+  }
+});
+
+test("offers a local summary without asserting who used the file or printing any location", () => {
+  const before = "---\nsecret: 0042\n---\n\n- [ ] confidential 🐈\n";
+  for (const [after, name] of [
+    [before.replace("[ ]", "[x]"), "checkbox toggle"],
+    [before.replace("confidential", "new text"), "list item wording"],
+  ]) {
+    const result = replay(before, after, "--summary");
+    assert.equal(result.status, 0);
+    assert.equal(result.output, "GoTipe Markdown [sample / own file]\nPASS open and save\n" +
+      "PASS " + name + "\nPASS reopen and save again\n");
+  }
+  assert.match(replay("First.", "Second.", "--summary").output, /PASS paragraph wording/);
+  assert.match(run("--help").output, /--summary/);
+});
+
+test("a summary separates an unexpected change next to the edit from one on another line", () => {
+  for (const [before, location] of [
+    ["- [ ] __confidential__\n", "same line"],
+    ["- [ ] Important\n- [X] Done\n", "another line"],
+  ]) {
+    const result = replay(before, before.replace("[ ]", "[x]"), "--summary");
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, /REVIEW checkbox toggle/);
+    assert.ok(result.output.includes(location));
+    assert.doesNotMatch(result.output, /Important|Done|\d|PASS reopen|https?:/);
+  }
+  const skipped = replay("confidential", "confidential", "--summary");
+  assert.equal(skipped.status, 2);
+  assert.match(skipped.output, /SKIP edit.*identical/);
+  assert.doesNotMatch(skipped.output, /PASS reopen|\d|https?:/);
+});
+
+test("rejects malformed summary requests before reading the file", () => {
+  for (const args of [
+    ["--summary"], ["--roundtrip", "--summary"], ["--expect", "--summary"],
+    ["1", "--summary"], ["--expect", "foo", "--summary", "--summary"],
+  ]) {
+    const result = run("private-note.md", ...args);
+    assert.equal(result.status, 2);
+    assert.match(result.output, /Usage/);
+    assert.doesNotMatch(result.output, /File not found|PASS|GoTipe Markdown/);
   }
 });

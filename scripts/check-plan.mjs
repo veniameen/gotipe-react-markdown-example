@@ -85,7 +85,7 @@ function paragraph(doc, snapshot, requested) {
   return { suggestion };
 }
 
-function compare(stage, expected, actual) {
+function compare(stage, expected, actual, summary, editLine) {
   const result = Buffer.from(actual);
   const target = Buffer.from(expected);
   if (result.equals(target)) {
@@ -95,7 +95,12 @@ function compare(stage, expected, actual) {
   let offset = 0;
   while (offset < target.length && target[offset] === result[offset]) offset++;
   const line = lineAt(expected, target.subarray(0, offset).toString().length);
-  console.log("REVIEW", stage, "first unexpected difference at byte", offset + 1, "on line", line);
+  if (summary) {
+    const where = editLine === undefined ? "" : line === editLine ? " on the same line" : " on another line";
+    console.log("REVIEW", stage, "first unexpected difference" + where);
+  } else {
+    console.log("REVIEW", stage, "first unexpected difference at byte", offset + 1, "on line", line);
+  }
   return false;
 }
 
@@ -150,11 +155,15 @@ function replayTarget(parsed, index, line) {
   return paragraph(parsed.doc, parsed.snapshot, line).target ?? listTarget(parsed, index, line);
 }
 
-// The expected copy is a byte-level reference. Only the original goes into the editor.
-function plannedEdit(parsed, draft) {
-  const source = parsed.snapshot.text;
+function firstDifference(source, draft) {
   let index = 0;
   while (index < source.length && source[index] === draft[index]) index++;
+  return index;
+}
+
+// The expected copy is a byte-level reference. Only the original goes into the editor.
+function plannedEdit(parsed, draft, index) {
+  const source = parsed.snapshot.text;
   if (index === source.length && index === draft.length) return;
   const line = lineAt(source, index);
   const desired = parseMarkdown(draft);
@@ -179,7 +188,8 @@ function plannedEdit(parsed, draft) {
 
 // Only diagnose the two inputs after replay was declined. Never normalize
 // a file to make an edit eligible or include its text in the message.
-function skippedEditHint(source, draft) {
+function skippedEditHint({ doc, snapshot }, draft, changedAt) {
+  const source = snapshot.text;
   if (source === draft) {
     return "The files are identical. Use --roundtrip to check a save without edits.";
   }
@@ -214,6 +224,14 @@ function skippedEditHint(source, draft) {
     return `Keep the original line endings. The first changed one was ${name}.`;
   }
   if (changedLines > 1) return "Text changed on multiple lines. Try one single-line paragraph or list item.";
+  // Mixed lists may look editable in source but have no task node to toggle.
+  const range = snapshot.blocks.find(
+    (block) => block.type === "markdownRaw" && block.start <= changedAt && changedAt <= block.end,
+  );
+  if (range && doc.blocks.some((b) => b.id === range.id && b.attrs.kind === "list")) {
+    return "This list is read-only in GoTipe. Try --roundtrip to check it unchanged. " +
+      "To test a toggle, use a separate checklist with no plain bullets.";
+  }
   return "Change only the leading plain text of one single-line paragraph or top-level list item, or toggle one top-level task checkbox.";
 }
 
@@ -264,28 +282,37 @@ function applyEdit(editor, { target, checked, from = 0, to = 0, text = insertion
   return editor.chain().setSelection(selection).insertText(text).run();
 }
 
-function checkReopen(editor, saved, expected) {
+function checkReopen(editor, saved, expected, summary) {
   const reopened = parseMarkdown(saved);
   editor.setContent(reopened.doc);
   const again = serializeMarkdown(editor.getJSON(), reopened.snapshot);
-  return compare("reopen and save again", expected, again.text) ? 0 : 1;
+  return compare("reopen and save again", expected, again.text, summary) ? 0 : 1;
 }
 
-async function check(source, { requested, draft, roundtrip = false } = {}) {
+function editLabel(target) {
+  if (target.kind === "checkbox") return "checkbox toggle";
+  return target.kind ? "list item wording" : "paragraph wording";
+}
+
+async function check(source, { requested, draft, roundtrip = false, summary = false } = {}) {
   const parsed = parseMarkdown(source);
   const editor = await createHeadlessEditor({ extensions: [FullPreset, rawBlock, rawMark] });
   try {
     editor.setContent(parsed.doc);
     const opened = serializeMarkdown(editor.getJSON(), parsed.snapshot);
-    if (!compare("open and save", source, opened.text)) return 1;
+    if (summary) console.log("GoTipe Markdown [sample / own file]");
+    if (!compare("open and save", source, opened.text, summary)) return 1;
     if (roundtrip) return checkReopen(editor, opened.text, source);
 
     const replay = draft !== undefined;
+    const changedAt = replay ? firstDifference(source, draft) : undefined;
     const edit = replay
-      ? plannedEdit(parsed, draft)
+      ? plannedEdit(parsed, draft, changedAt)
       : paragraph(parsed.doc, parsed.snapshot, requested);
     if (replay && !edit) {
-      console.error("SKIP edit.", skippedEditHint(source, draft));
+      const hint = skippedEditHint(parsed, draft, changedAt);
+      if (summary) console.log("SKIP edit.", hint);
+      else console.error("SKIP edit.", hint);
       return 2;
     }
     const { target, suggestion } = edit;
@@ -312,15 +339,17 @@ async function check(source, { requested, draft, roundtrip = false } = {}) {
     }
     const { start, line } = target;
     if (!applyEdit(editor, edit)) {
-      console.error("REVIEW editor declined the edit");
+      if (summary) console.log("REVIEW editor declined the", editLabel(target));
+      else console.error("REVIEW editor declined the edit");
       return 1;
     }
     const saved = serializeMarkdown(editor.getJSON(), opened.snapshot);
     const expected = draft ?? (source.slice(0, start) + insertion + source.slice(start));
     const label = replay ? "your edit" : "one insertion";
-    if (!compare(`${label} on line ${line}`, expected, saved.text)) return 1;
+    const stage = summary ? editLabel(target) : `${label} on line ${line}`;
+    if (!compare(stage, expected, saved.text, summary, line)) return 1;
 
-    return checkReopen(editor, saved.text, expected);
+    return checkReopen(editor, saved.text, expected, summary);
   } finally {
     editor.destroy();
   }
@@ -340,7 +369,7 @@ function readPlan(file) {
   return bytes.toString();
 }
 
-const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --expect edited.md]]";
+const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --expect edited.md [--summary]]]";
 
 function showHelp() {
   console.log([
@@ -357,6 +386,8 @@ function showHelp() {
     "list item. Or toggle one top-level task checkbox between [ ] and [x].",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
+    "Add --summary at the end for a short local result without paths, document text",
+    "or positions. If you share it, choose sample or own file and describe your goal.",
     "With just the original, try an insertion in a paragraph. A line number selects it.",
     "",
     "The checker reads locally. It never writes or uploads your files.",
@@ -370,7 +401,7 @@ function showHelp() {
   ].join("\n"));
 }
 
-async function main(args) {
+async function main(args, summary) {
   if (args[0] === "--help" || args[0] === "-h") {
     if (args.length !== 1) {
       console.error(usage);
@@ -382,10 +413,10 @@ async function main(args) {
   if (args.length === 0) return check(sample);
   const [file, option, copy] = args;
   const roundtrip = option === "--roundtrip" && args.length === 2;
-  const replay = option === "--expect" && args.length === 3;
+  const replay = option === "--expect" && copy !== "--summary" && (args.length === 3 || summary);
   const byLine =
     args.length === 2 && /^[1-9]\d*$/.test(option) && Number.isSafeInteger(Number(option));
-  if (args.length > 1 && !byLine && !replay && !roundtrip) {
+  if (file === "--summary" || (args.length > 1 && !byLine && !replay && !roundtrip)) {
     console.error(usage);
     return 2;
   }
@@ -393,13 +424,15 @@ async function main(args) {
   if (source === undefined) return 2;
   if (replay) {
     const draft = readPlan(copy);
-    return draft === undefined ? 2 : check(source, { draft });
+    return draft === undefined ? 2 : check(source, { draft, summary });
   }
   return check(source, { requested: byLine ? Number(option) : undefined, roundtrip });
 }
 
+const args = process.argv.slice(2);
+const summary = args.length === 4 && args[1] === "--expect" && args[3] === "--summary";
 try {
-  process.exitCode = await main(process.argv.slice(2));
+  process.exitCode = await main(args, summary);
 } catch (error) {
   // Error text can contain a private path or a fragment of the input.
   console.error(
@@ -410,4 +443,4 @@ try {
   process.exitCode = 2;
 }
 
-if (process.exitCode !== 0) console.error("For examples and help, run node scripts/check-plan.mjs --help");
+if (!summary && process.exitCode !== 0) console.error("For examples and help, run node scripts/check-plan.mjs --help");
