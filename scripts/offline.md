@@ -7,6 +7,30 @@ No npm install, browser or account is required.
 Run `node scripts/check-plan.mjs --help` (or `-h`) for commands you can copy and
 two public places to ask a question. Help works offline and reads no document.
 
+## Check a task in your own plan
+
+Pick a single-line task in a top-level checklist. Replace the path and `4`
+with your own file and line number. Count from 1, including blank lines.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --toggle 4
+```
+
+GoTipe checks or unchecks that task in memory. It leaves the file on disk
+alone. The checker expects only the character between the brackets to change.
+It compares the whole file before the edit, after the edit and after reopening.
+
+```text
+PASS open and save
+PASS checkbox toggle on line 4
+PASS reopen and save again
+```
+
+**REVIEW** means another difference needs attention. **SKIP** leaves the edit
+unverified. Check the line number and avoid nested tasks, multiline items and
+lists with a mixture of tasks and plain bullets. Add `--summary` to omit
+positions. To compare with an edit you already made, use `--expect` instead.
+
 ## Try the two included files
 
 Open [PLAN.md](samples/PLAN.md) and [EDITED.md](samples/EDITED.md) side by side.
@@ -58,9 +82,9 @@ entire result with your copy. It never writes either file or prints their text.
   that file unchanged with `--roundtrip`. A separate checklist with tasks
   only lets you test a toggle on that checklist.
 
-With only the original file, run `node scripts/check-plan.mjs "../PLAN.md"`
+For a paragraph in the original file, run `node scripts/check-plan.mjs "../PLAN.md"`
 to try one insertion in a paragraph. If the plan has only a task list, the
-checker can suggest the two-file command above. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
+checker suggests a checkbox check. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
 for two saves without typing. Neither check replays the change in your copy.
 
 ## Describe the result without sharing the document
@@ -69,8 +93,8 @@ for two saves without typing. Neither check replays the change in your copy.
 node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
 ```
 
-This runs the same check and prints a short summary without paths, document
-text or positions. Nothing is sent. For a mismatch, run again without
+You can also use `--toggle 4 --summary` for one file. Both summaries omit paths, document
+text and positions. Nothing is sent. For a mismatch, run again without
 `--summary` to see the byte and line numbers locally.
 
 If you want to [share the result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check),

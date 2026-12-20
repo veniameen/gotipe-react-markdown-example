@@ -552,3 +552,45 @@ test("rejects malformed summary requests before reading the file", () => {
     assert.doesNotMatch(result.output, /File not found|PASS|GoTipe Markdown/);
   }
 });
+
+test("toggles one selected checkbox without a second file, in both directions", () => {
+  const header = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n";
+  const label = " **План** 👩‍💻 Cafe\u0301 [guide](./confidential.md)";
+  const repeated = header + "- [ ]" + label + "\r\n- [ ]" + label;
+  for (const [source, line] of [[repeated, "6"], ["- [x] Read\n", "1"], ["* [X] Read", "1"]]) {
+    const result = checkFile(source, "--toggle", line);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(result.output,
+      "PASS open and save\nPASS checkbox toggle on line " + line + "\nPASS reopen and save again\n");
+    const summary = checkFile(source, "--toggle", line, "--summary");
+    assert.equal(summary.status, 0, summary.output);
+    assert.match(summary.output, /PASS checkbox toggle \(one file\)\nPASS reopen/);
+    assert.doesNotMatch(summary.output, /\d|План|guide/);
+  }
+  assert.match(run("--help").output, /--toggle/);
+});
+
+test("never substitutes another task or text for a requested toggle", () => {
+  for (const [source, line] of [
+    ["~~~md\n- [ ] Task\n~~~", "2"], ["- Parent\n  - [ ] Task", "2"],
+    ["- [ ] Task\n  continued", "1"], ["- [ ] Task\n- Plain", "1"],
+    ["- [ ] A\n\n- [ ] B", "2"], ["- [ ] A", "2"], ["Text [ ] confidential", "1"],
+  ]) {
+    const result = checkFile(source, "--toggle", line, "--summary");
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /SKIP edit/);
+    assert.doesNotMatch(result.output, /PASS checkbox|PASS reopen|\d/);
+  }
+});
+
+test("surfaces changed markup and rejects invalid toggle arguments before file access", () => {
+  const source = "- [ ] __confidential__\n";
+  const result = checkFile(source, "--toggle", "1");
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /REVIEW checkbox toggle on line 1 .*byte 7/);
+  for (const extra of [[], ["0"], ["-1"], ["1.5"], ["1e2"], ["9007199254740992"], ["1", "x"]]) {
+    const invalid = run("private-note.md", "--toggle", ...extra);
+    assert.equal(invalid.status, 2);
+    assert.match(invalid.output, /Usage:.*--toggle/);
+  }
+});

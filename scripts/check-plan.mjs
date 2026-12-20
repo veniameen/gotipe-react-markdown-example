@@ -43,7 +43,7 @@ function lineAt(source, offset) {
   return 1 + (source.slice(0, offset).match(/\r\n?|\n/g)?.length ?? 0);
 }
 
-function paragraphStart(snapshot, requested) {
+function lineStart(snapshot, requested) {
   let start = snapshot.bom.length;
   if (requested > 1) {
     let line = 1;
@@ -64,7 +64,7 @@ function paragraph(doc, snapshot, requested) {
   // Compute the insertion point from the input, independently of serialization.
   // Never guess a cursor position inside markup, lists or multiline blocks.
   const ranges = new Map(snapshot.blocks.map((block) => [block.id, block]));
-  const start = requested === undefined ? undefined : paragraphStart(snapshot, requested);
+  const start = requested === undefined ? undefined : lineStart(snapshot, requested);
   let suggestion;
   for (const block of doc.blocks) {
     if (block.type !== "paragraph") continue;
@@ -155,6 +155,18 @@ function replayTarget(parsed, index, line) {
   return paragraph(parsed.doc, parsed.snapshot, line).target ?? listTarget(parsed, index, line);
 }
 
+// Define the expected bytes from the selected source line alone. plannedEdit
+// still requires a parsed top-level task and applies the change via the editor.
+function toggledCopy(snapshot, line) {
+  const start = lineStart(snapshot, line);
+  if (start < 0) return;
+  const marker = /^[-+*][ \t]+\[([ xX])\]/.exec(snapshot.text.slice(start));
+  if (!marker) return;
+  const at = start + marker[0].length - 2;
+  const next = marker[1] === " " ? "x" : " ";
+  return snapshot.text.slice(0, at) + next + snapshot.text.slice(at + 1);
+}
+
 function firstDifference(source, draft) {
   let index = 0;
   while (index < source.length && source[index] === draft[index]) index++;
@@ -188,8 +200,9 @@ function plannedEdit(parsed, draft, index) {
 
 // Only diagnose the two inputs after replay was declined. Never normalize
 // a file to make an edit eligible or include its text in the message.
-function skippedEditHint({ doc, snapshot }, draft, changedAt) {
+function skippedEditHint({ doc, snapshot }, draft, changedAt, toggle) {
   const source = snapshot.text;
+  if (draft === undefined) return "Choose the line of a single-line task in a top-level checklist.";
   if (source === draft) {
     return "The files are identical. Use --roundtrip to check a save without edits.";
   }
@@ -232,6 +245,7 @@ function skippedEditHint({ doc, snapshot }, draft, changedAt) {
     return "This list is read-only in GoTipe. Try --roundtrip to check it unchanged. " +
       "To test a toggle, use a separate checklist with no plain bullets.";
   }
+  if (toggle) return "Choose a single-line task in a top-level checklist. Skip nested and multiline items.";
   return "Change only the leading plain text of one single-line paragraph or top-level list item, or toggle one top-level task checkbox.";
 }
 
@@ -294,7 +308,7 @@ function editLabel(target) {
   return target.kind ? "list item wording" : "paragraph wording";
 }
 
-async function check(source, { requested, draft, roundtrip = false, summary = false } = {}) {
+async function check(source, { requested, draft, toggle, roundtrip = false, summary = false } = {}) {
   const parsed = parseMarkdown(source);
   const editor = await createHeadlessEditor({ extensions: [FullPreset, rawBlock, rawMark] });
   try {
@@ -304,13 +318,14 @@ async function check(source, { requested, draft, roundtrip = false, summary = fa
     if (!compare("open and save", source, opened.text, summary)) return 1;
     if (roundtrip) return checkReopen(editor, opened.text, source);
 
-    const replay = draft !== undefined;
-    const changedAt = replay ? firstDifference(source, draft) : undefined;
-    const edit = replay
-      ? plannedEdit(parsed, draft, changedAt)
-      : paragraph(parsed.doc, parsed.snapshot, requested);
-    if (replay && !edit) {
-      const hint = skippedEditHint(parsed, draft, changedAt);
+    const reference = toggle ? toggledCopy(parsed.snapshot, toggle) : draft;
+    const changedAt = reference === undefined ? undefined : firstDifference(source, reference);
+    const replay = toggle !== undefined || draft !== undefined;
+    let edit;
+    if (!replay) edit = paragraph(parsed.doc, parsed.snapshot, requested);
+    else if (reference !== undefined) edit = plannedEdit(parsed, reference, changedAt);
+    if (replay && (!edit || (toggle && edit.target.kind !== "checkbox"))) {
+      const hint = skippedEditHint(parsed, reference, changedAt, toggle);
       if (summary) console.log("SKIP edit.", hint);
       else console.error("SKIP edit.", hint);
       return 2;
@@ -320,7 +335,7 @@ async function check(source, { requested, draft, roundtrip = false, summary = fa
       const item = requested === undefined && !suggestion && listTarget(parsed);
       if (item) {
         const hint = item.kind === "checkbox"
-          ? "In a copy, toggle one top-level task checkbox between [ ] and [x]. Keep the label intact."
+          ? "Try --toggle LINE with the row number of one task checkbox, or compare an edited copy."
           : "In a copy, change one word at the start of a top-level list item. Keep the marker and formatting.";
         console.error(
           "SKIP edit. No plain paragraph. Use --roundtrip to check saving without edits.\n" +
@@ -344,9 +359,10 @@ async function check(source, { requested, draft, roundtrip = false, summary = fa
       return 1;
     }
     const saved = serializeMarkdown(editor.getJSON(), opened.snapshot);
-    const expected = draft ?? (source.slice(0, start) + insertion + source.slice(start));
-    const label = replay ? "your edit" : "one insertion";
-    const stage = summary ? editLabel(target) : `${label} on line ${line}`;
+    const expected = reference ?? (source.slice(0, start) + insertion + source.slice(start));
+    const label = toggle ? "checkbox toggle" : replay ? "your edit" : "one insertion";
+    const brief = toggle ? "checkbox toggle (one file)" : editLabel(target);
+    const stage = summary ? brief : `${label} on line ${line}`;
     if (!compare(stage, expected, saved.text, summary, line)) return 1;
 
     return checkReopen(editor, saved.text, expected, summary);
@@ -369,7 +385,7 @@ function readPlan(file) {
   return bytes.toString();
 }
 
-const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --expect edited.md [--summary]]]";
+const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line [--summary] | --expect edited.md [--summary]]]";
 
 function showHelp() {
   console.log([
@@ -382,11 +398,13 @@ function showHelp() {
     "Use your own UTF-8 files up to 1 MiB. Replace the quoted paths below.",
     "Save twice without editing",
     'node scripts/check-plan.mjs "../PLAN.md" --roundtrip',
+    "Check one task checkbox in memory. Replace 4 with its line number, counting from 1.",
+    'node scripts/check-plan.mjs "../PLAN.md" --toggle 4',
     "In a copy, change the first word of a single-line paragraph or top-level",
     "list item. Or toggle one top-level task checkbox between [ ] and [x].",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
-    "Add --summary at the end for a short local result without paths, document text",
+    "Add --summary to --toggle or --expect for a short result without paths, document text",
     "or positions. If you share it, choose sample or own file and describe your goal.",
     "With just the original, try an insertion in a paragraph. A line number selects it.",
     "",
@@ -411,26 +429,28 @@ async function main(args, summary) {
     return 0;
   }
   if (args.length === 0) return check(sample);
-  const [file, option, copy] = args;
+  const [file, option, value] = args;
   const roundtrip = option === "--roundtrip" && args.length === 2;
-  const replay = option === "--expect" && copy !== "--summary" && (args.length === 3 || summary);
-  const byLine =
-    args.length === 2 && /^[1-9]\d*$/.test(option) && Number.isSafeInteger(Number(option));
-  if (file === "--summary" || (args.length > 1 && !byLine && !replay && !roundtrip)) {
+  const validLine = (s) => /^[1-9]\d*$/.test(s) && Number.isSafeInteger(Number(s));
+  const byLine = args.length === 2 && validLine(option);
+  const replay = option === "--expect" && value !== "--summary" && (args.length === 3 || summary);
+  const toggle = option === "--toggle" && validLine(value) && (args.length === 3 || summary);
+  if (file === "--summary" || file === "--toggle" || (args.length > 1 && !byLine && !replay && !roundtrip && !toggle)) {
     console.error(usage);
     return 2;
   }
   const source = readPlan(file);
   if (source === undefined) return 2;
+  if (toggle) return check(source, { toggle: Number(value), summary });
   if (replay) {
-    const draft = readPlan(copy);
+    const draft = readPlan(value);
     return draft === undefined ? 2 : check(source, { draft, summary });
   }
   return check(source, { requested: byLine ? Number(option) : undefined, roundtrip });
 }
 
 const args = process.argv.slice(2);
-const summary = args.length === 4 && args[1] === "--expect" && args[3] === "--summary";
+const summary = args.length === 4 && ["--expect", "--toggle"].includes(args[1]) && args[3] === "--summary";
 try {
   process.exitCode = await main(args, summary);
 } catch (error) {

@@ -40,12 +40,37 @@ A fresh, independent tab starts with the samples. A duplicated tab can inherit a
 ## Check your own Markdown plan
 
 An agent has written a plan. Can you check off one task without rewriting the YAML,
-a table or another task? [Replay one change](#replay-your-own-edit) on a copy.
+a table or another task? Try it on one file, or [compare two copies](#replay-your-own-edit).
 
 [Download the offline Markdown check (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
 and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256).
 Extract into a fresh folder and open a terminal in `gotipe-markdown-check`.
 You need Node.js 24. The editor and parser are included, so you can disconnect.
+
+Pick a single-line task in a top-level checklist. Replace the path and `4`
+with your own file and line number. Count from 1, including blank lines.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --toggle 4
+```
+
+GoTipe checks or unchecks that task in memory. It leaves the file on disk
+alone. The checker expects only the character between the brackets to change.
+It compares the whole file before the edit, after the edit and after reopening.
+
+```text
+PASS open and save
+PASS checkbox toggle on line 4
+PASS reopen and save again
+```
+
+**REVIEW** means another difference needs attention. **SKIP** leaves the edit
+unverified. Check the line number and avoid nested tasks, multiline items and
+lists with a mixture of tasks and plain bullets. Add `--summary` to omit
+positions. To compare with an edit you already made, use `--expect` instead.
+
+### Try the built-in plan and a paragraph in your own file
+
 Run the sample first, then replace `../PLAN.md` with the path to your own file.
 
 ```sh
@@ -170,13 +195,13 @@ underscores to stars.
 
 ### Describe a check without quoting the document
 
-For a short local summary, add `--summary` to the two-file command.
+For a short local summary, add `--summary` to either `--toggle` or `--expect`.
 
 ```sh
 node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
 ```
 
-For a successful checkbox edit you should see
+For a successful two-file checkbox edit you should see
 
 ```text
 GoTipe Markdown [sample / own file]
