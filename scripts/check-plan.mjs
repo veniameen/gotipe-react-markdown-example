@@ -99,12 +99,24 @@ function compare(stage, expected, actual) {
   return false;
 }
 
-function listLabel(snapshot, range, row, item, part, line) {
-  const run = item?.content?.[0];
-  if (!run?.text?.trim() || run.marks?.length || item.children.length) return;
+function listEntry(snapshot, range, row, item, part, index, line) {
+  if (!item || item.children.length) return;
   const raw = snapshot.text.slice(range.start + row.start, range.start + row.end);
   if (/[\r\n]/.test(raw)) return;
 
+  // Use the parsed task's source row. Labels can repeat or contain literal boxes.
+  if (item.type === "todoItem" && typeof item.attrs.checked === "boolean") {
+    const marker = /^[-+*][ \t]+\[([ xX])\]/.exec(raw);
+    if (marker && (marker[1] !== " ") === item.attrs.checked) {
+      const start = range.start + row.start + marker[0].length - 2;
+      if (index === undefined || index === start) {
+        return { blockId: item.id, line, start, kind: "checkbox", checked: item.attrs.checked };
+      }
+    }
+  }
+
+  const run = item.content?.[0];
+  if (!run?.text?.trim() || run.marks?.length) return;
   // Use only an exact mapping for the first plain run. The list marker and
   // checkbox are outside it, even when two rows have identical text.
   if (!part?.exact || part.textTo !== run.text.length) return;
@@ -128,8 +140,8 @@ function listTarget({ doc, snapshot }, index, line) {
     }
     for (const row of range.tree.children) {
       if (index !== undefined && (index < range.start + row.start || index > range.start + row.end)) continue;
-      const label = listLabel(snapshot, range, row, items.get(row.id), starts.get(row.id), line);
-      if (label || index !== undefined) return label;
+      const target = listEntry(snapshot, range, row, items.get(row.id), starts.get(row.id), index, line);
+      if (target || index !== undefined) return target;
     }
   }
 }
@@ -149,7 +161,12 @@ function plannedEdit(parsed, draft) {
   const target = replayTarget(parsed, index, line);
   const next = replayTarget(desired, index, line);
   if (!target || !next || target.kind !== next.kind) return;
-  if (target.start !== next.start || target.text === next.text) return;
+  if (target.start !== next.start) return;
+  if (target.kind === "checkbox") {
+    if (target.checked === next.checked || source.slice(index + 1) !== draft.slice(index + 1)) return;
+    return { target, checked: next.checked };
+  }
+  if (target.text === next.text) return;
 
   const before = target.text;
   const after = next.text;
@@ -197,7 +214,7 @@ function skippedEditHint(source, draft) {
     return `Keep the original line endings. The first changed one was ${name}.`;
   }
   if (changedLines > 1) return "Text changed on multiple lines. Try one single-line paragraph or list item.";
-  return "Change only the leading plain text of one single-line paragraph or top-level list item.";
+  return "Change only the leading plain text of one single-line paragraph or top-level list item, or toggle one top-level task checkbox.";
 }
 
 // Select a single span. Use UTF-16 offsets, widening the selection if a shared
@@ -234,6 +251,19 @@ function replacement(before, after) {
   return { from, to, text: after.slice(from, end) };
 }
 
+const insertion = "Reviewed ";
+
+function applyEdit(editor, { target, checked, from = 0, to = 0, text = insertion }) {
+  const { blockId } = target;
+  if (target.kind === "checkbox") {
+    return editor.chain().setBlockAttrs(blockId, { checked }).run();
+  }
+  const selection = from === to
+    ? { type: "cursor", blockId, offset: from }
+    : { type: "text", blockId, from, to };
+  return editor.chain().setSelection(selection).insertText(text).run();
+}
+
 function checkReopen(editor, saved, expected) {
   const reopened = parseMarkdown(saved);
   editor.setContent(reopened.doc);
@@ -258,12 +288,16 @@ async function check(source, { requested, draft, roundtrip = false } = {}) {
       console.error("SKIP edit.", skippedEditHint(source, draft));
       return 2;
     }
-    const { target, suggestion, from = 0, to = 0, text = "Reviewed " } = edit;
+    const { target, suggestion } = edit;
     if (!target) {
-      if (requested === undefined && !suggestion && listTarget(parsed)) {
+      const item = requested === undefined && !suggestion && listTarget(parsed);
+      if (item) {
+        const hint = item.kind === "checkbox"
+          ? "In a copy, toggle one top-level task checkbox between [ ] and [x]. Keep the label intact."
+          : "In a copy, change one word at the start of a top-level list item. Keep the marker and formatting.";
         console.error(
           "SKIP edit. No plain paragraph. Use --roundtrip to check saving without edits.\n" +
-          "In a copy, change one word at the start of a top-level list item. Keep the marker and formatting.\n" +
+          hint + "\n" +
           "Replace both paths in this command.\n" +
           "node scripts/check-plan.mjs ../PLAN.md --expect ../EDITED.md",
         );
@@ -276,16 +310,13 @@ async function check(source, { requested, draft, roundtrip = false } = {}) {
       );
       return 2;
     }
-    const { blockId, start, line } = target;
-    const selection = from === to
-      ? { type: "cursor", blockId, offset: from }
-      : { type: "text", blockId, from, to };
-    if (!editor.chain().setSelection(selection).insertText(text).run()) {
+    const { start, line } = target;
+    if (!applyEdit(editor, edit)) {
       console.error("REVIEW editor declined the edit");
       return 1;
     }
     const saved = serializeMarkdown(editor.getJSON(), opened.snapshot);
-    const expected = draft ?? (source.slice(0, start) + text + source.slice(start));
+    const expected = draft ?? (source.slice(0, start) + insertion + source.slice(start));
     const label = replay ? "your edit" : "one insertion";
     if (!compare(`${label} on line ${line}`, expected, saved.text)) return 1;
 
@@ -323,7 +354,8 @@ function showHelp() {
     "Save twice without editing",
     'node scripts/check-plan.mjs "../PLAN.md" --roundtrip',
     "In a copy, change the first word of a single-line paragraph or top-level",
-    "list item. Keep the marker and line endings, then compare both files.",
+    "list item. Or toggle one top-level task checkbox between [ ] and [x].",
+    "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
     "With just the original, try an insertion in a paragraph. A line number selects it.",
     "",

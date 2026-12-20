@@ -29,10 +29,14 @@ with nested YAML. Its insertion is on line 10.
 
 ## Try your own edit
 
-Keep your original file. In a separate copy, change one word at the start of
-a single-line paragraph or top-level list item. For example, change
-`- [ ] Ask **Sam**` to `- [ ] Tell **Sam**`. Keep the encoding and line endings.
-Replace both paths below. Quote paths that contain spaces.
+Keep your original file. In a separate copy, try one of these changes.
+
+- Check or uncheck one single-line task at the top level. For example, change
+  `- [ ] Cut the release note` to `- [x] Cut the release note`. Keep the label intact.
+- Change a word at the start of a single-line paragraph or top-level list item.
+  For example, change `- [ ] Ask **Sam**` to `- [ ] Tell **Sam**`. Keep the box intact.
+
+Keep the encoding and line endings. Replace both paths below and quote paths with spaces.
 
 ```sh
 node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"
@@ -48,13 +52,12 @@ entire result with your copy. It never writes either file or prints their text.
   one word and got a warning about line endings, check whether your editor
   converted CRLF to LF on save. Start from a fresh copy. Keep the original
   line endings, final newline and UTF-8 byte order mark (BOM) if present.
-  Edit only the leading plain text. Leave bullets, numbers, checkboxes,
-  links and formatting intact. Skip nested and multiline items.
+  Change either one checkbox or the leading plain text. Leave bullets,
+  numbers, links and formatting intact. Skip nested and multiline items.
 
 With only the original file, run `node scripts/check-plan.mjs "../PLAN.md"`
 to try one insertion in a paragraph. If the plan has only a task list, the
-checker can suggest the two-file command above. Keep the checkbox as it is
-and edit the first word of the task in the copy. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
+checker can suggest the two-file command above. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
 for two saves without typing. Neither check replays the change in your copy.
 
 [What did you need to preserve, and what happened?](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)

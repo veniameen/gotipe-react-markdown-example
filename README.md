@@ -39,8 +39,8 @@ A fresh, independent tab starts with the samples. A duplicated tab can inherit a
 
 ## Check your own Markdown plan
 
-An agent has written a plan. Can you edit one paragraph without rewriting the YAML,
-a table or the list below it? Find out before connecting an editor to your files.
+An agent has written a plan. Can you check off one task without rewriting the YAML,
+a table or another task? [Replay one change](#replay-your-own-edit) on a copy.
 
 [Download the offline Markdown check (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
 and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256).
@@ -115,20 +115,23 @@ your app writes to disk.
 
 ### Replay your own edit
 
-Keep the original. Make a separate copy in a text editor, change one phrase and
-save the copy with the same encoding and line endings. For example, change
-`Ship Friday.` to `Ship Monday.` above a task list. Run this from the same folder.
+Keep the original. In a separate copy, change `- [ ] Cut the release note` to
+`- [x] Cut the release note`. Use a task from your own plan if you have one.
+Keep the encoding, line endings and everything outside the brackets unchanged.
+Run this from the extracted folder, replacing the paths with yours.
 
 ```sh
 node scripts/check-plan.mjs ../PLAN.md --expect ../EDITED.md
 ```
 
-GoTipe opens the original and makes one replacement in memory. The script compares
-the result with your edited copy, then reopens it and checks again. Neither file
-is changed. The command line only needs the paths. Keep them out of public reports.
+GoTipe changes the task's checked state in memory. For a one-line file, expect
+`PASS your edit on line 1` between the two save checks. Unchecking works too.
+Use one single-line task in a top-level checklist. The checker compares every
+byte with your copy, reopens the result and compares again. Neither file changes.
+Keep file paths out of public reports.
 
-Edit the leading plain text of a single-line paragraph or a single-line item in
-a top-level list. For example, take a plan consisting only of these two tasks.
+To test a wording change instead, edit the leading plain text of one single-line
+paragraph or top-level list item. For example, start with these two tasks.
 
 ```md
 - [ ] Ask **Sam** about [the build](./build.md).
@@ -138,7 +141,7 @@ a top-level list. For example, take a plan consisting only of these two tasks.
 Change just the second “Ask” to “Tell” in the copy. Look for
 `PASS your edit on line 2`. The two-file check uses the position of the change
 even when the labels repeat. It also works with bullets and numbered lists.
-Keep the marker, checkbox, formatting and link destinations intact. Nested and
+For a wording change, keep the marker, checkbox, formatting and link destinations intact. Nested and
 multiline items, identical copies and changes to multiple lines give **SKIP**.
 The one-file insertion test still needs a paragraph.
 
@@ -157,7 +160,7 @@ underscores to stars.
   For instance, your editor may have converted CRLF to LF while saving one word.
   Make a fresh copy with the original line endings, final newline and UTF-8 byte
   order mark (BOM) if present. A line number selects a paragraph. For a list
-  item, change the leading plain text in a copy and use `--expect` instead.
+  item, change the leading plain text or toggle one checkbox in a copy and use `--expect`.
   For identical files, use `--roundtrip` to test an unchanged save.
 
 Did you try the sample or your own file? [Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)

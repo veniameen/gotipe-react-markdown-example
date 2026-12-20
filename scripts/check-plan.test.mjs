@@ -42,6 +42,7 @@ test("shows offline help without checking a file and gives a runnable first step
   const example = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
   assert.ok(long.output.split("\n").includes(example));
   assert.match(long.output, /--roundtrip/);
+  assert.match(long.output, /checkbox/);
   assert.match(long.output, /UTF-8.*1 MiB/);
   assert.match(long.output, /public.*(private|omit)/i);
   assert.deepEqual(long.output.match(/https:\/\/\S+/g), [
@@ -284,7 +285,7 @@ test("declines identical files or a change outside one eligible run", () => {
     ["Original.\n\nTwo.", "First.\n\nSecond."],
     ["---\na: 1\n---\n\nOK", "---\na: 2\n---\n\nOK"],
     ["# confidential", "# Other"],
-    ["- [ ] Review", "- [x] Review"],
+    ["- [ ] Review", "- [x] Reviewed"],
     ["A\nB", "A\nC"],
     ["Ship [Friday](./a)", "Ship [Friday](./b)"],
     ["Ship Friday.", "Ship **Monday**."],
@@ -341,7 +342,7 @@ test("separates changed lines, a changed line count and ineligible Markdown", ()
   for (const [after, hint] of [
     [edited.replace("[ ]", "[x]"), /multiple lines/],
     [edited + "\n- [ ] More", /line count/],
-    [original.replace("[ ]", "[x]"), /leading plain text/],
+    [original.replace("[ ]", "[x]").replace("confidential", "revision"), /leading plain text/],
     ["Ship **Monday**.\n\n- [ ] confidential", /leading plain text/],
   ]) {
     const result = replay(original, after);
@@ -384,11 +385,54 @@ test("reports the pinned writer changing adjacent bold markers on the first list
   assert.doesNotMatch(result.output, /11111111|Sam|PASS reopen/);
 });
 
+test("replays one checkbox change in either direction at the selected source row", () => {
+  for (const [before, after, line] of [
+    ["- [ ] Cut the release note\n", "- [x] Cut the release note\n", 1],
+    ["- [x] Ask", "- [ ] Ask", 1],
+    ["Ship Friday.\n\n- [ ] confidential", "Ship Friday.\n\n- [x] confidential", 3],
+    ["* [X] Read\n", "* [ ] Read\n", 1],
+  ]) {
+    const result = replay(before, after);
+    assert.equal(result.status, 0, result.output);
+    assert.equal(result.output,
+      "PASS open and save\nPASS your edit on line " + line + "\nPASS reopen and save again\n");
+  }
+  const head = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n";
+  const label = " **План** 👩‍💻 Cafe\u0301 [guide](./confidential.md)";
+  const base = head + "- [ ]" + label + "\r\n";
+  const result = replay(base + "- [ ]" + label, base + "- [x]" + label);
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /PASS your edit on line 6\nPASS reopen/);
+  assert.doesNotMatch(result.output, /План|0042|guide/);
+});
+
+test("reviews incidental writer changes even when the checkbox itself is correct", () => {
+  const before = "- [ ] __confidential__\n";
+  const result = replay(before, before.replace("[ ]", "[x]"));
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /REVIEW your edit on line 1 first unexpected difference at byte 7/);
+  assert.doesNotMatch(result.output, /PASS reopen/);
+});
+
+test("declines imitation markers, nested rows and extra changes in a checkbox replay", () => {
+  for (const source of [
+    "~~~md\n- [ ] Task\n~~~", "- Parent\n  - [ ] Task", "- [ ] Task\n  - Child",
+    "- [ ] Task\n  continued", "> - [ ] Task", "    - [ ] Task", "- [ ] A\n- [ ] B",
+  ]) {
+    const result = replay(source, source.replaceAll("[ ]", "[x]"));
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /SKIP edit/);
+    assert.doesNotMatch(result.output, /PASS your edit|PASS reopen/);
+  }
+});
+
 test("does not mistake list structure, nested items or formatting for plain text", () => {
   for (const [before, after] of [
     ["- Ask", "* Ask"],
     ["1. Ask", "2. Ask"],
-    ["- [x] Ask", "- [ ] Ask"],
+    ["- [x] Ask", "- [X] Ask"],
+    ["- [x] Ask", "- [ ] Ask\n"],
+    ["- [ ] Ask [Sam](./a)", "- [x] Ask [Sam](./b)"],
     ["- Ask", "- [ ] Ask"],
     ["- Ask", "-  Ask"],
     ["- Ask **Sam**", "- Ask **Sara**"],
@@ -424,12 +468,18 @@ test("offers the two-copy check for a list without suggesting a paragraph number
   }
 });
 
+test("offers the checkbox check even if a task label starts with formatting", () => {
+  const result = checkFile("- [ ] **confidential**");
+  assert.equal(result.status, 2);
+  assert.match(result.output, /checkbox/);
+  assert.match(result.output, /--expect/);
+});
+
 test("keeps a requested line, a paragraph suggestion or an unsupported list out of the list hint", () => {
   for (const [source, ...args] of [
     ["# Tasks\n\n- Read", "1"],
     ["# Tasks\n\n- Read", "3"],
     ["See [the guide](./guide.md)\n\n- Read"],
-    ["- [ ] **confidential**"],
     ["- Ask\n  - Child"],
     ["- Ask\n  again"],
     ["# Tasks\n\n```\n- Read\n```"],
