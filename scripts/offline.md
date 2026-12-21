@@ -3,6 +3,7 @@
 Use Node.js 22, 24 or 26 in this extracted folder. The checker already contains the
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.
+Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
 For a file of instructions, [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd).
 
@@ -220,6 +221,35 @@ PASS reopen and save again
 For an insertion on the same line, run `node scripts/check-plan.mjs samples/PLAN.md`.
 With no arguments, `node scripts/check-plan.mjs` uses a longer built-in plan
 with nested YAML. Its insertion is on line 10.
+
+## Check a change against Git
+
+Did your agent just tick a task in `PLAN.md`? If you committed the plan before
+the edit, Git already has the original. You can leave the working file as it is.
+
+From the root of your repository, run this in Bash or zsh. It assumes the
+extracted `gotipe-markdown-check` folder sits beside your repository. For a
+different file, replace `PLAN.md` in **both** places with its path from the root.
+
+```sh
+(
+  set -o pipefail
+  git --no-lazy-fetch cat-file blob "HEAD:PLAN.md" |
+    node "../gotipe-markdown-check/scripts/check-plan.mjs" --stdin --expect "PLAN.md" --summary
+)
+```
+
+Look for three **PASS** lines and exit status 0. GoTipe opens the committed
+bytes, replays a single supported edit in memory, compares every byte with
+the working file and checks again after reopening. Check the diff yourself
+to make sure the right task changed. Nothing is staged or written.
+
+All changes since `HEAD` count, including staged edits. Two changed tasks or
+different line endings on checkout can give **SKIP**. To isolate one edit,
+use two copies with matching line endings. If Git fails or lacks
+[`--no-lazy-fetch`](https://git-scm.com/docs/git#Documentation/git.txt---no-lazy-fetch),
+use the two-file check below. Keep shell history and Git errors private.
+`--summary` only controls the checker’s output.
 
 ## Try your own edit
 

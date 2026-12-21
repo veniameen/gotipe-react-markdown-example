@@ -506,6 +506,8 @@ function showHelp() {
     "Toggle one task or subtask. Keep wording edits to a single-line top-level list item.",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
+    "Already edited a tracked file? Pipe the committed bytes into --stdin --expect PLAN.md.",
+    "See README.md for the Git command. Keep Git errors and shell history private.",
     "Append --summary to omit file names, text and positions. Say if you used your own file.",
     "For local line suggestions on SKIP, run again without --summary.",
     "",
@@ -525,7 +527,7 @@ async function main(args, summary) {
     showHelp();
     return 0;
   }
-  const inputs = readInputs(args);
+  const inputs = await readInputs(args);
   if (!inputs) return 2;
   const { source, ...options } = inputs;
   return check(source, { ...options, summary });
@@ -555,6 +557,9 @@ try {
       console.error("For the website examples, run the checker with --help.");
     } else if (args[1] === "--toggle" && !summary) {
       console.error("Replace the example path with your file, or try the included checklist.\n" + checklistExample);
+    } else if (!summary) {
+      console.error("Relative paths start in the current folder. Quote paths with spaces.");
+      console.error("From the checker folder, try the included plan.\nnode scripts/check-plan.mjs samples/PLAN.md");
     }
   }
   process.exitCode = 2;

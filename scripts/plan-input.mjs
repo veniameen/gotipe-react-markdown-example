@@ -2,22 +2,53 @@ import { isUtf8 } from "node:buffer";
 import { readFileSync, statSync } from "node:fs";
 import { parseMarkdown } from "@gotipe/markdown";
 
-export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line | --expect edited.md [--latest current.md]] [--summary]]";
+export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line | --expect edited.md [--latest current.md]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--summary]";
 export const comparisonExample = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
 export const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
 
-function readPlan(file) {
-  const stat = statSync(file);
-  if (!stat.isFile() || stat.size > 1024 * 1024) {
-    console.error("Choose a regular Markdown file up to 1 MiB.");
+const maxBytes = 1024 * 1024;
+
+function decodePlan(bytes) {
+  if (bytes.length > maxBytes) {
+    console.error("Choose Markdown up to 1 MiB.");
     return;
   }
-  const bytes = readFileSync(file);
   if (!isUtf8(bytes) || bytes.includes(0)) {
     console.error("Choose UTF-8 Markdown without NUL bytes.");
     return;
   }
   return bytes.toString();
+}
+
+function readPlan(file) {
+  const stat = statSync(file);
+  if (!stat.isFile() || stat.size > maxBytes) {
+    console.error("Choose a regular Markdown file up to 1 MiB.");
+    return;
+  }
+  return decodePlan(readFileSync(file));
+}
+
+async function readOriginal() {
+  if (process.stdin.isTTY) {
+    console.error("Pipe the original Markdown into --stdin or use a file path instead.");
+    return;
+  }
+  // Limit bytes before buffering. A chunk can end in the middle of a UTF-8 character.
+  const bytes = Buffer.alloc(maxBytes);
+  let length = 0;
+  for await (const chunk of process.stdin) {
+    if (length + chunk.length > maxBytes) {
+      console.error("Choose Markdown up to 1 MiB.");
+      return;
+    }
+    length += chunk.copy(bytes, length);
+  }
+  if (!length) {
+    console.error("Empty input. Check that the original file exists in the selected revision.");
+    return;
+  }
+  return decodePlan(bytes.subarray(0, length));
 }
 
 // Keep the raw fences and the exact boundary chosen by the installed GoTipe codec.
@@ -58,20 +89,22 @@ function checkInputsForLatest(source, draft, latest) {
   return { source: latest, draft: current.bom + current.frontMatter + edit.body };
 }
 
-export function readInputs(args) {
+export async function readInputs(args) {
   const [file, option, value, flag, latestPath] = args;
-  const isPath = (s) => Boolean(s) && !["-h", "--help", "--summary", "--expect", "--toggle", "--roundtrip", "--latest"].includes(s);
+  const isPath = (s) => Boolean(s) && !["-h", "--help", "--summary", "--expect", "--toggle", "--roundtrip", "--latest", "--stdin"].includes(s);
   const roundtrip = option === "--roundtrip" && args.length === 2;
   const validLine = (s) => /^[1-9]\d*$/.test(s) && Number.isSafeInteger(Number(s));
   const byLine = args.length === 2 && validLine(option);
   const latest = args.length === 5 && flag === "--latest" && isPath(latestPath);
   const replay = option === "--expect" && isPath(value) && (args.length === 3 || latest);
   const toggle = option === "--toggle" && validLine(value) && args.length === 3;
-  if (!isPath(file) || (args.length > 1 && !byLine && !replay && !roundtrip && !toggle)) {
+  const piped = file === "--stdin" && replay && !latest;
+  const fromFile = isPath(file) && (args.length === 1 || byLine || replay || roundtrip || toggle);
+  if (!piped && !fromFile) {
     console.error(usage);
     return;
   }
-  const source = readPlan(file);
+  const source = piped ? await readOriginal() : readPlan(file);
   if (source === undefined) return;
   if (toggle) return { source, toggle: Number(value) };
   if (replay) {

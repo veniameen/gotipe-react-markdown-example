@@ -43,6 +43,7 @@ A fresh, independent tab starts with the samples. A duplicated tab can inherit a
 
 An agent has written a plan. Can you edit one paragraph or check off a task
 without rewriting the YAML or a table? Try one file or [compare two copies](#replay-your-own-edit).
+Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
 
 [Download the offline Markdown check (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
@@ -316,6 +317,35 @@ Look for `PASS open and save` and `PASS reopen and save again`. Both saves
 must match the original byte for byte. This checks the headless editor with
 its source snapshot. It tells you nothing about a checkbox toggle or how
 your app writes to disk.
+
+### Check a change against Git
+
+Did your agent just tick a task in `PLAN.md`? If you committed the plan before
+the edit, Git already has the original. You can leave the working file as it is.
+
+From the root of your repository, run this in Bash or zsh. It assumes the
+extracted `gotipe-markdown-check` folder sits beside your repository. For a
+different file, replace `PLAN.md` in **both** places with its path from the root.
+
+```sh
+(
+  set -o pipefail
+  git --no-lazy-fetch cat-file blob "HEAD:PLAN.md" |
+    node "../gotipe-markdown-check/scripts/check-plan.mjs" --stdin --expect "PLAN.md" --summary
+)
+```
+
+Look for three **PASS** lines and exit status 0. GoTipe opens the committed
+bytes, replays a single supported edit in memory, compares every byte with
+the working file and checks again after reopening. Check the diff yourself
+to make sure the right task changed. Nothing is staged or written.
+
+All changes since `HEAD` count, including staged edits. Two changed tasks or
+different line endings on checkout can give **SKIP**. To isolate one edit,
+use two copies with matching line endings. If Git fails or lacks
+[`--no-lazy-fetch`](https://git-scm.com/docs/git#Documentation/git.txt---no-lazy-fetch),
+use the two-file check below. Keep shell history and Git errors private.
+`--summary` only controls the checker’s output.
 
 ### Replay your own edit
 
