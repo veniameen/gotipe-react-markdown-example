@@ -44,6 +44,7 @@ A fresh, independent tab starts with the samples. A duplicated tab can inherit a
 An agent has written a plan. Can you edit one paragraph or check off a task
 without rewriting the YAML or a table? Try one file or [compare two copies](#replay-your-own-edit).
 Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
+Did the agent edit it first? [Isolate your change in the preview](#isolate-one-edit-in-a-preview).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
 
 [Download the offline Markdown check (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
@@ -378,6 +379,52 @@ use two copies with matching line endings. If Git fails or lacks
 [`--no-lazy-fetch`](https://git-scm.com/docs/git#Documentation/git.txt---no-lazy-fetch),
 use the two-file check below. Keep shell history and Git errors private.
 `--summary` only controls the checker’s output.
+
+### Isolate one edit in a preview
+
+An agent ticked a box in your plan and left the change uncommitted. You opened
+the preview and moved the ship date to Monday. A diff against `HEAD` shows both
+edits. How do you check just the date?
+
+Try it in [GoTipe](https://gotipe.com/#try-markdown). Replace the entire Markdown
+sample with the text below. In **Document**, change just the sentence to
+`Ship Monday.` Check that the table still says Friday and the box stays checked.
+Undo once. The counter should go from one rewritten line back to zero.
+
+```md
+# Release notes
+
+| Item  | Day |
+|:---|---:|
+| [Draft](./draft.md)  | Friday |
+
+Ship Friday.
+
+- [x] Recheck the [date](./calendar.md)
+```
+
+For a private plan, use the [offline checker](#check-your-own-markdown-plan).
+Make a scratch folder beside `gotipe-markdown-check`. In it, save two copies
+of the file as it looked when you opened it, including the agent’s edit.
+Leave `BEFORE.md` alone. Change one word in `PLAN.md`, keeping the line endings
+intact. Run this from the scratch folder.
+
+```sh
+node "../gotipe-markdown-check/scripts/check-plan.mjs" "BEFORE.md" --expect "PLAN.md" --summary
+```
+
+Look for `PASS paragraph wording` between the two save checks. Comparing this
+example with the commit from before the checkbox edit gives `SKIP edit` because
+two lines changed.
+
+Back in your repository, if the staged file still matches the bytes you opened, the
+[Git command above](#check-a-change-against-git) also works with `:PLAN.md`
+in place of `HEAD:PLAN.md`. If the agent’s edit was still unstaged, use the
+saved copy. No staging or commit is needed.
+
+In an app, check the file on disk again before saving. If it changed while the
+preview was open, keep both versions for review. A diff alone can’t tell you
+who made an edit.
 
 ### Replay your own edit
 
