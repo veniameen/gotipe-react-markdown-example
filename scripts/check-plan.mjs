@@ -1,3 +1,4 @@
+import { listRows } from "./list-rows.mjs";
 import { checklistExample, comparisonExample, readInputs, usage } from "./plan-input.mjs";
 import { hasParagraphWord, plainTarget } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
@@ -117,9 +118,9 @@ function compare(stage, expected, actual, summary, editLine) {
   return false;
 }
 
-function listEntry(snapshot, range, row, item, part, index, line) {
-  if (!item || item.children.length) return;
-  const raw = snapshot.text.slice(range.start + row.start, range.start + row.end);
+function listEntry(snapshot, range, { row, item, checkboxOnly }, part, index, line) {
+  const source = snapshot.text.slice(range.start + row.start, range.start + row.end);
+  const raw = item.children.length ? source.replace(/(?:\r\n?|\n)[ \t]*$/, "") : source;
   if (/[\r\n]/.test(raw)) return;
 
   // Use the parsed task's source row. Labels can repeat or contain literal boxes.
@@ -133,6 +134,7 @@ function listEntry(snapshot, range, row, item, part, index, line) {
     }
   }
 
+  if (checkboxOnly) return;
   const target = plainTarget(snapshot, range, item, part, line);
   if (target) return { ...target, kind: item.type };
 }
@@ -153,7 +155,6 @@ function* listTargets({ doc, snapshot }, index, line) {
     if (!["bulletList", "orderedList", "todoList"].includes(list.type)) continue;
     const range = ranges.get(list.id);
     if (!range || (index !== undefined && (index < range.start || index > range.end))) continue;
-    const items = new Map(list.children.map((item) => [item.id, item]));
     // A hint can use the first plain run. A replay must use the changed one.
     const hints = index === undefined
       ? new Map(list.children.map((item) => [item.id, firstPlainOffset(item)])) : undefined;
@@ -162,9 +163,9 @@ function* listTargets({ doc, snapshot }, index, line) {
       if (hints ? part.textFrom !== hints.get(part.blockId) : !covers(range, part, index)) continue;
       if (!segments.has(part.blockId)) segments.set(part.blockId, part);
     }
-    for (const row of range.tree.children) {
-      if (index !== undefined && (index < range.start + row.start || index > range.start + row.end)) continue;
-      const target = listEntry(snapshot, range, row, items.get(row.id), segments.get(row.id), index, line);
+    const offset = index === undefined ? undefined : index - range.start;
+    for (const entry of listRows(list, range.tree, offset)) {
+      const target = listEntry(snapshot, range, entry, segments.get(entry.item.id), index, line);
       if (target) yield target;
       if (index !== undefined) return;
     }
@@ -198,7 +199,7 @@ function taskHint(parsed, requested, summary) {
       canEditListText = true;
       continue;
     }
-    if (summary) return "Choose a single-line task in a top-level checklist. " +
+    if (summary) return "Choose a single-line task in a checklist. " +
       "Run locally without --summary to see nearby checkbox line numbers.";
     // The parser visits rows in source order. Count each line break only once.
     line += lineBreaks(snapshot.text.slice(previous, target.start));
@@ -237,7 +238,7 @@ function replayTarget(parsed, index, line) {
 }
 
 // Define the expected bytes from the selected source line alone. plannedEdit
-// still requires a parsed top-level task and applies the change via the editor.
+// still requires a parsed task and applies the change via the editor.
 function toggledCopy(snapshot, line) {
   const start = lineStart(snapshot, line);
   if (start < 0) return;
@@ -473,7 +474,7 @@ const helpLinks = [
 
 function showHelp() {
   console.log([
-    "Check a Markdown edit locally with GoTipe (Node.js 24).",
+    "Check a Markdown edit locally with GoTipe (Node.js 22, 24 or 26).",
     usage,
     "",
     "Check one task in the four-line sample. Your file stays unchanged.",
@@ -482,6 +483,7 @@ function showHelp() {
     "Try the homepage task (Cut the release note) or the introduction (Write the migration guide).",
     "node scripts/check-plan.mjs samples/LAUNCH.md --toggle 10",
     "node scripts/check-plan.mjs samples/MEETING.md --toggle 6",
+    "node scripts/check-plan.mjs samples/SUBTASKS.md --toggle 5",
     "",
     "If you miss the row, look for nearby task lines. No eligible checkbox?",
     "Try --roundtrip for a save without edits, or check a wording change as below.",
@@ -501,7 +503,7 @@ function showHelp() {
     "Use the task line in the current file, counting from 1. Line 4 may now hold another task.",
     'node scripts/check-plan.mjs "../PLAN.md" --toggle 4',
     "In a fresh copy, change one plain word in a paragraph, even after a link. Keep the link intact.",
-    "For a single-line top-level list item, edit one plain word or toggle one checkbox.",
+    "Toggle one task or subtask. Keep wording edits to a single-line top-level list item.",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
     "Append --summary to omit file names, text and positions. Say if you used your own file.",
@@ -564,7 +566,7 @@ if (!summary && process.exitCode !== 0) console.error("For examples and help, ru
 const input = args[0];
 if (!summary && input && !["-h", "--help"].includes(input) && process.exitCode < 2 &&
     interactive &&
-    !/(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|PLAN|EDITED|LATEST)\.md$/i.test(input)) {
+    !/(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|PLAN|EDITED|LATEST)\.md$/i.test(input)) {
   let question = "Did the edit work for your task? What needed to stay intact?";
   if (process.exitCode === 1) {
     question = "Need help with the difference? Describe what changed using a made-up example.";

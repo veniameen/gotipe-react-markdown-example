@@ -9,7 +9,7 @@ import { checkReadmeLinks } from "./check-readme-links.mjs";
 
 const name = "gotipe-markdown-check";
 const entry = "scripts/check-plan.mjs";
-const tests = ["scripts/check-plan.test.mjs", "scripts/check-latest.test.mjs", "scripts/check-hints.test.mjs"];
+const tests = ["scripts/check-plan.test.mjs", "scripts/check-latest.test.mjs", "scripts/check-hints.test.mjs", "scripts/check-subtasks.test.mjs"];
 
 async function bundle() {
   const result = await build({
@@ -19,7 +19,7 @@ async function bundle() {
     ssr: { noExternal: true },
     build: {
       ssr: entry,
-      target: "node24",
+      target: "node22",
       minify: false,
       write: false,
       rolldownOptions: { output: { codeSplitting: false } },
@@ -30,7 +30,12 @@ async function bundle() {
   assert.equal(chunk.type, "chunk");
   assert.equal(chunk.facadeModuleId, resolve(entry));
   // No UI, external npm packages or local configuration in the standalone file.
-  const sources = new Set([resolve(entry), resolve("scripts/plan-input.mjs"), resolve("scripts/plain-text.mjs")]);
+  const sources = new Set([
+    resolve(entry),
+    resolve("scripts/plan-input.mjs"),
+    resolve("scripts/plain-text.mjs"),
+    resolve("scripts/list-rows.mjs"),
+  ]);
   for (const id of Object.keys(chunk.modules)) {
     if (id === "\0rolldown/runtime.js" || sources.has(id)) continue;
     assert.match(relative(".", id), /^node_modules\/@gotipe\/(core|markdown)\/dist\/[\w-]+\.js$/);
@@ -69,6 +74,7 @@ export async function prepareOffline() {
       ["samples/LAUNCH.md", await readFile("samples/LAUNCH.md", "utf8")],
       ["samples/MEETING.md", await readFile("samples/MEETING.md", "utf8")],
       ["samples/INDENTED.md", await readFile("samples/INDENTED.md", "utf8")],
+      ["samples/SUBTASKS.md", await readFile("samples/SUBTASKS.md", "utf8")],
       ["samples/guide.md", await readFile("samples/guide.md", "utf8")],
       ["samples/PLAN.md", await readFile("samples/PLAN.md", "utf8")],
       ["samples/EDITED.md", await readFile("samples/EDITED.md", "utf8")],

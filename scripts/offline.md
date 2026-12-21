@@ -1,6 +1,6 @@
 # Will an edit change the rest of my Markdown?
 
-Use Node.js 24 in this extracted folder. The checker already contains the
+Use Node.js 22, 24 or 26 in this extracted folder. The checker already contains the
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
@@ -70,7 +70,7 @@ Line 4 says “Check **0042**”. Line 3 links to the [local guide](samples/guid
 node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4
 ```
 
-Now pick a single-line task in a top-level checklist in your own file. Replace
+Now pick a single-line task or subtask in your own checklist. Replace
 the path and `4` below. Count from 1, including blank lines and any YAML header.
 
 ```sh
@@ -121,8 +121,20 @@ Neither command writes to disk. If your app needs an exact diff, keep
 the original until you can verify the edit. The [source fix](https://github.com/veniameen/gotipe/commit/75ff799d418e857e16eb3e3391494abf1925b273)
 landed after 0.1.3.
 
-**No eligible checkbox?** Nested tasks, multiline items and lists that mix tasks
-with plain bullets can look like checklists. Use `--roundtrip` to check two saves
+**Can I check a subtask without checking its parent?** In [the release plan](samples/SUBTASKS.md),
+line 5 says “Follow the download link”. Its parent on line 3 is still open.
+
+```sh
+node scripts/check-plan.mjs samples/SUBTASKS.md --toggle 5
+```
+
+Look for three **PASS** lines. Only the space inside the brackets on line 5
+should change. For your own plan, count every line from the top of the file.
+Keep one task per line and use checkboxes at every level. A change to the
+indentation anywhere in the file gives **REVIEW**.
+
+**No eligible checkbox?** Multiline items and lists that mix tasks with plain
+bullets can look like checklists. Use `--roundtrip` to check two saves
 without editing. For an ordinary list, change one plain word in a single-line
 item in a copy and compare the files with `--expect`.
 
@@ -213,7 +225,7 @@ with nested YAML. Its insertion is on line 10.
 
 Keep your original file. In a separate copy, try one of these changes.
 
-- Check or uncheck one single-line task at the top level. For example, change
+- Check or uncheck one single-line task or subtask. For example, change
   `- [ ] Cut the release note` to `- [x] Cut the release note`. Keep the label intact.
 - In a paragraph, change one plain word on one source line, even after a link.
 - Change one plain word in a single-line top-level list item.
@@ -235,8 +247,8 @@ entire result with your copy. It never writes either file or prints their text.
   one word and got a warning about line endings, check whether your editor
   converted CRLF to LF on save. Start from a fresh copy. Keep the original
   line endings, final newline and UTF-8 byte order mark (BOM) if present.
-  In a list, change one checkbox or one plain word of a top-level
-  item. Keep bullets, numbers, links and formatting. Skip nested and multiline list items.
+  In a checklist, toggle a single task or subtask. For a wording change,
+  pick a single-line top-level item. Keep bullets, numbers, links and formatting.
   A list mixing tasks and ordinary bullets stays read-only. You can check
   that file unchanged with `--roundtrip`. A separate checklist with tasks
   only lets you test a toggle on that checklist.

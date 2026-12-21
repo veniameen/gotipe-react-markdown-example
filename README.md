@@ -10,7 +10,7 @@ return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings.
 
 [Check your own Markdown plan](#check-your-own-markdown-plan) or
 [test an edit to AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd).
-Use Node.js 24 without installing React or uploading your file.
+Use Node.js 22, 24 or 26 for the offline check. Your file stays on your computer.
 
 ## Try a Markdown editor with autosave
 
@@ -48,7 +48,8 @@ If an agent saved a new header, [check your draft against the latest copy](#what
 [Download the offline Markdown check (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
 and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256).
 Extract into a fresh folder and open a terminal in `gotipe-markdown-check`.
-You need Node.js 24. The editor and parser are included, so you can disconnect.
+We tested the offline ZIP on Node.js 22.24.0, 24.12.0 and 26.15.1.
+The editor and parser are included, so you can disconnect.
 
 **Try a task from the website.** For [Cut the release note](samples/LAUNCH.md)
 on the [homepage](https://gotipe.com/#try-markdown), run
@@ -109,7 +110,7 @@ Line 4 says “Check **0042**”. Line 3 links to the [local guide](samples/guid
 node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4
 ```
 
-Now pick a single-line task in a top-level checklist in your own file. Replace
+Now pick a single-line task or subtask in your own checklist. Replace
 the path and `4` below. Count from 1, including blank lines and any YAML header.
 
 ```sh
@@ -160,8 +161,20 @@ Neither command writes to disk. If your app needs an exact diff, keep
 the original until you can verify the edit. The [source fix](https://github.com/veniameen/gotipe/commit/75ff799d418e857e16eb3e3391494abf1925b273)
 landed after 0.1.3.
 
-**No eligible checkbox?** Nested tasks, multiline items and lists that mix tasks
-with plain bullets can look like checklists. Use `--roundtrip` to check two saves
+**Can I check a subtask without checking its parent?** In [the release plan](samples/SUBTASKS.md),
+line 5 says “Follow the download link”. Its parent on line 3 is still open.
+
+```sh
+node scripts/check-plan.mjs samples/SUBTASKS.md --toggle 5
+```
+
+Look for three **PASS** lines. Only the space inside the brackets on line 5
+should change. For your own plan, count every line from the top of the file.
+Keep one task per line and use checkboxes at every level. A change to the
+indentation anywhere in the file gives **REVIEW**.
+
+**No eligible checkbox?** Multiline items and lists that mix tasks with plain
+bullets can look like checklists. Use `--roundtrip` to check two saves
 without editing. For an ordinary list, change one plain word in a single-line
 item in a copy and compare the files with `--expect`.
 
@@ -170,7 +183,7 @@ item in a copy and compare the files with `--expect`.
 What happens to the instructions if you just open the file and save it?
 [Download the offline check](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
 ([SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256)).
-Extract it and open a terminal in `gotipe-markdown-check`. With Node.js 24,
+Extract it and open a terminal in `gotipe-markdown-check`. With Node.js 22, 24 or 26,
 replace the path below with a local UTF-8 file up to 1 MiB.
 
 ```sh
@@ -317,7 +330,7 @@ node scripts/check-plan.mjs ../PLAN.md --expect ../EDITED.md
 
 GoTipe changes the task's checked state in memory. For a one-line file, expect
 `PASS your edit on line 1` between the two save checks. Unchecking works too.
-Use one single-line task in a top-level checklist. The checker compares every
+Choose one single-line task or subtask. The checker compares every
 byte with your copy, reopens the result and compares again. Neither file changes.
 Keep file paths out of public reports.
 
