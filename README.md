@@ -155,16 +155,24 @@ Look for `PASS list item wording` between the two save checks. GoTipe replays
 the edit in memory and compares the result with your copy. Neither command
 modifies the files or runs their instructions.
 
-**What if the paragraph wraps?** Keep the line breaks in your copy. For example,
-change only `Friday` to `Monday` on the second line of this paragraph.
+**Can I edit a date after a link?** Try this paragraph on one line. Keep the
+link as it is and replace only `Friday` with `Monday` in your copy.
+
+```md
+Review [the plan](./plan.md) before the meeting on Friday and bring the checklist.
+```
+
+**What if the paragraph wraps?** Make the same change on the second line.
+Keep the line break in both files.
 
 ```md
 Review [the plan](./plan.md) before the meeting
 on Friday and bring the checklist.
 ```
 
-With the same `--expect` command, look for `PASS paragraph wording`.
-A plain word must map to the same part of the paragraph in both files.
+Run the same `--expect` command on each pair. Look for `PASS paragraph wording`
+and `PASS reopen and save again`. The checker compares the entire file,
+including the link, against your edited copy.
 **REVIEW** can flag an unexpected change on another line. Edits to link
 destinations, formatted words or multiline list items give **SKIP** and
 remain unverified.
@@ -272,9 +280,9 @@ as read-only Markdown. A change inside it gives **SKIP**. Use `--roundtrip`
 to check an unchanged save. If you also want to try a toggle, use a separate
 checklist made entirely of tasks. That result covers only the separate file.
 
-For a [wrapped paragraph](#check-agentsmd-or-skillmd), edit plain text on just one
-source line. For a single-line paragraph or top-level list item, edit the leading
-plain text. For example, start with these two tasks.
+In a paragraph, change plain text on one source line. The word can come
+[after a link](#check-agentsmd-or-skillmd). In a single-line top-level list
+item, edit the leading plain text. For example, start with these two tasks.
 
 ```md
 - [ ] Ask **Sam** about [the build](./build.md).

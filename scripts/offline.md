@@ -113,16 +113,24 @@ Look for `PASS list item wording` between the two save checks. GoTipe replays
 the edit in memory and compares the result with your copy. Neither command
 modifies the files or runs their instructions.
 
-**What if the paragraph wraps?** Keep the line breaks in your copy. For example,
-change only `Friday` to `Monday` on the second line of this paragraph.
+**Can I edit a date after a link?** Try this paragraph on one line. Keep the
+link as it is and replace only `Friday` with `Monday` in your copy.
+
+```md
+Review [the plan](./plan.md) before the meeting on Friday and bring the checklist.
+```
+
+**What if the paragraph wraps?** Make the same change on the second line.
+Keep the line break in both files.
 
 ```md
 Review [the plan](./plan.md) before the meeting
 on Friday and bring the checklist.
 ```
 
-With the same `--expect` command, look for `PASS paragraph wording`.
-A plain word must map to the same part of the paragraph in both files.
+Run the same `--expect` command on each pair. Look for `PASS paragraph wording`
+and `PASS reopen and save again`. The checker compares the entire file,
+including the link, against your edited copy.
 **REVIEW** can flag an unexpected change on another line. Edits to link
 destinations, formatted words or multiline list items give **SKIP** and
 remain unverified.
@@ -161,8 +169,8 @@ Keep your original file. In a separate copy, try one of these changes.
 
 - Check or uncheck one single-line task at the top level. For example, change
   `- [ ] Cut the release note` to `- [x] Cut the release note`. Keep the label intact.
-- In a wrapped paragraph, change one plain word on one source line.
-- Change a word at the start of a single-line paragraph or top-level list item.
+- In a paragraph, change one plain word on one source line, even after a link.
+- Change a word at the start of a single-line top-level list item.
   For example, change `- [ ] Ask **Sam**` to `- [ ] Tell **Sam**`. Keep the box intact.
 
 Keep the encoding and line endings. Replace both paths below and quote paths with spaces.
@@ -181,8 +189,8 @@ entire result with your copy. It never writes either file or prints their text.
   one word and got a warning about line endings, check whether your editor
   converted CRLF to LF on save. Start from a fresh copy. Keep the original
   line endings, final newline and UTF-8 byte order mark (BOM) if present.
-  Change either one checkbox or the leading plain text. Leave bullets,
-  numbers, links and formatting intact. Skip nested and multiline list items.
+  In a list, change one checkbox or the leading plain text of a top-level
+  item. Keep bullets, numbers, links and formatting. Skip nested and multiline list items.
   A list mixing tasks and ordinary bullets stays read-only. You can check
   that file unchanged with `--roundtrip`. A separate checklist with tasks
   only lets you test a toggle on that checklist.

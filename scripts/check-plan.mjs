@@ -216,10 +216,10 @@ function taskHint(parsed, requested, summary) {
 }
 
 // A soft break can be two source bytes but only one editor character.
-// Map a change in a wrapped paragraph through both files' source snapshots.
-function wrappedText({ doc, snapshot }, index, line) {
+// Use the segment at the edit in both files, even when a link comes first.
+function paragraphTarget({ doc, snapshot }, index, line) {
   const range = snapshot.blocks.find((r) => r.type === "paragraph" && r.start <= index && index <= r.end);
-  if (!range || !/[\r\n]/.test(snapshot.text.slice(range.start, range.end))) return;
+  if (!range) return;
   const part = range.segments.find((p) => p.exact && p.blockId === range.id &&
     range.start + p.mdFrom <= index && index <= range.start + p.mdTo);
   if (!part) return;
@@ -240,8 +240,7 @@ function wrappedText({ doc, snapshot }, index, line) {
 }
 
 function replayTarget(parsed, index, line) {
-  return paragraph(parsed.doc, parsed.snapshot, line).target ??
-    listTarget(parsed, index, line) ?? wrappedText(parsed, index, line);
+  return paragraphTarget(parsed, index, line) ?? listTarget(parsed, index, line);
 }
 
 // Define the expected bytes from the selected source line alone. plannedEdit
@@ -512,8 +511,8 @@ function showHelp() {
     'node scripts/check-plan.mjs "../PLAN.md" --roundtrip',
     "Use the task line in the current file, counting from 1. Line 4 may now hold another task.",
     'node scripts/check-plan.mjs "../PLAN.md" --toggle 4',
-    "In a fresh copy, toggle one top-level checkbox or edit a plain word in a wrapped paragraph.",
-    "For a single-line paragraph or top-level list item, edit the first word.",
+    "In a fresh copy, change one plain word in a paragraph, even after a link. Keep the link intact.",
+    "For a single-line top-level list item, edit the first word or toggle one checkbox.",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
     "Append --summary to omit file names, text and positions. Say if you used your own file.",

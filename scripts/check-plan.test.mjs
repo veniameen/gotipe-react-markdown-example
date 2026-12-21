@@ -1002,3 +1002,53 @@ test("a successful toggle checks the current line, even when a different task no
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("uses the changed word after a link with or without a line break", () => {
+  for (const [separator, line] of [[" ", 1], ["\n", 2], ["\r\n", 2]]) {
+    const before = "Review [the plan](./plan.md) before the meeting" + separator + "on Friday and bring the checklist.";
+    const result = replay(before, before.replace("Friday", "Monday"));
+    assert.equal(result.status, 0, result.output);
+    assert.equal(result.output,
+      "PASS open and save\nPASS your edit on line " + line + "\nPASS reopen and save again\n");
+  }
+});
+
+test("maps plain text after formatted content using the editor offset", () => {
+  const title = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n";
+  for (const [before, after] of [
+    ["[the plan](./plan.md) on Friday.", "[the plan](./plan.md) on Monday."],
+    ["See **Friday** on Friday.", "See **Friday** on Monday."],
+    ["See [a](./a) on Friday and [b](./b).", "See [a](./a) on Monday and [b](./b)."],
+    ["Run `npm test` later.", "Run `npm test` again later."],
+    ["Read [it](./it) again today.", "Read [it](./it) today."],
+    ["План [👩‍💻](./confidential) Cafe\u0301 🐲.", "План [👩‍💻](./confidential) Cafe\u0301 🐶."],
+    ["План [👩‍💻](./confidential) Cafe\u0301.", "План [👩‍💻](./confidential) Cafe\u0300."],
+  ]) {
+    const result = replay(title + before + "\r\n", title + after + "\r\n", "--summary");
+    assert.equal(result.status, 0, result.output);
+    assert.equal(result.output, "GoTipe Markdown [sample / own file]\nPASS open and save\n" +
+      "PASS paragraph wording\nPASS reopen and save again\n");
+  }
+});
+
+test("declines edits inside marks, across a link or in another block", () => {
+  for (const before of [
+    "Read [Friday](./plan.md) next.", "Read [plan](./Friday) next.",
+    "Read **Friday** next.", "Read `Friday` next.", "Friday [plan](./plan.md) Friday.",
+    "See [Friday](./plan.md) on Friday.", "See [plan](./Friday) on Friday.",
+    "> Read [plan](./plan.md) on Friday.", "- Read [plan](./plan.md) on Friday.",
+  ]) {
+    const result = replay(before, before.replaceAll("Friday", "Monday"), "--summary");
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /SKIP edit/);
+    assert.doesNotMatch(result.output, /Friday|Monday|PASS reopen|plan\.md/);
+  }
+});
+
+test("reports a changed prefix when the requested date follows a link", () => {
+  const before = "  Review [the plan](./confidential) on Friday.";
+  const result = replay(before, before.replace("Friday", "Monday"));
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /REVIEW your edit on line 1 first unexpected difference at byte 1 on line 1/);
+  assert.doesNotMatch(result.output, /Friday|Monday|PASS reopen/);
+});
