@@ -2,7 +2,7 @@ import { isUtf8 } from "node:buffer";
 import { readFileSync, statSync } from "node:fs";
 import { parseMarkdown } from "@gotipe/markdown";
 
-export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line | --expect edited.md [--latest current.md | --check line | --uncheck line]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--check line | --uncheck line] [--summary]";
+export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --expect edited.md [--latest current.md | --check line | --uncheck line]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--check line | --uncheck line] [--summary]";
 export const comparisonExample = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
 export const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
 
@@ -103,8 +103,9 @@ export function taskMismatch(edit, intent, summary) {
 export async function readInputs(args) {
   const [file, option, value, flag, extra] = args;
   const isPath = (s) => Boolean(s) && ![
-    "-h", "--help", "--summary", "--expect", "--toggle", "--roundtrip", "--latest", "--stdin", "--check", "--uncheck",
+    "-h", "--help", "--summary", "--task-lines", "--expect", "--toggle", "--roundtrip", "--latest", "--stdin", "--check", "--uncheck",
   ].includes(s);
+  const taskLines = option === "--task-lines" && args.length === 2;
   const roundtrip = option === "--roundtrip" && args.length === 2;
   const validLine = (s) => /^[1-9]\d*$/.test(s) && Number.isSafeInteger(Number(s));
   const byLine = args.length === 2 && validLine(option);
@@ -113,13 +114,14 @@ export async function readInputs(args) {
   const replay = option === "--expect" && isPath(value) && (args.length === 3 || latest || task);
   const toggle = option === "--toggle" && validLine(value) && args.length === 3;
   const piped = file === "--stdin" && replay && !latest;
-  const fromFile = isPath(file) && (args.length === 1 || byLine || replay || roundtrip || toggle);
+  const fromFile = isPath(file) && (args.length === 1 || byLine || taskLines || replay || roundtrip || toggle);
   if (!piped && !fromFile) {
     console.error(usage);
     return;
   }
   const source = piped ? await readOriginal() : readPlan(file);
   if (source === undefined) return;
+  if (taskLines) return { source, taskLines };
   if (toggle) return { source, toggle: Number(value) };
   if (replay) {
     const draft = readPlan(value);

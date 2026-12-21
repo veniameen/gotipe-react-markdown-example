@@ -1,0 +1,52 @@
+import { resolve } from "node:path";
+
+export const helpLinks = [
+  "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
+  "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
+];
+
+export function showTaskLines(rows, summary) {
+  const lines = [];
+  for (const row of rows) {
+    if (row.kind !== "checkbox") continue;
+    if (summary) {
+      console.log("Found task lines. Run without --summary to see their numbers locally. No edit was tested.");
+      return 0;
+    }
+    lines.push(row.line);
+  }
+  if (!lines.length) {
+    console.log("No eligible checkbox found. Use --roundtrip to check a save without edits.");
+    return 2;
+  }
+  console.log("Task lines: " + lines.join(", "));
+  console.log("Check the label in your file. Replace --task-lines with --toggle and the chosen line number.");
+  console.log("No edit was tested.");
+  return 0;
+}
+
+const checklists = ["CHECKLIST", "LAUNCH", "MEETING", "SUBTASKS"].map((name) =>
+  resolve(import.meta.dirname, "../samples", name + ".md"));
+
+export function showNextStep(args, status) {
+  const [file, option] = args;
+  if (!file || file === "-h" || file === "--help" || option === "--task-lines") return;
+  if (status === 0 && option === "--toggle" && checklists.includes(resolve(file))) {
+    console.error("To try your checklist, replace the sample path with a quoted path to a local copy.");
+    console.error("Use --task-lines in place of --toggle and its number. This lists line numbers without task text.");
+    return;
+  }
+  // Also keep public reply links out of exercises copied to another directory.
+  if (/(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|PLAN|EDITED|LATEST)\.md$/i.test(file)) return;
+  let question = "Did the edit work for your task? What needed to stay intact?";
+  if (status === 1) {
+    question = "Need help with the difference? Describe what changed using a made-up example.";
+  } else if (option === "--roundtrip") {
+    question = "This checked saving without edits. What edit do you want to try?";
+  } else if (option === "--toggle") {
+    question = "Is this still the task you meant? If it moved, tick it in a fresh copy and use --expect.";
+  }
+  console.error(question);
+  console.error("Optional public reply. Omit file names, paths, private text and credentials.");
+  console.error(helpLinks.join("\n"));
+}

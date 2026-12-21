@@ -85,5 +85,6 @@ test("the documented subtask runs in a terminal without asking for a personal re
   assert.ifError(result.error);
   assert.equal(result.status, 0);
   assert.equal(result.stdout, "PASS open and save\nPASS checkbox toggle on line 5\nPASS reopen and save again\n");
-  assert.equal(result.stderr, "");
+  assert.match(result.stderr, /--task-lines/);
+  assert.doesNotMatch(result.stderr, /https?:|optional public/i);
 });

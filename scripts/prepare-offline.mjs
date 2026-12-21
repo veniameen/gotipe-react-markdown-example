@@ -9,7 +9,7 @@ import { checkReadmeLinks } from "./check-readme-links.mjs";
 
 const name = "gotipe-markdown-check";
 const entry = "scripts/check-plan.mjs";
-const tests = ["scripts/check-plan.test.mjs", "scripts/check-latest.test.mjs", "scripts/check-hints.test.mjs", "scripts/check-intent.test.mjs", "scripts/check-stdin.test.mjs", "scripts/check-subtasks.test.mjs"];
+const tests = ["scripts/check-task-lines.test.mjs", "scripts/check-plan.test.mjs", "scripts/check-latest.test.mjs", "scripts/check-hints.test.mjs", "scripts/check-intent.test.mjs", "scripts/check-stdin.test.mjs", "scripts/check-subtasks.test.mjs"];
 
 async function bundle() {
   const result = await build({
@@ -33,6 +33,7 @@ async function bundle() {
   const sources = new Set([
     resolve(entry),
     resolve("scripts/plan-input.mjs"),
+    resolve("scripts/terminal-hints.mjs"),
     resolve("scripts/plain-text.mjs"),
     resolve("scripts/list-rows.mjs"),
   ]);
@@ -40,7 +41,7 @@ async function bundle() {
     if (id === "\0rolldown/runtime.js" || sources.has(id)) continue;
     assert.match(relative(".", id), /^node_modules\/@gotipe\/(core|markdown)\/dist\/[\w-]+\.js$/);
   }
-  assert(chunk.imports.every((id) => ["node:buffer", "node:fs", "node:module"].includes(id)));
+  assert(chunk.imports.every((id) => ["node:buffer", "node:fs", "node:module", "node:path"].includes(id)));
   assert(chunk.dynamicImports.every((id) => id === chunk.fileName));
   assert(!chunk.code.includes(process.cwd()));
   return "// Built from scripts/check-plan.mjs. See NOTICES.txt for versions and licenses.\n" + chunk.code;

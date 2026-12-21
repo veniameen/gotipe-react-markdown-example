@@ -1,3 +1,4 @@
+import { helpLinks, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
 import { checklistExample, comparisonExample, readInputs, taskMismatch, usage } from "./plan-input.mjs";
 import { hasParagraphWord, plainTarget } from "./plain-text.mjs";
@@ -185,25 +186,36 @@ function readOnlyListAt({ doc, snapshot }, offset) {
   return range && doc.blocks.some((b) => b.id === range.id && b.attrs.kind === "list");
 }
 
+// Use the same parsed rows for discovery and recovery after a missed line.
+// Measure each source interval once, including blank lines and front matter.
+function* numberedRows(parsed) {
+  let previous = 0;
+  let line = 1;
+  for (const target of listTargets(parsed)) {
+    if (target.kind !== "checkbox") {
+      yield target;
+      continue;
+    }
+    line += lineBreaks(parsed.snapshot.text.slice(previous, target.start));
+    previous = target.start;
+    yield { ...target, line };
+  }
+}
+
 // Keep at most five nearest rows in source order. Ties favor the earlier row.
 // When the requested line is outside the file, start at the top as before.
 function taskHint(parsed, requested, summary) {
   const { snapshot } = parsed;
   const anchor = !summary && lineStart(snapshot, requested) < 0 ? 1 : requested;
   const lines = [];
-  let previous = 0;
-  let line = 1;
   let canEditListText = false;
-  for (const target of listTargets(parsed)) {
-    if (target.kind !== "checkbox") {
+  for (const { kind, line } of numberedRows(parsed)) {
+    if (kind !== "checkbox") {
       canEditListText = true;
       continue;
     }
     if (summary) return "Choose a single-line task in a checklist. " +
       "Run locally without --summary to see nearby checkbox line numbers.";
-    // The parser visits rows in source order. Count each line break only once.
-    line += lineBreaks(snapshot.text.slice(previous, target.start));
-    previous = target.start;
     if (line === requested) continue;
     if (lines.length === 5) {
       if (Math.abs(line - anchor) >= Math.abs(lines[0] - anchor)) break;
@@ -469,11 +481,6 @@ async function check(source, { requested, draft, toggle, intent, roundtrip = fal
   }
 }
 
-const helpLinks = [
-  "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
-  "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
-];
-
 function showHelp() {
   console.log([
     "Check a Markdown edit locally with GoTipe (Node.js 22, 24 or 26).",
@@ -486,6 +493,10 @@ function showHelp() {
     "node scripts/check-plan.mjs samples/LAUNCH.md --toggle 10",
     "node scripts/check-plan.mjs samples/MEETING.md --toggle 6",
     "node scripts/check-plan.mjs samples/SUBTASKS.md --toggle 5",
+    "",
+    "List possible checkbox lines without showing their text or testing a change.",
+    "node scripts/check-plan.mjs samples/CHECKLIST.md --task-lines",
+    "Check the task in your own file before using --toggle with its current line.",
     "",
     "If you miss the row, look for nearby task lines. No eligible checkbox?",
     "Try --roundtrip for a save without edits, or check a wording change as below.",
@@ -534,6 +545,7 @@ async function main(args, summary) {
   }
   const inputs = await readInputs(args);
   if (!inputs) return 2;
+  if (inputs.taskLines) return showTaskLines(numberedRows(parseMarkdown(inputs.source)), summary);
   const { source, ...options } = inputs;
   return check(source, { ...options, summary });
 }
@@ -572,20 +584,6 @@ try {
 
 if (!summary && process.exitCode !== 0) console.error("For examples and help, run node scripts/check-plan.mjs --help");
 
-// Keep summaries, redirected output, help and the bundled exercises quiet.
-const input = args[0];
-if (!summary && input && !["-h", "--help"].includes(input) && process.exitCode < 2 &&
-    interactive &&
-    !/(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|PLAN|EDITED|LATEST)\.md$/i.test(input)) {
-  let question = "Did the edit work for your task? What needed to stay intact?";
-  if (process.exitCode === 1) {
-    question = "Need help with the difference? Describe what changed using a made-up example.";
-  } else if (args[1] === "--roundtrip") {
-    question = "This checked saving without edits. What edit do you want to try?";
-  } else if (args[1] === "--toggle") {
-    question = "Is this still the task you meant? If it moved, tick it in a fresh copy and use --expect.";
-  }
-  console.error(question);
-  console.error("Optional public reply. Omit file names, paths, private text and credentials.");
-  console.error(helpLinks.join("\n"));
+if (!summary && interactive && process.exitCode < 2) {
+  showNextStep(args, process.exitCode);
 }

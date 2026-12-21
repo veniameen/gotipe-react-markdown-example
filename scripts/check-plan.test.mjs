@@ -96,7 +96,8 @@ test("the two website tasks run from help without prompting for feedback on samp
     assert.ok(help.includes(`node scripts/check-plan.mjs samples/${file}.md --toggle ${line}`));
     const result = terminal([path, "--toggle", line]);
     assert.equal(result.status, 0);
-    assert.equal(result.stderr, "");
+    assert.match(result.stderr, /--task-lines/);
+    assert.doesNotMatch(result.stderr, /https?:|optional public/i);
     assert.equal(result.stdout, `PASS open and save\nPASS checkbox toggle on line ${line}\nPASS reopen and save again\n`);
     assert.equal(readFileSync(path, "utf8"), before);
   }

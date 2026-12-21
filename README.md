@@ -69,10 +69,24 @@ node scripts/check-plan.mjs samples/MEETING.md --toggle 6
 Look for three **PASS** lines. GoTipe ticks the box in memory and checks that
 only the space inside the brackets changed. The file on disk stays unchanged.
 
-For your own task, replace the sample path with your file's quoted path and the
-number with its current line, counting blank lines and any YAML header.
-`"../PLAN.md"` means a file you supply one folder up. The included
-[samples/PLAN.md](samples/PLAN.md) is for wording changes and has no checkboxes.
+**Find the right line in your own checklist.** Replace `"../PLAN.md"` with the
+quoted path to a local copy. To practice first, use `samples/CHECKLIST.md`.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --task-lines
+```
+
+The sample lists lines 3 and 4. Open your copy in an editor with line numbers
+and check the label on the row you want. Two different tasks can both pass.
+Replace `--task-lines` with `--toggle` and that row number. Count from 1,
+including blank lines and YAML. Check the row again if the file changed.
+
+Listing shows candidate line numbers without printing task text. It does
+not edit or save the document. Exit 0 means the checker found candidates.
+Exit 2 means it found none or could not read the input. Add `--summary`
+to hide the numbers. Only a separate edit can show whether a save and
+reopen kept the change. The included [samples/PLAN.md](samples/PLAN.md)
+is for wording changes and has no checkboxes.
 
 **To check a paragraph**, replace the path below with a local UTF-8 file up
 to 1 MiB. Keep the quotes around paths with spaces.
