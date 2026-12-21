@@ -9,7 +9,7 @@ import { checkReadmeLinks } from "./check-readme-links.mjs";
 
 const name = "gotipe-markdown-check";
 const entry = "scripts/check-plan.mjs";
-const tests = ["scripts/check-plan.test.mjs", "scripts/check-latest.test.mjs"];
+const tests = ["scripts/check-plan.test.mjs", "scripts/check-latest.test.mjs", "scripts/check-hints.test.mjs"];
 
 async function bundle() {
   const result = await build({
@@ -30,8 +30,9 @@ async function bundle() {
   assert.equal(chunk.type, "chunk");
   assert.equal(chunk.facadeModuleId, resolve(entry));
   // No UI, external npm packages or local configuration in the standalone file.
+  const sources = new Set([resolve(entry), resolve("scripts/plan-input.mjs"), resolve("scripts/plain-text.mjs")]);
   for (const id of Object.keys(chunk.modules)) {
-    if (id === "\0rolldown/runtime.js" || id === resolve(entry) || id === resolve("scripts/plan-input.mjs")) continue;
+    if (id === "\0rolldown/runtime.js" || sources.has(id)) continue;
     assert.match(relative(".", id), /^node_modules\/@gotipe\/(core|markdown)\/dist\/[\w-]+\.js$/);
   }
   assert(chunk.imports.every((id) => ["node:buffer", "node:fs", "node:module"].includes(id)));

@@ -48,6 +48,19 @@ to try line 12 and omit positions from the output, run
 node scripts/check-plan.mjs "../PLAN.md" 12 --summary
 ```
 
+**Got `SKIP edit` on a paragraph?** A paragraph can wrap onto two lines or
+start with a link. If the checker suggests `--expect`, change one plain word
+in a copy. For example, replace Friday with Monday after the link. Keep
+the line break, the link and the rest of the file as they were. Substitute
+your original and edited paths below.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
+```
+
+Look for `PASS paragraph wording` between the two save checks. Running
+`--roundtrip` alone skips the wording change.
+
 ## Check a task in your own plan
 
 Try the [four lines from the React guide](samples/CHECKLIST.md) as they are.
@@ -294,4 +307,4 @@ Both channels are public. Leave out paths, filenames, private text and credentia
 See `NOTICES.txt` for the versions and licenses in this ZIP. The
 [build script on GitHub](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/scripts/prepare-offline.mjs)
 shows how the editor and parser get bundled. To run the included tests offline, use
-`node --test scripts/check-plan.test.mjs`. They create temporary sample files.
+`node --test`. The tests create temporary sample files.

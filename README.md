@@ -89,6 +89,19 @@ to try line 12 and omit positions from the output, run
 node scripts/check-plan.mjs "../PLAN.md" 12 --summary
 ```
 
+**Got `SKIP edit` on a paragraph?** A paragraph can wrap onto two lines or
+start with a link. If the checker suggests `--expect`, change one plain word
+in a copy. For example, replace Friday with Monday after the link. Keep
+the line break, the link and the rest of the file as they were. Substitute
+your original and edited paths below.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
+```
+
+Look for `PASS paragraph wording` between the two save checks. Running
+`--roundtrip` alone skips the wording change.
+
 **For a checkbox**, try the [four lines from the React guide](samples/CHECKLIST.md).
 Line 4 says “Check **0042**”. Line 3 links to the [local guide](samples/guide.md).
 
@@ -278,8 +291,8 @@ and verifies that the link and the rest of the document stay byte-for-byte intac
 ### Check a save without edits
 
 A plan with just a heading and checkboxes has no paragraph for the insertion
-test. If you see a command with `--expect`, you can [test a change to a list
-item](#replay-your-own-edit) using a copy. To check whether simply opening and
+test. If the checker suggests `--expect`, you can [try one change](#replay-your-own-edit)
+in a copy of the paragraph or list. To check whether simply opening and
 saving the original would change it, run this from the same folder.
 
 ```sh

@@ -1,4 +1,5 @@
 import { checklistExample, comparisonExample, readInputs, usage } from "./plan-input.mjs";
+import { hasParagraphWord, plainTarget } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
 import { createHeadlessEditor } from "@gotipe/core/server";
@@ -186,7 +187,7 @@ function readOnlyListAt({ doc, snapshot }, offset) {
 // Keep at most five nearest rows in source order. Ties favor the earlier row.
 // When the requested line is outside the file, start at the top as before.
 function taskHint(parsed, requested, summary) {
-  const { doc, snapshot } = parsed;
+  const { snapshot } = parsed;
   const anchor = !summary && lineStart(snapshot, requested) < 0 ? 1 : requested;
   const lines = [];
   let previous = 0;
@@ -214,8 +215,7 @@ function taskHint(parsed, requested, summary) {
     return `Check task ${label} ${lines.join(", ")}. Use --toggle with the line you intended.`;
   }
   const fallback = "No eligible checkbox found. Use --roundtrip to check a save without edits.";
-  const { target, suggestion } = paragraph(doc, snapshot);
-  return canEditListText || target || suggestion
+  return canEditListText || hasParagraphWord(parsed)
     ? fallback + " For a wording change, use --expect with an edited copy."
     : fallback;
 }
@@ -230,25 +230,6 @@ function paragraphTarget({ doc, snapshot }, index, line) {
   const part = range.segments.find((p) => p.blockId === range.id && covers(range, p, index));
   const block = doc.blocks.find((b) => b.id === range.id);
   return plainTarget(snapshot, range, block, part, line);
-}
-
-// Source bytes and editor offsets diverge after markup and soft breaks.
-// Verify the mapped text in each copy before replaying the edit.
-function plainTarget(snapshot, range, block, part, line) {
-  if (!part?.exact || !block || part.blockId !== block.id) return;
-  const start = range.start + part.mdFrom;
-  const text = snapshot.text.slice(start, range.start + part.mdTo);
-  if (!text.trim() || /[\r\n]/.test(text) || part.textTo - part.textFrom !== text.length) return;
-  let base = 0;
-  for (const run of block?.content ?? []) {
-    const offset = part.textFrom - base;
-    if (offset >= 0 && offset < run.text.length) {
-      // Link labels and bold words can have exact mappings too.
-      if (run.marks?.length || run.text.slice(offset, offset + text.length) !== text) return;
-      return { blockId: block.id, start, line, text, offset: part.textFrom };
-    }
-    base += run.text.length;
-  }
 }
 
 function replayTarget(parsed, index, line) {
@@ -431,23 +412,27 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
     const { target, suggestion } = edit;
     if (!target) {
       const item = requested === undefined && !suggestion && listTarget(parsed);
+      const start = requested === undefined ? undefined : lineStart(parsed.snapshot, requested);
+      const wording = !suggestion && !item && hasParagraphWord(parsed, start);
       if (summary) {
         const hint = suggestion
           ? "Run without --summary to see a suggested paragraph line locally."
           : item?.kind === "checkbox"
             ? "No plain paragraph. Use --toggle for a task or --roundtrip for an unchanged save."
-            : item
-              ? "Use --expect with a copy to check one plain word in a list or --roundtrip for an unchanged save."
+            : item || wording
+              ? "Use --expect with a copy to check one plain word or --roundtrip for an unchanged save."
               : "Choose a single-line paragraph or use --roundtrip for an unchanged save.";
         console.log("SKIP edit.", hint);
         return 2;
       }
-      if (item) {
-        const hint = item.kind === "checkbox"
-          ? "Try --toggle LINE with the row number of one task checkbox, or compare an edited copy."
-          : "In a copy, change one plain word in a single-line top-level list item. Keep the marker and formatting.";
+      if (item || wording) {
+        const hint = wording
+          ? "In a copy, change one plain word in the paragraph. Keep line breaks and formatting."
+          : item.kind === "checkbox"
+            ? "Try --toggle LINE with the row number of one task checkbox, or compare an edited copy."
+            : "In a copy, change one plain word in a single-line top-level list item. Keep the marker and formatting.";
         console.error(
-          "SKIP edit. No plain paragraph. Use --roundtrip to check saving without edits.\n" +
+          "SKIP edit. No single-line insertion here. Use --roundtrip to check saving without edits.\n" +
           hint + "\n" +
           "Replace both paths in this command.\n" +
           "node scripts/check-plan.mjs ../PLAN.md --expect ../EDITED.md",

@@ -24,6 +24,8 @@ const files = [
   "scripts/check-plan.mjs",
   "scripts/check-plan.test.mjs",
   "scripts/plan-input.mjs",
+  "scripts/plain-text.mjs",
+  "scripts/check-hints.test.mjs",
   "scripts/check-latest.test.mjs",
   "src/App.tsx",
   "src/MarkdownFile.tsx",
