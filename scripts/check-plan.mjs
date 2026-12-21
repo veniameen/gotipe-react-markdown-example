@@ -1,5 +1,4 @@
-import { isUtf8 } from "node:buffer";
-import { readFileSync, statSync } from "node:fs";
+import { checklistExample, comparisonExample, readInputs, usage } from "./plan-input.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
 import { createHeadlessEditor } from "@gotipe/core/server";
@@ -467,23 +466,6 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
   }
 }
 
-function readPlan(file) {
-  const stat = statSync(file);
-  if (!stat.isFile() || stat.size > 1024 * 1024) {
-    console.error("Choose a regular Markdown file up to 1 MiB.");
-    return;
-  }
-  const bytes = readFileSync(file);
-  if (!isUtf8(bytes) || bytes.includes(0)) {
-    console.error("Choose UTF-8 Markdown without NUL bytes.");
-    return;
-  }
-  return bytes.toString();
-}
-
-const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line | --expect edited.md] [--summary]]";
-const comparisonExample = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
-const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
 const helpLinks = [
   "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
   "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
@@ -502,6 +484,9 @@ function showHelp() {
     "",
     "Compare two included files. Only line 8 should change.",
     comparisonExample,
+    "Did an agent change only the YAML? Replay your body edit on the newer copy.",
+    comparisonExample + " --latest samples/LATEST.md",
+    "Review both changes before saving. A passing check cannot lock the file.",
     "",
     "Use your own UTF-8 files up to 1 MiB. Replace the quoted paths below.",
     "Try a one-word insertion in a paragraph. A line number selects it.",
@@ -534,25 +519,10 @@ async function main(args, summary) {
     showHelp();
     return 0;
   }
-  const [file, option, value] = args;
-  const isPath = (s) => Boolean(s) && !["-h", "--help", "--summary", "--expect", "--toggle", "--roundtrip"].includes(s);
-  const roundtrip = option === "--roundtrip" && args.length === 2;
-  const validLine = (s) => /^[1-9]\d*$/.test(s) && Number.isSafeInteger(Number(s));
-  const byLine = args.length === 2 && validLine(option);
-  const replay = option === "--expect" && isPath(value) && args.length === 3;
-  const toggle = option === "--toggle" && validLine(value) && args.length === 3;
-  if (!isPath(file) || (args.length > 1 && !byLine && !replay && !roundtrip && !toggle)) {
-    console.error(usage);
-    return 2;
-  }
-  const source = readPlan(file);
-  if (source === undefined) return 2;
-  if (toggle) return check(source, { toggle: Number(value), summary });
-  if (replay) {
-    const draft = readPlan(value);
-    return draft === undefined ? 2 : check(source, { draft, summary });
-  }
-  return check(source, { requested: byLine ? Number(option) : undefined, roundtrip, summary });
+  const inputs = readInputs(args);
+  if (!inputs) return 2;
+  const { source, ...options } = inputs;
+  return check(source, { ...options, summary });
 }
 
 const args = process.argv.slice(2);
@@ -564,6 +534,8 @@ try {
   // Error text can contain a private path or a fragment of the input.
   if (error?.code !== "ENOENT") {
     console.error("Check failed. Verify the input and installed versions.");
+  } else if (args[3] === "--latest" && error.path === args[4] && !args.slice(0, 3).includes(error.path)) {
+    console.error("Latest copy not found. Check the path after --latest.");
   } else if (args[1] === "--expect" && (error.path === args[0] || error.path === args[2])) {
     const hint = error.path === args[0] ? "Original file not found. Check the path before --expect."
       : "Edited copy not found. Check the path after --expect.";
@@ -584,7 +556,7 @@ if (!summary && process.exitCode !== 0) console.error("For examples and help, ru
 const input = args[0];
 if (!summary && input && !["-h", "--help"].includes(input) && process.exitCode < 2 &&
     process.stdout.isTTY && process.stderr.isTTY &&
-    !/(?:^|[\\/])samples[\\/](CHECKLIST|INDENTED|PLAN|EDITED)\.md$/i.test(input)) {
+    !/(?:^|[\\/])samples[\\/](CHECKLIST|INDENTED|PLAN|EDITED|LATEST)\.md$/i.test(input)) {
   let question = "Did the edit work for your task? What needed to stay intact?";
   if (process.exitCode === 1) {
     question = "Need help with the difference? Describe what changed using a made-up example.";

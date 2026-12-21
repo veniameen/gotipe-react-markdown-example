@@ -9,7 +9,7 @@ import { checkReadmeLinks } from "./check-readme-links.mjs";
 
 const name = "gotipe-markdown-check";
 const entry = "scripts/check-plan.mjs";
-const tests = "scripts/check-plan.test.mjs";
+const tests = ["scripts/check-plan.test.mjs", "scripts/check-latest.test.mjs"];
 
 async function bundle() {
   const result = await build({
@@ -31,7 +31,7 @@ async function bundle() {
   assert.equal(chunk.facadeModuleId, resolve(entry));
   // No UI, external npm packages or local configuration in the standalone file.
   for (const id of Object.keys(chunk.modules)) {
-    if (id === "\0rolldown/runtime.js" || id === resolve(entry)) continue;
+    if (id === "\0rolldown/runtime.js" || id === resolve(entry) || id === resolve("scripts/plan-input.mjs")) continue;
     assert.match(relative(".", id), /^node_modules\/@gotipe\/(core|markdown)\/dist\/[\w-]+\.js$/);
   }
   assert(chunk.imports.every((id) => ["node:buffer", "node:fs", "node:module"].includes(id)));
@@ -63,12 +63,13 @@ export async function prepareOffline() {
   try {
     const files = new Map([
       [entry, await bundle()],
-      [tests, await readFile(tests, "utf8")],
+      ...await Promise.all(tests.map(async (path) => [path, await readFile(path, "utf8")])),
       ["samples/CHECKLIST.md", await readFile("samples/CHECKLIST.md", "utf8")],
       ["samples/INDENTED.md", await readFile("samples/INDENTED.md", "utf8")],
       ["samples/guide.md", await readFile("samples/guide.md", "utf8")],
       ["samples/PLAN.md", await readFile("samples/PLAN.md", "utf8")],
       ["samples/EDITED.md", await readFile("samples/EDITED.md", "utf8")],
+      ["samples/LATEST.md", await readFile("samples/LATEST.md", "utf8")],
       ["README.md", await readFile("scripts/offline.md", "utf8")],
       ["NOTICES.txt", await notices()],
     ]);
@@ -94,7 +95,7 @@ export async function prepareOffline() {
     for (const [file, text] of files) assert.equal(await readFile(join(cwd, file), "utf8"), text);
     checkReadmeLinks(files.get("README.md"), files);
     // Run the same suite from the extracted download, outside the installed project.
-    execFileSync(process.execPath, ["--test", tests], { cwd, stdio: "inherit" });
+    execFileSync(process.execPath, ["--test", ...tests], { cwd, stdio: "inherit" });
     const bytes = await readFile(zip);
     const sha = createHash("sha256").update(bytes).digest("hex");
     await writeFile("dist/" + filename, bytes, { flag: "wx" });

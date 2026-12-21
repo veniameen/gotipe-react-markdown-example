@@ -43,6 +43,7 @@ A fresh, independent tab starts with the samples. A duplicated tab can inherit a
 
 An agent has written a plan. Can you edit one paragraph or check off a task
 without rewriting the YAML or a table? Try one file or [compare two copies](#replay-your-own-edit).
+If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
 
 [Download the offline Markdown check (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
 and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256).
@@ -300,6 +301,35 @@ Several changes within the same plain text count as one
 replacement from the first difference to the last. A pass covers that replacement
 only. A mismatch beside `__bold__` can mean the installed writer changed the
 underscores to stars.
+
+### What if an agent changed the YAML while I was typing?
+
+[PLAN.md](samples/PLAN.md) says the meeting starts at `16:30`.
+In [your draft](samples/EDITED.md) you changed “Update the schedule” to
+“Confirm the schedule”. Meanwhile an agent moved the start to `17:00` and
+added a status in [the latest copy](samples/LATEST.md).
+
+```sh
+node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md --latest samples/LATEST.md
+```
+
+Look for `PASS your edit on line 9`. The new status pushed the sentence down
+one line. GoTipe opens the latest copy, replays the wording change and
+reopens the result in memory. All three checks must pass. The expected bytes
+include the new time, its quotes and comment, and your edited sentence.
+
+To try your own files, supply the version you opened first, your draft after
+`--expect` and a fresh copy from disk after `--latest`. Append `--summary`
+to hide positions. All three files stay untouched.
+
+The latest copy must change only the fenced YAML header. Even a change to
+the final newline in the body gives **SKIP**. Your draft must keep the original
+header and change only one supported part of the body. Keep the same UTF-8
+byte order mark, if present, throughout.
+
+Before saving, ask which time you meant to confirm. The checker compares
+bytes and leaves that decision to you. It does not validate YAML or lock
+the file. Your app should write only if the revision it checked is still current.
 
 ### Read the result
 

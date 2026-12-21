@@ -3,6 +3,7 @@
 Use Node.js 24 in this extracted folder. The checker already contains the
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.
+If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
 For a file of instructions, [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd).
 
 Run `node scripts/check-plan.mjs --help` (or `-h`) for commands you can copy and
@@ -199,6 +200,35 @@ For a paragraph in the original file, run `node scripts/check-plan.mjs "../PLAN.
 to try one insertion in a paragraph. If the plan has only a task list, the
 checker suggests a checkbox check. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
 for two saves without typing. Neither check replays the change in your copy.
+
+## What if an agent changed the YAML while I was typing?
+
+[PLAN.md](samples/PLAN.md) says the meeting starts at `16:30`.
+In [your draft](samples/EDITED.md) you changed “Update the schedule” to
+“Confirm the schedule”. Meanwhile an agent moved the start to `17:00` and
+added a status in [the latest copy](samples/LATEST.md).
+
+```sh
+node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md --latest samples/LATEST.md
+```
+
+Look for `PASS your edit on line 9`. The new status pushed the sentence down
+one line. GoTipe opens the latest copy, replays the wording change and
+reopens the result in memory. All three checks must pass. The expected bytes
+include the new time, its quotes and comment, and your edited sentence.
+
+To try your own files, supply the version you opened first, your draft after
+`--expect` and a fresh copy from disk after `--latest`. Append `--summary`
+to hide positions. All three files stay untouched.
+
+The latest copy must change only the fenced YAML header. Even a change to
+the final newline in the body gives **SKIP**. Your draft must keep the original
+header and change only one supported part of the body. Keep the same UTF-8
+byte order mark, if present, throughout.
+
+Before saving, ask which time you meant to confirm. The checker compares
+bytes and leaves that decision to you. It does not validate YAML or lock
+the file. Your app should write only if the revision it checked is still current.
 
 ## Describe the result without sharing the document
 
