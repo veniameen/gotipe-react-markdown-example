@@ -42,6 +42,16 @@ test("replays a body edit at the latest line and asks for review before saving",
   assert.match(output, /review|inspect|verify|before (saving|writing)|check .*revision/i);
 });
 
+test("replays one list word after a link on the line below a newer YAML header", () => {
+  const list = "\n- Check [the plan](./plan.md) on Friday.\n";
+  const { status, output } = run([initial + list, initial + list.replace("Friday", "Monday"), newer + list]);
+  assert.equal(status, 0, output);
+  assert.match(output, /PASS your edit on line 6\nPASS reopen/);
+  const conflict = run([initial + list, initial + list.replace("Friday", "Monday"), newer + list.trimEnd()]);
+  assert.equal(conflict.status, 2, conflict.output);
+  assert.doesNotMatch(conflict.output, /PASS your edit|PASS reopen/);
+});
+
 test("preserves BOM and CRLF when toggling the second of two identical tasks", () => {
   const tasks = "\n- [ ] План 📝\n- [ ] План 📝";
   const toggled = tasks.replace(/\[ \] План 📝$/, "[x] План 📝");

@@ -132,14 +132,16 @@ function listEntry(snapshot, range, row, item, part, index, line) {
     }
   }
 
-  const run = item.content?.[0];
-  if (!run?.text?.trim() || run.marks?.length) return;
-  // Use only an exact mapping for the first plain run. The list marker and
-  // checkbox are outside it, even when two rows have identical text.
-  if (!part?.exact || part.textTo !== run.text.length) return;
-  const start = range.start + part.mdFrom;
-  if (snapshot.text.slice(start, range.start + part.mdTo) !== run.text) return;
-  return { blockId: item.id, line, start, text: run.text, kind: item.type };
+  const target = plainTarget(snapshot, range, item, part, line);
+  if (target) return { ...target, kind: item.type };
+}
+
+function firstPlainOffset(item) {
+  let offset = 0;
+  for (const run of item.content ?? []) {
+    if (!run.marks?.length && run.text.trim()) return offset;
+    offset += run.text.length;
+  }
 }
 
 // With an index, only the row containing the edit can match. Without one,
@@ -151,13 +153,17 @@ function* listTargets({ doc, snapshot }, index, line) {
     const range = ranges.get(list.id);
     if (!range || (index !== undefined && (index < range.start || index > range.end))) continue;
     const items = new Map(list.children.map((item) => [item.id, item]));
-    const starts = new Map();
+    // A hint can use the first plain run. A replay must use the changed one.
+    const hints = index === undefined
+      ? new Map(list.children.map((item) => [item.id, firstPlainOffset(item)])) : undefined;
+    const segments = new Map();
     for (const part of range.segments) {
-      if (part.textFrom === 0 && !starts.has(part.blockId)) starts.set(part.blockId, part);
+      if (hints ? part.textFrom !== hints.get(part.blockId) : !covers(range, part, index)) continue;
+      if (!segments.has(part.blockId)) segments.set(part.blockId, part);
     }
     for (const row of range.tree.children) {
       if (index !== undefined && (index < range.start + row.start || index > range.start + row.end)) continue;
-      const target = listEntry(snapshot, range, row, items.get(row.id), starts.get(row.id), index, line);
+      const target = listEntry(snapshot, range, row, items.get(row.id), segments.get(row.id), index, line);
       if (target) yield target;
       if (index !== undefined) return;
     }
@@ -214,25 +220,32 @@ function taskHint(parsed, requested, summary) {
     : fallback;
 }
 
-// A soft break can be two source bytes but only one editor character.
-// Use the segment at the edit in both files, even when a link comes first.
+function covers(range, part, index) {
+  return part.exact && range.start + part.mdFrom <= index && index <= range.start + part.mdTo;
+}
+
 function paragraphTarget({ doc, snapshot }, index, line) {
   const range = snapshot.blocks.find((r) => r.type === "paragraph" && r.start <= index && index <= r.end);
   if (!range) return;
-  const part = range.segments.find((p) => p.exact && p.blockId === range.id &&
-    range.start + p.mdFrom <= index && index <= range.start + p.mdTo);
-  if (!part) return;
+  const part = range.segments.find((p) => p.blockId === range.id && covers(range, p, index));
+  const block = doc.blocks.find((b) => b.id === range.id);
+  return plainTarget(snapshot, range, block, part, line);
+}
+
+// Source bytes and editor offsets diverge after markup and soft breaks.
+// Verify the mapped text in each copy before replaying the edit.
+function plainTarget(snapshot, range, block, part, line) {
+  if (!part?.exact || !block || part.blockId !== block.id) return;
   const start = range.start + part.mdFrom;
   const text = snapshot.text.slice(start, range.start + part.mdTo);
   if (!text.trim() || /[\r\n]/.test(text) || part.textTo - part.textFrom !== text.length) return;
-  const block = doc.blocks.find((b) => b.id === range.id);
   let base = 0;
   for (const run of block?.content ?? []) {
     const offset = part.textFrom - base;
     if (offset >= 0 && offset < run.text.length) {
       // Link labels and bold words can have exact mappings too.
       if (run.marks?.length || run.text.slice(offset, offset + text.length) !== text) return;
-      return { blockId: range.id, start, line, text, offset: part.textFrom };
+      return { blockId: block.id, start, line, text, offset: part.textFrom };
     }
     base += run.text.length;
   }
@@ -329,7 +342,7 @@ function skippedEditHint(parsed, draft, changedAt) {
     return "This list is read-only in GoTipe. Try --roundtrip to check it unchanged. " +
       "To test a toggle, use a separate checklist with no plain bullets.";
   }
-  return "Try one plain word on a paragraph line, the leading plain text of a single-line top-level item, or one task checkbox.";
+  return "Try one plain word in a single-line top-level item or paragraph line, or toggle one task checkbox.";
 }
 
 // Select a single span. Use UTF-16 offsets, widening the selection if a shared
@@ -423,14 +436,16 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
           ? "Run without --summary to see a suggested paragraph line locally."
           : item?.kind === "checkbox"
             ? "No plain paragraph. Use --toggle for a task or --roundtrip for an unchanged save."
-            : "Choose a single-line paragraph or use --roundtrip for an unchanged save.";
+            : item
+              ? "Use --expect with a copy to check one plain word in a list or --roundtrip for an unchanged save."
+              : "Choose a single-line paragraph or use --roundtrip for an unchanged save.";
         console.log("SKIP edit.", hint);
         return 2;
       }
       if (item) {
         const hint = item.kind === "checkbox"
           ? "Try --toggle LINE with the row number of one task checkbox, or compare an edited copy."
-          : "In a copy, change one word at the start of a top-level list item. Keep the marker and formatting.";
+          : "In a copy, change one plain word in a single-line top-level list item. Keep the marker and formatting.";
         console.error(
           "SKIP edit. No plain paragraph. Use --roundtrip to check saving without edits.\n" +
           hint + "\n" +
@@ -501,7 +516,7 @@ function showHelp() {
     "Use the task line in the current file, counting from 1. Line 4 may now hold another task.",
     'node scripts/check-plan.mjs "../PLAN.md" --toggle 4',
     "In a fresh copy, change one plain word in a paragraph, even after a link. Keep the link intact.",
-    "For a single-line top-level list item, edit the first word or toggle one checkbox.",
+    "For a single-line top-level list item, edit one plain word or toggle one checkbox.",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
     "Append --summary to omit file names, text and positions. Say if you used your own file.",

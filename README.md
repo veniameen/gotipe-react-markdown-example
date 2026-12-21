@@ -149,7 +149,7 @@ landed after 0.1.3.
 
 **No eligible checkbox?** Nested tasks, multiline items and lists that mix tasks
 with plain bullets can look like checklists. Use `--roundtrip` to check two saves
-without editing. For an ordinary list, change the first word of a single-line
+without editing. For an ordinary list, change one plain word in a single-line
 item in a copy and compare the files with `--expect`.
 
 ### Check AGENTS.md or SKILL.md
@@ -176,6 +176,17 @@ node scripts/check-plan.mjs "../AGENTS.md" --expect "../EDITED.md" --summary
 Look for `PASS list item wording` between the two save checks. GoTipe replays
 the edit in memory and compares the result with your copy. Neither command
 modifies the files or runs their instructions.
+
+You can also change the date after a link. In a copy of the list below,
+change `on Friday` to `on Monday` in either item and run the same command.
+
+```md
+- Check [Friday](./plan.md) on Friday.
+- Run `npm test` on Friday.
+```
+
+Keep the other line, the link and the command intact.
+Changing the link label or the code itself gives **SKIP**.
 
 **Can I edit a date after a link?** Try this paragraph on one line. Keep the
 link as it is and replace only `Friday` with `Monday` in your copy.
@@ -304,7 +315,7 @@ checklist made entirely of tasks. That result covers only the separate file.
 
 In a paragraph, change plain text on one source line. The word can come
 [after a link](#check-agentsmd-or-skillmd). In a single-line top-level list
-item, edit the leading plain text. For example, start with these two tasks.
+item, change one plain word. For example, start with these two tasks.
 
 ```md
 - [ ] Ask **Sam** about [the build](./build.md).
@@ -362,7 +373,7 @@ the file. Your app should write only if the revision it checked is still current
   For instance, your editor may have converted CRLF to LF while saving one word.
   Make a fresh copy with the original line endings, final newline and UTF-8 byte
   order mark (BOM) if present. A line number selects a paragraph. For a list
-  item, change the leading plain text or toggle one checkbox in a copy and use `--expect`.
+  item, change one plain word or toggle one checkbox in a copy and use `--expect`.
   For identical files, use `--roundtrip` to test an unchanged save.
 
 ### Describe a check without quoting the document

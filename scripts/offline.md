@@ -110,7 +110,7 @@ landed after 0.1.3.
 
 **No eligible checkbox?** Nested tasks, multiline items and lists that mix tasks
 with plain bullets can look like checklists. Use `--roundtrip` to check two saves
-without editing. For an ordinary list, change the first word of a single-line
+without editing. For an ordinary list, change one plain word in a single-line
 item in a copy and compare the files with `--expect`.
 
 ## Check AGENTS.md or SKILL.md
@@ -134,6 +134,17 @@ node scripts/check-plan.mjs "../AGENTS.md" --expect "../EDITED.md" --summary
 Look for `PASS list item wording` between the two save checks. GoTipe replays
 the edit in memory and compares the result with your copy. Neither command
 modifies the files or runs their instructions.
+
+You can also change the date after a link. In a copy of the list below,
+change `on Friday` to `on Monday` in either item and run the same command.
+
+```md
+- Check [Friday](./plan.md) on Friday.
+- Run `npm test` on Friday.
+```
+
+Keep the other line, the link and the command intact.
+Changing the link label or the code itself gives **SKIP**.
 
 **Can I edit a date after a link?** Try this paragraph on one line. Keep the
 link as it is and replace only `Friday` with `Monday` in your copy.
@@ -192,7 +203,7 @@ Keep your original file. In a separate copy, try one of these changes.
 - Check or uncheck one single-line task at the top level. For example, change
   `- [ ] Cut the release note` to `- [x] Cut the release note`. Keep the label intact.
 - In a paragraph, change one plain word on one source line, even after a link.
-- Change a word at the start of a single-line top-level list item.
+- Change one plain word in a single-line top-level list item.
   For example, change `- [ ] Ask **Sam**` to `- [ ] Tell **Sam**`. Keep the box intact.
 
 Keep the encoding and line endings. Replace both paths below and quote paths with spaces.
@@ -211,7 +222,7 @@ entire result with your copy. It never writes either file or prints their text.
   one word and got a warning about line endings, check whether your editor
   converted CRLF to LF on save. Start from a fresh copy. Keep the original
   line endings, final newline and UTF-8 byte order mark (BOM) if present.
-  In a list, change one checkbox or the leading plain text of a top-level
+  In a list, change one checkbox or one plain word of a top-level
   item. Keep bullets, numbers, links and formatting. Skip nested and multiline list items.
   A list mixing tasks and ordinary bullets stays read-only. You can check
   that file unchanged with `--roundtrip`. A separate checklist with tasks

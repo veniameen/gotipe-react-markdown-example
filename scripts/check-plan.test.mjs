@@ -536,8 +536,8 @@ test("separates changed lines, a changed line count and ineligible Markdown", ()
   for (const [after, hint] of [
     [edited.replace("[ ]", "[x]"), /multiple lines/],
     [edited + "\n- [ ] More", /line count/],
-    [original.replace("[ ]", "[x]").replace("confidential", "revision"), /leading plain text/],
-    ["Ship **Monday**.\n\n- [ ] confidential", /leading plain text/],
+    [original.replace("[ ]", "[x]").replace("confidential", "revision"), /one plain word in a single-line top-level item/],
+    ["Ship **Monday**.\n\n- [ ] confidential", /one plain word in a single-line top-level item/],
   ]) {
     const result = replay(original, after);
     assert.equal(result.status, 2);
@@ -557,6 +557,49 @@ test("replays only the chosen list item below front matter and repeated labels",
     assert.equal(result.status, 0, result.output);
     assert.match(result.output, /PASS your edit on line 6\nPASS reopen/);
     assert.doesNotMatch(result.output, /Sam|11111111/);
+  }
+});
+
+test("replays plain list text after a link or code without moving a repeated label", () => {
+  for (const [first, second] of [["- ", "- "], ["1. ", "2. "], ["- [ ] ", "- [x] "]]) {
+    const row = "[Friday](./confidential) after `npm test` on Friday.\r\n";
+    const prefix = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n" + first + row + second;
+    const result = replay(prefix + row, prefix + row.replace("on Friday.", "on Monday."));
+    assert.equal(result.status, 0, result.output);
+    assert.equal(result.output,
+      "PASS open and save\nPASS your edit on line 6\nPASS reopen and save again\n");
+  }
+});
+
+test("uses UTF-16 offsets after a mark in a list and keeps summaries private", () => {
+  for (const [before, after] of [
+    ["- Read [plan](./plan.md) on Friday.", "- Read [plan](./plan.md) on Monday."],
+    ["- [👩‍💻](./confidential) План Cafe\u0301 🐲.", "- [👩‍💻](./confidential) План Cafe\u0301 🐶."],
+    ["- `npm test` before merging.", "- `npm test` after merging."],
+    ["- Read [a](./a) on Friday with **Sam**.", "- Read [a](./a) on Monday with **Sam**."],
+    ["- **План** Cafe\u0301.", "- **План** Cafe\u0300."],
+  ]) {
+    const result = replay(before, after, "--summary");
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.output, /PASS list item wording\nPASS reopen and save again/);
+    assert.doesNotMatch(result.output, /confidential|Friday|План|merging|line \d/);
+  }
+});
+
+test("rejects list changes inside a mark or across two plain runs", () => {
+  const source = "- Read [the guide](./guide) on Friday after `npm test`.\n";
+  for (const draft of [
+    source.replace("the guide", "a guide"),
+    source.replace("./guide", "./plan"),
+    source.replace("npm test", "npm run dev"),
+    source.replace("Read", "Check").replace("Friday", "Monday"),
+    source.replace("Friday", "**Monday**"),
+    source.replace("Friday", "Monday").replace("npm test", "npm ci"),
+  ]) {
+    const result = replay(source, draft);
+    assert.equal(result.status, 2, result.output);
+    assert.match(result.output, /SKIP edit/);
+    assert.doesNotMatch(result.output, /PASS your edit|PASS reopen/);
   }
 });
 
@@ -659,6 +702,22 @@ test("offers the two-copy check for a list without suggesting a paragraph number
     const retry = replay(source, source.replace("Read", "Check"));
     assert.equal(retry.status, 0, retry.output);
     assert.match(retry.output, /PASS your edit on line 9\nPASS reopen/);
+  }
+});
+
+test("suggests a two-copy check when a list begins with a link or code", () => {
+  for (const text of ["- [Guide](./confidential) on Friday.", "1. `npm test` on Friday."]) {
+    for (const flags of [[], ["--summary"]]) {
+      const hint = checkFile(text, ...flags);
+      assert.equal(hint.status, 2, hint.output);
+      assert.match(hint.output, /--expect/);
+      assert.doesNotMatch(hint.output, /Guide|confidential|Friday|npm test/);
+    }
+  }
+  for (const text of ["- [Guide](./confidential)", "- `npm test`", "- **Guide**"]) {
+    const hint = checkFile(text);
+    assert.equal(hint.status, 2, hint.output);
+    assert.doesNotMatch(hint.output, /--expect/);
   }
 });
 
@@ -1070,7 +1129,7 @@ test("declines edits inside marks, across a link or in another block", () => {
     "Read [Friday](./plan.md) next.", "Read [plan](./Friday) next.",
     "Read **Friday** next.", "Read `Friday` next.", "Friday [plan](./plan.md) Friday.",
     "See [Friday](./plan.md) on Friday.", "See [plan](./Friday) on Friday.",
-    "> Read [plan](./plan.md) on Friday.", "- Read [plan](./plan.md) on Friday.",
+    "> Read [plan](./plan.md) on Friday.", "- Parent\n  - Read [plan](./plan.md) on Friday.",
   ]) {
     const result = replay(before, before.replaceAll("Friday", "Monday"), "--summary");
     assert.equal(result.status, 2, result.output);
