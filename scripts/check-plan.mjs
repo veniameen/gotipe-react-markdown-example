@@ -192,7 +192,8 @@ function taskHint(parsed, requested, summary) {
       canEditListText = true;
       continue;
     }
-    if (summary) return "Choose a single-line task in a top-level checklist.";
+    if (summary) return "Choose a single-line task in a top-level checklist. " +
+      "Run locally without --summary to see nearby checkbox line numbers.";
     // The parser visits rows in source order. Count each line break only once.
     line += lineBreaks(snapshot.text.slice(previous, target.start));
     previous = target.start;

@@ -798,7 +798,8 @@ test("a missed checkbox points to actual task lines without changing a different
     assert.doesNotMatch(local.output, /PASS checkbox|PASS reopen|👩|0042|plain|in code/);
     const short = checkFile(source, "--toggle", n, "--summary");
     assert.equal(short.status, 2);
-    assert.doesNotMatch(short.output, /\d|task lines|👩/);
+    assert.match(short.output, /Run locally without --summary to see nearby checkbox line numbers\./);
+    assert.doesNotMatch(short.output, /\d|task lines|confidential|👩|\.md|https?:|PASS checkbox|PASS reopen/);
   }
   assert.equal(checkFile(source, "--toggle", "13").status, 0);
 });
@@ -843,7 +844,7 @@ test("a missed toggle does not suggest editing unsupported content", () => {
     const tried = checkFile(text, "--toggle", "2", "--summary");
     assert.equal(tried.status, 2, tried.output);
     assert.match(tried.output, /SKIP edit\. No eligible checkbox.*--roundtrip/);
-    assert.doesNotMatch(tried.output, /--expect|Check task|PASS checkbox|PASS reopen|\d/);
+    assert.doesNotMatch(tried.output, /--expect|Check task|without --summary|PASS checkbox|PASS reopen|\d/);
     assert.equal(checkFile(text, "--roundtrip").status, 0);
   }
 });
