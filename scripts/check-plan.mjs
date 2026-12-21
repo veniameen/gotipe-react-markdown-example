@@ -510,15 +510,13 @@ function showHelp() {
     'node scripts/check-plan.mjs "../PLAN.md" 12 --summary',
     "Save twice without editing",
     'node scripts/check-plan.mjs "../PLAN.md" --roundtrip',
-    "Check one task checkbox in memory. Replace 4 with its line number, counting from 1.",
+    "Use the task line in the current file, counting from 1. Line 4 may now hold another task.",
     'node scripts/check-plan.mjs "../PLAN.md" --toggle 4',
-    "In a copy, change one plain word on one line of a wrapped paragraph.",
+    "In a fresh copy, toggle one top-level checkbox or edit a plain word in a wrapped paragraph.",
     "For a single-line paragraph or top-level list item, edit the first word.",
-    "You can also toggle one top-level task checkbox between [ ] and [x].",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
-    "Add --summary at the end of any file check for a short result without paths, document text",
-    "or positions. If you share it, choose sample or own file and describe your goal.",
+    "Append --summary to omit file names, text and positions. Say if you used your own file.",
     "For local line suggestions on SKIP, run again without --summary.",
     "",
     "The checker reads locally. It never writes or uploads your files.",
@@ -588,13 +586,15 @@ const input = args[0];
 if (!summary && input && !["-h", "--help"].includes(input) && process.exitCode < 2 &&
     process.stdout.isTTY && process.stderr.isTTY &&
     !/(?:^|[\\/])samples[\\/](CHECKLIST|INDENTED|PLAN|EDITED)\.md$/i.test(input)) {
+  let question = "Did the edit work for your task? What needed to stay intact?";
   if (process.exitCode === 1) {
-    console.error("Need help with the difference? Describe what changed using a made-up example.");
+    question = "Need help with the difference? Describe what changed using a made-up example.";
   } else if (args[1] === "--roundtrip") {
-    console.error("This checked saving without edits. What edit do you want to try?");
-  } else {
-    console.error("Did the edit work for your task? What needed to stay intact?");
+    question = "This checked saving without edits. What edit do you want to try?";
+  } else if (args[1] === "--toggle") {
+    question = "Is this still the task you meant? If it moved, tick it in a fresh copy and use --expect.";
   }
+  console.error(question);
   console.error("Optional public reply. Omit file names, paths, private text and credentials.");
   console.error(helpLinks.join("\n"));
 }

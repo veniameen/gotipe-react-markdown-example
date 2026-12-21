@@ -963,3 +963,42 @@ test("an indented sample separates an unchanged save from a checkbox edit", () =
   assert.doesNotMatch(summary.stdout + summary.stderr, /https?:|INDENTED|\[\[guide\]\]|byte \d|line \d/);
   assert.deepEqual(readFileSync(file), original);
 });
+
+test("a successful toggle checks the current line, even when a different task now occupies it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "plan-check-"));
+  const file = join(dir, "private-note.md");
+  const copy = join(dir, "edited.md");
+  const plan = "- [ ] Read the confidential guide\r\n- [ ] Check **0042**\r\n";
+  const updated = "# Release\r\n" + plan;
+  try {
+    for (const text of [plan, updated]) {
+      writeFileSync(file, text);
+      const result = terminal([file, "--toggle", "2"]);
+      checkLinks(result, 0);
+      assert.match(result.stdout, /PASS checkbox toggle on line 2/);
+      assert.match(result.stderr, /still the task.*--expect/);
+      assert.doesNotMatch(result.stderr, /0042|Release|guide/);
+      assert.equal(readFileSync(file, "utf8"), text);
+    }
+    const compare = [file, "--expect", copy];
+    writeFileSync(copy, plan.replace("[ ] Check", "[x] Check"));
+    assert.equal(run(...compare).status, 2);
+    const edited = updated.replace("[ ] Check", "[x] Check");
+    writeFileSync(copy, edited);
+    const selected = terminal(compare);
+    checkLinks(selected, 0);
+    assert.match(selected.stdout, /PASS your edit on line 3/);
+    assert.doesNotMatch(selected.stderr, /still the task/);
+    assert.equal(readFileSync(copy, "utf8"), edited);
+    for (const args of [[], ["--summary"]]) {
+      const result = run(file, "--toggle", "2", ...args);
+      assert.equal(result.status, 0);
+      assert.doesNotMatch(result.output, /still the task|--expect|0042|Release|guide/);
+    }
+    assert.equal(terminal([file, "--toggle", "2", "--summary"]).stderr, "");
+    assert.equal(readFileSync(file, "utf8"), updated);
+    assert.match(run("--help").output, /current file.*another task/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

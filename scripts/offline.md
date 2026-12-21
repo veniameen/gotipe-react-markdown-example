@@ -52,6 +52,18 @@ PASS checkbox toggle on line 4
 PASS reopen and save again
 ```
 
+**Has the file changed since you picked the line?** A different task can
+now occupy line 4 and still pass. Open the current file, make a fresh copy
+and tick just the box you meant in the copy. Keep the line endings. Compare
+the current file with that copy, in this order.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"
+```
+
+Look for `PASS your edit` with the new line number between the two save
+checks. If another edit moves the task again, review the latest file first.
+
 **REVIEW** means another difference needs attention. **SKIP** leaves the edit
 unverified. If you miss a row, check the suggested line numbers in your editor.
 The checker shows up to five nearby tasks in file order. If the number is past
