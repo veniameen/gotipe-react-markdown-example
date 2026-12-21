@@ -483,7 +483,7 @@ function readPlan(file) {
 }
 
 const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --roundtrip | --toggle line | --expect edited.md] [--summary]]";
-
+const comparisonExample = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
 const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
 const helpLinks = [
   "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
@@ -502,7 +502,7 @@ function showHelp() {
     "Try --roundtrip for a save without edits, or check a wording change as below.",
     "",
     "Compare two included files. Only line 8 should change.",
-    "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md",
+    comparisonExample,
     "",
     "Use your own UTF-8 files up to 1 MiB. Replace the quoted paths below.",
     "Try a one-word insertion in a paragraph. A line number selects it.",
@@ -533,11 +533,7 @@ function showHelp() {
 
 async function main(args, summary) {
   if (!args.length && !summary) return check(sample);
-  if (args[0] === "--help" || args[0] === "-h") {
-    if (args.length !== 1 || summary) {
-      console.error(usage);
-      return 2;
-    }
+  if (!summary && args.length === 1 && ["--help", "-h"].includes(args[0])) {
     showHelp();
     return 0;
   }
@@ -569,14 +565,18 @@ try {
   process.exitCode = await main(args, summary);
 } catch (error) {
   // Error text can contain a private path or a fragment of the input.
-  console.error(
-    error?.code === "ENOENT"
-      ? "File not found."
-      : "Check failed. Verify the input and installed versions.",
-  );
-  if (error?.code === "ENOENT" && args[1] === "--toggle" && !summary) {
-    console.error("Replace the example path with your file, or try the included checklist.");
-    console.error(checklistExample);
+  if (error?.code !== "ENOENT") {
+    console.error("Check failed. Verify the input and installed versions.");
+  } else if (args[1] === "--expect" && (error.path === args[0] || error.path === args[2])) {
+    const hint = error.path === args[0] ? "Original file not found. Check the path before --expect."
+      : "Edited copy not found. Check the path after --expect.";
+    console.error(hint, "Relative paths start in the current folder. Quote paths with spaces.");
+    if (!summary) console.error("To try the two included files, run\n" + comparisonExample);
+  } else {
+    console.error("File not found.");
+    if (args[1] === "--toggle" && !summary) {
+      console.error("Replace the example path with your file, or try the included checklist.\n" + checklistExample);
+    }
   }
   process.exitCode = 2;
 }

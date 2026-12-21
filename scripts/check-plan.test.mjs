@@ -435,6 +435,30 @@ test("declines identical files or a change outside one eligible run", () => {
   }
 });
 
+test("identifies which --expect path is missing without disclosing either file", () => {
+  const absent = "private-note/secret plan.md";
+  const sample = "samples/PLAN.md";
+  for (const [file, copy, hint] of [
+    [absent, sample, /Original file not found\..*before --expect/],
+    [sample, absent, /Edited copy not found\..*after --expect/],
+    [absent, absent, /Original file not found\..*before --expect/],
+  ]) {
+    const short = run(file, "--expect", copy, "--summary");
+    assert.equal(short.status, 2);
+    assert.match(short.output, hint);
+    assert.match(short.output, /current folder.*[Qq]uote paths with spaces/);
+    assert.doesNotMatch(short.output, /secret|\.md|[0-9/\\]|https?:|PASS|--help/);
+    const local = run(file, "--expect", copy);
+    assert.equal(local.status, 2);
+    assert.match(local.output, hint);
+    assert.match(local.output, /node scripts\/check-plan\.mjs samples\/PLAN\.md --expect samples\/EDITED\.md/);
+    assert.doesNotMatch(local.output, /secret|https?:|PASS/);
+  }
+  const retry = run("samples/PLAN.md", "--expect", "samples/EDITED.md", "--summary");
+  assert.equal(retry.status, 0);
+  assert.match(retry.output, /PASS paragraph wording\nPASS reopen and save again/);
+});
+
 test("validates the second file and rejects ambiguous arguments without exposing paths", () => {
   for (const draft of [Buffer.from([255]), "nul\0text", Buffer.alloc(1024 * 1024 + 1, 97)]) {
     assert.equal(replay("confidential", draft).status, 2);
