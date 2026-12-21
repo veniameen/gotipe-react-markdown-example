@@ -65,6 +65,8 @@ export async function prepareOffline() {
       [entry, await bundle()],
       ...await Promise.all(tests.map(async (path) => [path, await readFile(path, "utf8")])),
       ["samples/CHECKLIST.md", await readFile("samples/CHECKLIST.md", "utf8")],
+      ["samples/LAUNCH.md", await readFile("samples/LAUNCH.md", "utf8")],
+      ["samples/MEETING.md", await readFile("samples/MEETING.md", "utf8")],
       ["samples/INDENTED.md", await readFile("samples/INDENTED.md", "utf8")],
       ["samples/guide.md", await readFile("samples/guide.md", "utf8")],
       ["samples/PLAN.md", await readFile("samples/PLAN.md", "utf8")],

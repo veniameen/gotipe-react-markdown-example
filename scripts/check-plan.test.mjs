@@ -84,6 +84,40 @@ function terminal(args, stdout = true, stderr = true) {
   return child;
 }
 
+test("the two website tasks run from help without prompting for feedback on samples", () => {
+  const help = run("--help").output.split("\n");
+  for (const [file, line, label] of [
+    ["LAUNCH", "10", "Cut the release note"],
+    ["MEETING", "6", "Write the migration guide"],
+  ]) {
+    const path = fileURLToPath(new URL(`../samples/${file}.md`, import.meta.url));
+    const before = readFileSync(path, "utf8");
+    assert.equal(before.split("\n")[Number(line) - 1], "- [ ] " + label);
+    assert.ok(help.includes(`node scripts/check-plan.mjs samples/${file}.md --toggle ${line}`));
+    const result = terminal([path, "--toggle", line]);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, "");
+    assert.equal(result.stdout, `PASS open and save\nPASS checkbox toggle on line ${line}\nPASS reopen and save again\n`);
+    assert.equal(readFileSync(path, "utf8"), before);
+  }
+});
+
+test("a missing task in summary mode gives a local hint only in an interactive terminal", () => {
+  const args = ["private-note.md/missing-file.md", "--toggle", "6", "--summary"];
+  const result = terminal(args);
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /^File not found\.\nReplace the path before --toggle/);
+  assert.match(result.stderr, /--help/);
+  assert.doesNotMatch(result.stderr, /\.md|[0-9/\\]|https?:|PASS/);
+  for (const [out, err] of [[false, true], [true, false], [false, false]]) {
+    const quiet = terminal(args, out, err);
+    assert.equal(quiet.status, 2);
+    assert.equal(quiet.stdout, "");
+    assert.equal(quiet.stderr, "File not found.\n");
+  }
+});
+
 function checkLinks(result, status) {
   assert.equal(result.status, status);
   assert.deepEqual(result.stderr.match(/https?:\/\/\S+/g), helpLinks);

@@ -50,9 +50,30 @@ and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markd
 Extract into a fresh folder and open a terminal in `gotipe-markdown-check`.
 You need Node.js 24. The editor and parser are included, so you can disconnect.
 
-**Does your file have paragraphs, tasks or both?** For a paragraph, replace the
-path below with a local UTF-8 file up to 1 MiB. Keep the quotes around paths
-with spaces.
+**Try a task from the website.** For [Cut the release note](samples/LAUNCH.md)
+on the [homepage](https://gotipe.com/#try-markdown), run
+
+```sh
+node scripts/check-plan.mjs samples/LAUNCH.md --toggle 10
+```
+
+For [Write the migration guide](samples/MEETING.md) in the
+[introduction](https://gotipe.com/docs/getting-started/introduction/#check-a-task-in-your-own-markdown-file), run
+
+```sh
+node scripts/check-plan.mjs samples/MEETING.md --toggle 6
+```
+
+Look for three **PASS** lines. GoTipe ticks the box in memory and checks that
+only the space inside the brackets changed. The file on disk stays unchanged.
+
+For your own task, replace the sample path with your file's quoted path and the
+number with its current line, counting blank lines and any YAML header.
+`"../PLAN.md"` means a file you supply one folder up. The included
+[samples/PLAN.md](samples/PLAN.md) is for wording changes and has no checkboxes.
+
+**To check a paragraph**, replace the path below with a local UTF-8 file up
+to 1 MiB. Keep the quotes around paths with spaces.
 
 ```sh
 node scripts/check-plan.mjs "../PLAN.md"

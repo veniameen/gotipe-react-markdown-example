@@ -479,6 +479,10 @@ function showHelp() {
     "Check one task in the four-line sample. Your file stays unchanged.",
     checklistExample,
     "",
+    "Try the homepage task (Cut the release note) or the introduction (Write the migration guide).",
+    "node scripts/check-plan.mjs samples/LAUNCH.md --toggle 10",
+    "node scripts/check-plan.mjs samples/MEETING.md --toggle 6",
+    "",
     "If you miss the row, look for nearby task lines. No eligible checkbox?",
     "Try --roundtrip for a save without edits, or check a wording change as below.",
     "",
@@ -528,6 +532,7 @@ async function main(args, summary) {
 const args = process.argv.slice(2);
 const summary = args.at(-1) === "--summary";
 if (summary) args.pop();
+const interactive = process.stdout.isTTY && process.stderr.isTTY;
 try {
   process.exitCode = await main(args, summary);
 } catch (error) {
@@ -543,7 +548,10 @@ try {
     if (!summary) console.error("To try the two included files, run\n" + comparisonExample);
   } else {
     console.error("File not found.");
-    if (args[1] === "--toggle" && !summary) {
+    if (args[1] === "--toggle" && summary && interactive) {
+      console.error("Replace the path before --toggle with your own quoted path. Use the current task line.");
+      console.error("For the website examples, run the checker with --help.");
+    } else if (args[1] === "--toggle" && !summary) {
       console.error("Replace the example path with your file, or try the included checklist.\n" + checklistExample);
     }
   }
@@ -555,8 +563,8 @@ if (!summary && process.exitCode !== 0) console.error("For examples and help, ru
 // Keep summaries, redirected output, help and the bundled exercises quiet.
 const input = args[0];
 if (!summary && input && !["-h", "--help"].includes(input) && process.exitCode < 2 &&
-    process.stdout.isTTY && process.stderr.isTTY &&
-    !/(?:^|[\\/])samples[\\/](CHECKLIST|INDENTED|PLAN|EDITED|LATEST)\.md$/i.test(input)) {
+    interactive &&
+    !/(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|PLAN|EDITED|LATEST)\.md$/i.test(input)) {
   let question = "Did the edit work for your task? What needed to stay intact?";
   if (process.exitCode === 1) {
     question = "Need help with the difference? Describe what changed using a made-up example.";
