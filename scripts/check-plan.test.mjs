@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 
 const script = fileURLToPath(new URL("./check-plan.mjs", import.meta.url));
 
@@ -940,4 +941,25 @@ test("avoids a link hint when the label, destination or first difference does no
     assert.equal(result.status, 1, result.output);
     assert.doesNotMatch(result.output, /bold markers|guide|a&amp;b|PASS reopen/);
   }
+});
+
+test("an indented sample separates an unchanged save from a checkbox edit", () => {
+  const file = fileURLToPath(new URL("../samples/INDENTED.md", import.meta.url));
+  const original = Buffer.from("  - [X] Read [[guide]]\r\n  - [ ] Write the summary\r\n");
+  assert.deepEqual(readFileSync(file), original);
+  const saved = terminal([file, "--roundtrip"]);
+  assert.equal(saved.status, 0);
+  assert.equal(saved.stdout, "PASS open and save\nPASS reopen and save again\n");
+  assert.equal(saved.stderr, "");
+
+  const edit = terminal([file, "--toggle", "2"]);
+  assert.equal(edit.status, 1);
+  const message = stripVTControlCharacters(edit.stdout + edit.stderr);
+  assert.match(message, /REVIEW checkbox toggle on line 2 first unexpected difference at byte 1 on line 1/);
+  assert.doesNotMatch(message, /https?:|PASS reopen|optional public reply/i);
+  const summary = terminal([file, "--toggle", "2", "--summary"]);
+  assert.equal(summary.status, 1);
+  assert.match(summary.stdout, /REVIEW checkbox toggle \(one file\) first unexpected difference on another line/);
+  assert.doesNotMatch(summary.stdout + summary.stderr, /https?:|INDENTED|\[\[guide\]\]|byte \d|line \d/);
+  assert.deepEqual(readFileSync(file), original);
 });

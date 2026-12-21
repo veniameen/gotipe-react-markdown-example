@@ -587,7 +587,7 @@ if (!summary && process.exitCode !== 0) console.error("For examples and help, ru
 const input = args[0];
 if (!summary && input && !["-h", "--help"].includes(input) && process.exitCode < 2 &&
     process.stdout.isTTY && process.stderr.isTTY &&
-    !/(?:^|[\\/])samples[\\/](CHECKLIST|PLAN|EDITED)\.md$/i.test(input)) {
+    !/(?:^|[\\/])samples[\\/](CHECKLIST|INDENTED|PLAN|EDITED)\.md$/i.test(input)) {
   if (process.exitCode === 1) {
     console.error("Need help with the difference? Describe what changed using a made-up example.");
   } else if (args[1] === "--roundtrip") {

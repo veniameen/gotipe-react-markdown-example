@@ -1,0 +1,2 @@
+  - [X] Read [[guide]]
+  - [ ] Write the summary

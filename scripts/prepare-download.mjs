@@ -13,6 +13,7 @@ const files = [
   "package-lock.json",
   "package.json",
   "samples/CHECKLIST.md",
+  "samples/INDENTED.md",
   "samples/guide.md",
   "samples/PLAN.md",
   "samples/EDITED.md",

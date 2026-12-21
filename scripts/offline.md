@@ -58,6 +58,22 @@ The checker shows up to five nearby tasks in file order. If the number is past
 the end of the file, it starts at the top. It never picks a different task for
 you. Add `--summary` to hide positions.
 
+**Why did line 1 change when I checked line 2?** You can reproduce this
+with the [two indented tasks](samples/INDENTED.md). Both lines start with
+two spaces. The first task is already checked.
+
+```sh
+node scripts/check-plan.mjs samples/INDENTED.md --roundtrip
+node scripts/check-plan.mjs samples/INDENTED.md --toggle 2
+```
+
+With `@gotipe/markdown` 0.1.3, the unchanged file passes both saves. The
+second command reports **REVIEW** on line 1 and exits with code 1. Editing
+the second task also removes spaces before the first bullet in memory.
+Neither command writes to disk. If your app needs an exact diff, keep
+the original until you can verify the edit. The [source fix](https://github.com/veniameen/gotipe/commit/75ff799d418e857e16eb3e3391494abf1925b273)
+landed after 0.1.3.
+
 **No eligible checkbox?** Nested tasks, multiline items and lists that mix tasks
 with plain bullets can look like checklists. Use `--roundtrip` to check two saves
 without editing. For an ordinary list, change the first word of a single-line
