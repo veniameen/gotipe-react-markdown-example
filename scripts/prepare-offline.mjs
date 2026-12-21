@@ -9,7 +9,7 @@ import { checkReadmeLinks } from "./check-readme-links.mjs";
 
 const name = "gotipe-markdown-check";
 const entry = "scripts/check-plan.mjs";
-const tests = ["scripts/check-plan.test.mjs", "scripts/check-latest.test.mjs", "scripts/check-hints.test.mjs", "scripts/check-stdin.test.mjs", "scripts/check-subtasks.test.mjs"];
+const tests = ["scripts/check-plan.test.mjs", "scripts/check-latest.test.mjs", "scripts/check-hints.test.mjs", "scripts/check-intent.test.mjs", "scripts/check-stdin.test.mjs", "scripts/check-subtasks.test.mjs"];
 
 async function bundle() {
   const result = await build({

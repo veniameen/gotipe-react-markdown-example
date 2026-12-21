@@ -140,6 +140,19 @@ node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"
 Look for `PASS your edit` with the new line number between the two save
 checks. If another edit moves the task again, review the latest file first.
 
+**Did the intended task get checked?** A wording change on the same line
+can also pass the comparison above. To require a check, look up the task in
+the original file first. If it is on line 5, run
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --check 5
+```
+
+Look for `PASS checkbox checked on line 5` between the two passing save checks.
+Use `--uncheck 5` to require the reverse. A different row, a wording change
+or the opposite action gives **SKIP** and exit code 2. A line number cannot
+identify a task across revisions. If the original changed, read it again.
+
 **REVIEW** means another difference needs attention. **SKIP** leaves the edit
 unverified. If you miss a row, check the suggested line numbers in your editor.
 The checker shows up to five nearby tasks in file order. If the number is past
@@ -339,6 +352,11 @@ Look for three **PASS** lines and exit status 0. GoTipe opens the committed
 bytes, replays a single supported edit in memory, compares every byte with
 the working file and checks again after reopening. Check the diff yourself
 to make sure the right task changed. Nothing is staged or written.
+
+To require a particular change, find the task in the committed version.
+For example, to check that the agent ticked the box on line 5, insert
+`--check 5` before `--summary`. Look for `PASS checkbox checked` between the
+two save checks. Use `--uncheck 5` to require clearing it. Keep the diff private.
 
 All changes since `HEAD` count, including staged edits. Two changed tasks or
 different line endings on checkout can give **SKIP**. To isolate one edit,

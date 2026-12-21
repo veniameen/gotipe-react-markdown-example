@@ -1,5 +1,5 @@
 import { listRows } from "./list-rows.mjs";
-import { checklistExample, comparisonExample, readInputs, usage } from "./plan-input.mjs";
+import { checklistExample, comparisonExample, readInputs, taskMismatch, usage } from "./plan-input.mjs";
 import { hasParagraphWord, plainTarget } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
@@ -386,7 +386,7 @@ function editLabel(target) {
   return target.kind ? "list item wording" : "paragraph wording";
 }
 
-async function check(source, { requested, draft, toggle, roundtrip = false, summary = false } = {}) {
+async function check(source, { requested, draft, toggle, intent, roundtrip = false, summary = false } = {}) {
   const parsed = parseMarkdown(source);
   const editor = await createHeadlessEditor({ extensions: [FullPreset, rawBlock, rawMark] });
   try {
@@ -402,10 +402,11 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
     let edit;
     if (!replay) edit = paragraph(parsed.doc, parsed.snapshot, requested);
     else if (reference !== undefined) edit = plannedEdit(parsed, reference, changedAt);
-    if (replay && (!edit || (toggle && edit.target.kind !== "checkbox"))) {
+    const mismatch = intent && edit ? taskMismatch(edit, intent, summary) : undefined;
+    if (replay && (!edit || mismatch || (toggle && edit.target.kind !== "checkbox"))) {
       const hint = toggle
         ? (readOnlyListAt(parsed, changedAt) ? "This list is read-only in GoTipe. " : "") + taskHint(parsed, toggle, summary)
-        : skippedEditHint(parsed, reference, changedAt);
+        : mismatch || skippedEditHint(parsed, reference, changedAt);
       if (summary) console.log("SKIP edit.", hint);
       else console.error("SKIP edit.", hint);
       return 2;
@@ -458,7 +459,8 @@ async function check(source, { requested, draft, toggle, roundtrip = false, summ
     const label = toggle ? "checkbox toggle" : replay ? "your edit" : "one insertion";
     const brief = !replay ? "paragraph insertion (one file)"
       : toggle ? "checkbox toggle (one file)" : editLabel(target);
-    const stage = summary ? brief : `${label} on line ${line}`;
+    const action = intent ? (intent.checked ? "checkbox checked" : "checkbox unchecked") : undefined;
+    const stage = summary ? (action ?? brief) : `${action ?? label} on line ${line}`;
     if (!compare(stage, expected, saved.text, summary, line)) return 1;
 
     return checkReopen(editor, saved.text, expected, summary);
@@ -506,6 +508,9 @@ function showHelp() {
     "Toggle one task or subtask. Keep wording edits to a single-line top-level list item.",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
+    "Require the edit to check a particular task. Count from 1 in the original file.",
+    'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --check 4',
+    "Use --uncheck 4 to clear it. Inspect the label first. Both options also work with --stdin.",
     "Already edited a tracked file? Pipe the committed bytes into --stdin --expect PLAN.md.",
     "See README.md for the Git command. Keep Git errors and shell history private.",
     "Append --summary to omit file names, text and positions. Say if you used your own file.",

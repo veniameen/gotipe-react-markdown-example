@@ -27,6 +27,7 @@ const files = [
   "scripts/plan-input.mjs",
   "scripts/plain-text.mjs",
   "scripts/list-rows.mjs",
+  "scripts/check-intent.test.mjs",
   "scripts/check-stdin.test.mjs",
   "scripts/check-subtasks.test.mjs",
   "scripts/check-hints.test.mjs",

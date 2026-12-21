@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "test": "node --test scripts/tab-drafts.test.mjs scripts/check-plan.test.mjs scripts/check-latest.test.mjs scripts/check-hints.test.mjs scripts/check-subtasks.test.mjs scripts/check-stdin.test.mjs",
+    "test": "node --test scripts/tab-drafts.test.mjs scripts/check-plan.test.mjs scripts/check-latest.test.mjs scripts/check-hints.test.mjs scripts/check-subtasks.test.mjs scripts/check-stdin.test.mjs scripts/check-intent.test.mjs",
     "prebuild": "npm test",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
