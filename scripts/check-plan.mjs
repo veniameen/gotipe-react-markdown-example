@@ -1,4 +1,4 @@
-import { helpLinks, showNextStep, showTaskLines } from "./terminal-hints.mjs";
+import { checkboxHint, helpLinks, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
 import { checklistExample, comparisonExample, readInputs, taskMismatch, usage } from "./plan-input.mjs";
 import { hasParagraphWord, plainTarget } from "./plain-text.mjs";
@@ -97,7 +97,7 @@ function movedBoldMarkers(expected, saved, offset) {
   return link && saved.toString("utf8", offset, offset + Buffer.byteLength(link[0])) === `[**${link[1]}**](${link[2]})`;
 }
 
-function compare(stage, expected, actual, summary, editLine) {
+function compare(stage, expected, actual, summary, editLine, editKind) {
   const result = Buffer.from(actual);
   const target = Buffer.from(expected);
   if (result.equals(target)) {
@@ -112,7 +112,9 @@ function compare(stage, expected, actual, summary, editLine) {
     console.log("REVIEW", stage, "first unexpected difference" + where);
   } else {
     console.log("REVIEW", stage, "first unexpected difference at byte", offset + 1, "on line", line);
-    if (editLine !== undefined && movedBoldMarkers(target, result, offset)) {
+    const hint = editKind === "checkbox" && checkboxHint(target, result, offset);
+    if (hint) console.log(hint);
+    else if (editLine !== undefined && movedBoldMarkers(target, result, offset)) {
       console.log("Here the bold markers moved inside a link label. Check the rest of the paragraph too.");
     }
   }
@@ -473,7 +475,7 @@ async function check(source, { requested, draft, toggle, intent, roundtrip = fal
       : toggle ? "checkbox toggle (one file)" : editLabel(target);
     const action = intent ? (intent.checked ? "checkbox checked" : "checkbox unchecked") : undefined;
     const stage = summary ? (action ?? brief) : `${action ?? label} on line ${line}`;
-    if (!compare(stage, expected, saved.text, summary, line)) return 1;
+    if (!compare(stage, expected, saved.text, summary, line, target.kind)) return 1;
 
     return checkReopen(editor, saved.text, expected, summary);
   } finally {

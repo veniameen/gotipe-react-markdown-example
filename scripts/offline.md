@@ -145,6 +145,11 @@ node scripts/check-plan.mjs samples/INDENTED.md --toggle 2
 With `@gotipe/markdown` 0.1.3, the unchanged file passes both saves. The
 second command reports **REVIEW** on line 1 and exits with code 1. Editing
 the second task also removes spaces before the first bullet in memory.
+The checker flags this change in indentation. In a label like `Check [x]`,
+the saved copy may add a backslash before the opening bracket. The hint
+describes the first difference only. Add `--summary` to hide the hint,
+byte offset and line number.
+
 Neither command writes to disk. If your app needs an exact diff, keep
 the original until you can verify the edit. The [source fix](https://github.com/veniameen/gotipe/commit/75ff799d418e857e16eb3e3391494abf1925b273)
 landed after 0.1.3.

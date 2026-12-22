@@ -1146,3 +1146,38 @@ test("reports a changed prefix when the requested date follows a link", () => {
   assert.match(result.output, /REVIEW your edit on line 1 first unexpected difference at byte 1 on line 1/);
   assert.doesNotMatch(result.output, /Friday|Monday|PASS reopen/);
 });
+
+test("explains indentation changes on a sibling or nested task without disclosing either label", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    const source = ["\ufeff---", "id: 0042", "---", "", "- [ ] confidential", "    - [ ] Привет 📝 e\u0301"].join(eol);
+    const draft = source.replace("[ ] Привет", "[x] Привет");
+    for (const result of [checkFile(source, "--toggle", "6"), replay(source, draft, "--check", "6")]) {
+      assert.equal(result.status, 1, result.output);
+      assert.match(result.output, /on line 6\nThe indentation before a task marker changed\./);
+      assert.doesNotMatch(result.output, /bracket|0042|Привет|📝|PASS reopen/);
+    }
+    const sibling = "  - [X] Read [[map]]" + eol + "  - [ ] confidential" + eol;
+    assert.match(checkFile(sibling, "--toggle", "2").output,
+      /first unexpected difference at byte 1 on line 1\nThe indentation before a task marker changed\./);
+    assert.deepEqual(checkFile(sibling, "--toggle", "2", "--summary"), {
+      status: 1,
+      output: "GoTipe Markdown [sample / own file]\nPASS open and save\n" +
+        "REVIEW checkbox toggle (one file) first unexpected difference on another line\n",
+    });
+  }
+});
+
+test("identifies an escaped bracket in the task text using the first differing byte", () => {
+  const source = "- [ ] Привет 📝 e\u0301 [x] confidential";
+  const draft = source.replace("[ ]", "[x]");
+  for (const result of [checkFile(source, "--toggle", "1"), replay(source, draft)]) {
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.output, /on line 1\nThe saved copy added a backslash before a square bracket\./);
+    assert.doesNotMatch(result.output, /indentation|Привет|📝|PASS reopen/);
+  }
+  assert.doesNotMatch(checkFile(source, "--toggle", "1", "--summary").output, /bracket|backslash|line 1/);
+  for (const input of ["- [ ] Read [guide](./guide.md)", "- [X] Top\n- [ ] Act [x]"]) {
+    const result = checkFile(input, "--toggle", input.includes("\n") ? "2" : "1");
+    assert.doesNotMatch(result.output, /indentation|square bracket/);
+  }
+});

@@ -25,6 +25,24 @@ export function showTaskLines(rows, summary) {
   return 0;
 }
 
+// The first mismatch is a byte offset. Never print the line or infer what
+// changed later in the file from this one difference.
+export function checkboxHint(expected, saved, offset) {
+  const prefix = expected.subarray(0, offset);
+  const start = 1 + Math.max(prefix.lastIndexOf(10), prefix.lastIndexOf(13));
+  const task = /^\uFEFF?([ \t]*)[-+*][ \t]+\[[ xX]\]/;
+  const before = task.exec(expected.toString("utf8", start));
+  const after = task.exec(saved.toString("utf8", start));
+  if (!before || !after) return;
+  if (before[1] !== after[1]) {
+    return "The indentation before a task marker changed. Check the nesting before saving in your app.";
+  }
+  if (offset >= start + Buffer.byteLength(before[0]) &&
+      expected[offset] === 0x5b && saved[offset] === 0x5c && saved[offset + 1] === 0x5b) {
+    return "The saved copy added a backslash before a square bracket. Check the task text before saving in your app.";
+  }
+}
+
 const checklists = ["CHECKLIST", "LAUNCH", "MEETING", "SUBTASKS"].map((name) =>
   resolve(import.meta.dirname, "../samples", name + ".md"));
 
