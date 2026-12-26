@@ -18,14 +18,29 @@ you reopened the file? Reports are public. Omit private text, file names, paths 
 
 ## Use MarkdownFile in your React app
 
-In a React 18+ TypeScript app targeting ES2022 or later, copy [MarkdownFile.tsx](src/MarkdownFile.tsx)
-and keep the [MIT notice](LICENSE-MIT). Install the three GoTipe packages in your app.
+For a React 18+ TypeScript app targeting ES2022 or later, choose one way to add
+the component. Keep the [MIT notice](LICENSE-MIT).
+
+**With shadcn/ui**, preview the GitHub item from your app's root.
+
+```sh
+npx shadcn@4.24.1 add veniameen/gotipe/markdown-file --dry-run
+```
+
+For a new file, run it again without `--dry-run`. If you see `overwrite`,
+use `--diff` to review your changes locally and merge them by hand.
+The CLI installs the three packages and writes `markdown-file.tsx` under
+your components alias. In the example below, change the import to
+`import { MarkdownFile } from "./markdown-file";`.
+
+**With npm alone**, copy [MarkdownFile.tsx](src/MarkdownFile.tsx) and install
+the three packages. Keep the import as written.
 
 ```sh
 npm install @gotipe/core@0.1.6 @gotipe/markdown@0.1.3 @gotipe/react@0.1.5
 ```
 
-Save this as `Notes.tsx` next to `MarkdownFile.tsx`. Render
+Save this as `Notes.tsx` next to the component. Render
 `<Notes activeId="a.md" />` in your app. Change the prop to `"b.md"` and back
 without unmounting `Notes`.
 
@@ -156,8 +171,7 @@ unchanged. The extra button comes from the keys in `notes`. The save handler use
 the file ID, so a change goes back to the file it came from.
 
 When you connect your own storage, load each file's source before mounting it.
-To try the component in an existing React app, see the
-[MarkdownFile setup with shadcn](https://gotipe.com/docs/frameworks/react/#add-markdownfile-to-an-existing-app).
+For an app you already have, [add just the file component](#use-markdownfile-in-your-react-app).
 
 ## Where the text goes
 
