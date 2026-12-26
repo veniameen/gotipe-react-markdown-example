@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { isTaskAction } from "./plan-input.mjs";
+import { checklistExample, comparisonExample, isTaskAction, usage } from "./plan-input.mjs";
 
 const helpForm = "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check";
 export const helpLinks = [helpForm, "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i"];
@@ -78,4 +78,63 @@ export function showNextStep(args, status) {
   console.error(question);
   console.error("Optional public reply. Omit file names, paths, private text and credentials.");
   console.error(helpLinks.join("\n"));
+}
+
+export function showHelp() {
+  console.log([
+    "Check a Markdown edit locally with GoTipe (Node.js 22, 24 or 26).",
+    usage,
+    "",
+    "Check one task in the four-line sample. Your file stays unchanged.",
+    checklistExample,
+    "",
+    "Try the homepage task (Cut the release note) or the introduction (Write the migration guide).",
+    "node scripts/check-plan.mjs samples/LAUNCH.md --toggle 10",
+    "node scripts/check-plan.mjs samples/MEETING.md --toggle 6",
+    "node scripts/check-plan.mjs samples/SUBTASKS.md --toggle 5",
+    "",
+    "List possible checkbox lines without showing their text or testing a change.",
+    "node scripts/check-plan.mjs samples/CHECKLIST.md --task-lines",
+    "Confirm the current task label. Use --check to tick it, --uncheck to clear it or --toggle to reverse it.",
+    "If the task already has the requested state, the edit is skipped (exit 2).",
+    "node scripts/check-plan.mjs samples/MEETING.md --check 6 --summary",
+    "node scripts/check-plan.mjs samples/MEETING.md --uncheck 5 --summary",
+    "",
+    "If you miss the row, look for nearby task lines. No eligible checkbox?",
+    "Try --roundtrip for a save without edits, or check a wording change as below.",
+    "",
+    "Compare two included files. Only line 8 should change.",
+    comparisonExample,
+    "Did an agent change only the YAML? Replay your body edit on the newer copy.",
+    comparisonExample + " --latest samples/LATEST.md",
+    "Review both changes before saving. A passing check cannot lock the file.",
+    "",
+    "Use your own UTF-8 files up to 1 MiB. Replace the quoted paths below.",
+    "Try a one-word insertion in a paragraph. A line number selects it.",
+    'node scripts/check-plan.mjs "../PLAN.md"',
+    'node scripts/check-plan.mjs "../PLAN.md" 12 --summary',
+    "Save twice without editing",
+    'node scripts/check-plan.mjs "../PLAN.md" --roundtrip',
+    "Use the task line in the current file, counting from 1. Line 4 may now hold another task.",
+    'node scripts/check-plan.mjs "../PLAN.md" --toggle 4',
+    "In a fresh copy, change one plain word in a paragraph, even after a link. Keep the link intact.",
+    "Toggle one task or subtask. Keep wording edits to a single-line top-level list item.",
+    "Keep everything else, including line endings, then compare both files.",
+    'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
+    "Require the edit to check a particular task. Count from 1 in the original file.",
+    'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --check 4',
+    "Use --uncheck 4 to clear it. Inspect the label first. Both options also work with --stdin.",
+    "Already edited a tracked file? Pipe the committed bytes into --stdin --expect PLAN.md.",
+    "See README.md for the Git command. Keep Git errors and shell history private.",
+    "Append --summary to omit file names, text and positions. Say if you used your own file.",
+    "For local line suggestions on SKIP, run again without --summary.",
+    "",
+    "The checker reads locally. It never writes or uploads your files.",
+    "Check results   0 passed   1 review the edit or diff   2 incomplete",
+    "See README.md for examples and limits.",
+    "",
+    "Need help? Say what should stay intact and whether you used a sample or your own file.",
+    "Replies are public. Omit file names, paths, private text and credentials.",
+    ...helpLinks,
+  ].join("\n"));
 }
