@@ -26,17 +26,22 @@ function OpenFile({ fileId, source, onSave }: FileProps) {
   const { editor, error } = useEditorStatus({
     engine: "js",
     extensions: [FullPreset, rawBlock, rawMark],
-    content: parsed.doc,
+    // With no body blocks, let the editor create its first editable paragraph.
+    ...(parsed.doc.blocks.length ? { content: parsed.doc } : {}),
   });
 
   useLayoutEffect(() => {
     if (!editor) return;
     return editor.on("update", () => {
       const saved = serializeMarkdown(editor.getJSON(), snapshot.current);
-      snapshot.current = saved.snapshot;
-      onSave(fileId, saved.text);
+      // Undoing the first edit must restore the original header and blank lines.
+      snapshot.current =
+        !parsed.snapshot.blocks.length && !saved.snapshot.blocks.length
+          ? parsed.snapshot
+          : saved.snapshot;
+      onSave(fileId, snapshot.current.text);
     });
-  }, [editor, fileId, onSave]);
+  }, [editor, fileId, onSave, parsed]);
 
   if (error) return <p role="alert">{error.message}</p>;
   return <Editor editor={editor} ariaLabel="Markdown file" />;

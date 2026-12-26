@@ -1,30 +1,105 @@
 # React Markdown editor with GoTipe and Vite
 
-Can you change two digits without changing the rest of the Markdown? The notes have
-YAML front matter, double underscores for bold text and different line endings.
+[**Edit two notes in your browser**](https://veniameen.github.io/gotipe-react-markdown-example/).
+Type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
+return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings.
+Both YAML titles, the double underscores and the different line endings should
+survive. Use sample text only. Reload to reset.
 
-[**Edit both notes in your browser**](https://veniameen.github.io/gotipe-react-markdown-example/) · [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe) · [Download the project with autosave and tests](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip) ([SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip.sha256))
+- **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app).
+- **Starting a project?** [Run the Vite example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
+- **Checking a private file?** [Run the offline checker](#check-your-own-markdown-plan) on a copy of your plan, [AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd). No React setup required.
 
-In the browser demo, type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
-return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings. Reload to reset.
+[Get help with your own app](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=React%20Markdown%20file%20saving).
+What should stay the same after an edit? If you tried it, what happened when
+you reopened the file? Reports are public. Omit private text, file names, paths and credentials.
 
-[Check your own Markdown plan](#check-your-own-markdown-plan) or
-[test an edit to AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd).
-Use Node.js 22, 24 or 26 for the offline check. Your file stays on your computer.
+[Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe)
+
+## Use MarkdownFile in your React app
+
+In a React 18+ TypeScript app targeting ES2022 or later, copy [MarkdownFile.tsx](src/MarkdownFile.tsx)
+and keep the [MIT notice](LICENSE-MIT). Install the three GoTipe packages in your app.
+
+```sh
+npm install @gotipe/core@0.1.6 @gotipe/markdown@0.1.3 @gotipe/react@0.1.5
+```
+
+Save this as `Notes.tsx` next to `MarkdownFile.tsx`. Render
+`<Notes activeId="a.md" />` in your app. Change the prop to `"b.md"` and back
+without unmounting `Notes`.
+
+```tsx
+import { useState } from "react";
+import { MarkdownFile } from "./MarkdownFile";
+
+export function Notes({ activeId }: { activeId: string }) {
+  const [files, setFiles] = useState<Record<string, string>>({
+    "a.md": "---\r\ntitle: Alpha\r\n---\r\n\r\nDraft A\r\n",
+    "b.md": "---\ntitle: Beta\n---\n\nDraft B\n",
+  });
+  const source = Object.hasOwn(files, activeId) ? files[activeId] : undefined;
+  if (source === undefined) return null;
+
+  return (
+    <MarkdownFile
+      fileId={activeId}
+      source={source}
+      onSave={(id, text) => setFiles((current) => ({ ...current, [id]: text }))}
+    />
+  );
+}
+```
+
+Try the two edits above. Switching files starts a new undo history.
+Reloading the page discards these in-memory drafts.
+
+For your own files, wait for the selected file to load before mounting
+`MarkdownFile`. Pass an empty string for a new file. Keep its ID stable while typing.
+Changing `source` alone leaves the current editor open. If an agent also wrote
+the file, [review both versions](#isolate-one-edit-in-a-preview) before replacing the draft.
+
+`onSave` gives your app the file ID and the whole Markdown string on each edit.
+Your app handles writing to disk. After a write finishes, reopen a disposable
+copy and [check the saved bytes](https://github.com/veniameen/gotipe/tree/main/examples/markdown-file#did-your-app-save-the-edit).
+See [the limits of source preservation](https://gotipe.com/docs/conversion/markdown/#limits).
+
+## Run it locally
+
+[Download the Vite project with autosave and tests](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip)
+and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip.sha256).
+Extract `gotipe-react-autosave.zip` and enter `gotipe-react-autosave`. Run these
+commands in that example folder with Node.js 24 and npm. For a clone, use
+the repository root.
+
+```sh
+npm ci --ignore-scripts
+npm run dev
+```
+
+Open the local address Vite prints. The two buttons switch between **a.md** and **b.md**.
+The JSON below the editor shows the current Markdown strings, including hidden line endings.
+At the default address the strings stay in memory. Reloading resets both notes.
+
+1. Append `1` to **Draft A**. Switch to **b.md** and append `2` to **Draft B**.
+2. Switch back to **a.md**. You should see **Draft A1**. The second string should still contain **Draft B2**.
+3. Check that the first string keeps `title: Alpha` and `\r\n`, the second keeps `title: Beta` and `\n`, and both keep the double underscores.
+
+Run `npm test` to check draft recovery and failure handling. `npm run build` runs the tests, type check and production build. Use `npm run preview` to try that build.
 
 ## Try a Markdown editor with autosave
 
 [Open the same two notes with tab autosave](https://veniameen.github.io/gotipe-react-markdown-example/?autosave=tab).
-Use sample text only. Type the two digits as above, then reload **in the same tab**.
+Append `1` to **Draft A** and `2` to **Draft B**, then reload **in the same tab**.
+Use sample text only.
 Open **b.md** again. The last lines should still say **Draft A1** and **Draft B2**.
 You can also compare the two strings below the editor to check the original line endings.
 
-To run it locally, extract the ZIP above, enter `gotipe-react-autosave` and follow
-[Run it locally](#run-it-locally). Add `?autosave=tab` to the address printed by Vite.
+For the [local Vite project](#run-it-locally), add `?autosave=tab` to the address printed by Vite.
 The plain address resets both notes on reload. Try both in the same project.
 
 For the three source files in the React guide, use the smaller
-[in-memory ZIP](https://gotipe.com/examples/gotipe-react-markdown.zip)
+[in-memory example, `gotipe-react-markdown.zip`](https://gotipe.com/examples/gotipe-react-markdown.zip)
 ([SHA-256](https://gotipe.com/examples/gotipe-react-markdown.zip.sha256)).
 That ZIP and LiveCodes reset both notes on reload.
 
@@ -39,6 +114,68 @@ files or a server. Other pages on the same origin in the same tab can read this 
 If the browser blocks storage or runs out of space, copy your edits before reloading.
 A fresh, independent tab starts with the samples. A duplicated tab can inherit a copy.
 
+## Why does an empty note still have 24 bytes?
+
+In a fresh tab with autosave on, append `1` to **Draft A**. Check for **Draft A1**
+in the JSON below the editor. With the cursor still in the editor, select all and
+press Backspace. Reload the tab. The editor is blank. The JSON for **a.md** still reads
+`---\r\ntitle: Alpha\r\n---\r\n`. The selection covered the body of the note.
+Its YAML header lives in the source snapshot. Six dashes, twelve bytes for
+`title: Alpha` and three CRLF pairs account for 24 of the original 52 bytes.
+
+Type `First` in the empty editor and reload again. You should see your word
+under the same YAML header in the saved string. To try the first edit in a
+file with no header, start with `"a.md": ""` in the local project's `notes`
+and use the plain address to avoid loading an older draft.
+
+If **Draft A1** comes back, the app saved your edit but missed the deletion.
+Check whether your save handler skips updates when `editor.isEmpty()` is true.
+If **Draft A** comes back without the `1`, check that tab autosave is on.
+
+## Start your own project
+
+On the [original repository](https://github.com/veniameen/gotipe-react-markdown-example),
+choose **Use this template** → **Create a new repository**. Pick a name and visibility,
+then clone your copy. To skip GitHub setup, use the [Vite project ZIP](#run-it-locally).
+
+The workflow in a GitHub template copy installs the locked dependencies and checks the production build.
+Only the original repository prepares and publishes the GitHub Pages demo. You can run
+your copy locally without setting up Pages. The downloadable project omits the workflow.
+
+## Try a third file
+
+Add this line inside the `notes` object in [src/App.tsx](src/App.tsx), after the `b.md` entry.
+
+```ts
+"c.md": "---\ntitle: Gamma\n---\n\n__Keep this too__\n\nDraft C\n",
+```
+
+Open **c.md**, append `3` to **Draft C**, then switch to **a.md** and back.
+Look for `Draft C3` in the third saved string. The other two strings should stay
+unchanged. The extra button comes from the keys in `notes`. The save handler uses
+the file ID, so a change goes back to the file it came from.
+
+When you connect your own storage, load each file's source before mounting it.
+To try the component in an existing React app, see the
+[MarkdownFile setup with shadcn](https://gotipe.com/docs/frameworks/react/#add-markdownfile-to-an-existing-app).
+
+## Where the text goes
+
+- `src/main.tsx` mounts the app. It has a different entry point from the GoTipe starter with the ready block editor.
+- `src/App.tsx` owns the two strings. Replace the sample notes and save callback here to connect your own storage.
+- `src/MarkdownFile.tsx` creates an editor for each active file ID. It uses the Markdown snapshot from the previous save. Switching files starts a new undo history.
+
+See the [React guide](https://gotipe.com/docs/frameworks/react/?utm_source=github&utm_medium=referral&utm_campaign=react_markdown_example#run-a-react-markdown-editor-in-vite)
+and the [limits of source preservation](https://gotipe.com/docs/conversion/markdown/#limits).
+For a ready interface with the slash menu and block handles, see the separately licensed
+[PageEditor](https://gotipe.com/docs/ui/page-editor/).
+
+[Report the sample result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=example_result.yml&title=React%20Vite%20Markdown%20round%20trip).
+Say which browser you used, whether tab autosave was on and which edits survived a reload.
+
+[Check your own Markdown file offline](#check-your-own-markdown-plan) to see whether
+a checkbox edit changes anything else. The check leaves the original file alone.
+
 ## Check your own Markdown plan
 
 An agent has written a plan. Can you edit one paragraph or check off a task
@@ -47,11 +184,23 @@ Already edited a tracked file? [Check the change against Git](#check-a-change-ag
 Did the agent edit it first? [Isolate your change in the preview](#isolate-one-edit-in-a-preview).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
 
-[Download the offline Markdown check (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
+[Download the offline checker, `gotipe-markdown-check.zip`](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
 and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256).
 Extract into a fresh folder and open a terminal in `gotipe-markdown-check`.
 We tested the offline ZIP on Node.js 22.24.0, 24.12.0 and 26.15.1.
-The editor and parser are included, so you can disconnect.
+The editor and parser are included, so you can disconnect. No npm install is needed.
+
+**Start with a local copy.** Replace the quoted path with your UTF-8 file
+(up to 1 MiB). This checks two saves in memory without editing the file.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --roundtrip
+```
+
+Two `PASS` lines cover the unchanged file. To test an actual edit, follow
+the checkbox instructions below or [replay one change](#replay-your-own-edit).
+Look for three `PASS` lines and check that the intended line was edited.
+[Read the result](#read-the-result) or [make a local summary](#describe-a-check-without-quoting-the-document).
 
 **Try a task from the website.** For [Cut the release note](samples/LAUNCH.md)
 on the [homepage](https://gotipe.com/#try-markdown), run
@@ -555,84 +704,7 @@ or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw
 Both replies are public.
 Omit file names, paths, private text and credentials.
 
-## Start your own project
+## License and disclosure
 
-On the [original repository](https://github.com/veniameen/gotipe-react-markdown-example),
-choose **Use this template** → **Create a new repository**. Pick a name and visibility,
-then clone your copy. You can also download the ZIP above and skip GitHub setup.
-
-The workflow in a GitHub template copy installs the locked dependencies and checks the production build.
-Only the original repository prepares and publishes the GitHub Pages demo. You can run
-your copy locally without setting up Pages. The downloadable project omits the workflow.
-
-## Run it locally
-
-In the folder containing `package.json`, use Node.js 24 with npm.
-
-```sh
-npm ci --ignore-scripts
-npm run dev
-```
-
-Open the local address Vite prints. The two buttons switch between **a.md** and **b.md**.
-The JSON below the editor shows the current Markdown strings, including hidden line endings.
-At the default address the strings stay in memory. Reloading resets both notes.
-
-1. Append `1` to **Draft A**. Switch to **b.md** and append `2` to **Draft B**.
-2. Switch back to **a.md**. You should see **Draft A1**. The second string should still contain **Draft B2**.
-3. Check that the first string keeps `title: Alpha` and `\r\n`, the second keeps `title: Beta` and `\n`, and both keep the double underscores.
-
-Run `npm test` to check draft recovery and failure handling. `npm run build` runs the tests, type check and production build. Use `npm run preview` to try that build.
-
-## Why does an empty note still have 24 bytes?
-
-In a fresh tab with autosave on, append `1` to **Draft A**. Check for **Draft A1**
-in the JSON below the editor. With the cursor still in the editor, select all and
-press Backspace. Reload the tab. The editor is blank. The JSON for **a.md** still reads
-`---\r\ntitle: Alpha\r\n---\r\n`. The selection covered the body of the note.
-Its YAML header lives in the source snapshot. Six dashes, twelve bytes for
-`title: Alpha` and three CRLF pairs account for 24 of the original 52 bytes.
-
-If **Draft A1** comes back, the app saved your edit but missed the deletion.
-Check whether your save handler skips updates when `editor.isEmpty()` is true.
-If **Draft A** comes back without the `1`, check that tab autosave is on.
-
-## Try a third file
-
-Add this line inside the `notes` object in [src/App.tsx](src/App.tsx), after the `b.md` entry.
-
-```ts
-"c.md": "---\ntitle: Gamma\n---\n\n__Keep this too__\n\nDraft C\n",
-```
-
-Open **c.md**, append `3` to **Draft C**, then switch to **a.md** and back.
-Look for `Draft C3` in the third saved string. The other two strings should stay
-unchanged. The extra button comes from the keys in `notes`. The save handler uses
-the file ID, so a change goes back to the file it came from.
-
-When you connect your own storage, load each file's source before mounting it.
-To try the component in an existing React app, see the
-[MarkdownFile setup with shadcn](https://gotipe.com/docs/frameworks/react/#add-markdownfile-to-an-existing-app).
-
-## Where the text goes
-
-- `src/main.tsx` mounts the app. It has a different entry point from the GoTipe starter with the ready block editor.
-- `src/App.tsx` owns the two strings. Replace the sample notes and save callback here to connect your own storage.
-- `src/MarkdownFile.tsx` creates an editor for each active file ID. It uses the Markdown snapshot from the previous save. Switching files starts a new undo history.
-
-See the [React guide](https://gotipe.com/docs/frameworks/react/?utm_source=github&utm_medium=referral&utm_campaign=react_markdown_example#run-a-react-markdown-editor-in-vite)
-and the [limits of source preservation](https://gotipe.com/docs/conversion/markdown/#limits).
-For a ready interface with the slash menu and block handles, see the separately licensed
-[PageEditor](https://gotipe.com/docs/ui/page-editor/).
-
-[Report the sample result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=example_result.yml&title=React%20Vite%20Markdown%20round%20trip).
-Say which browser you used, whether tab autosave was on and which edits survived a reload.
-
-[Check your own Markdown file offline](#check-your-own-markdown-plan) to see whether
-a checkbox edit changes anything else. The check leaves the original file alone.
-[Get help saving files in your React app](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=React%20Markdown%20file%20saving).
-What did you need to preserve, and what happened when you reopened the file?
-Reports are public. Leave out private text, file names, paths and credentials.
-
-The example source and the GoTipe packages it uses are MIT licensed. See LICENSE-MIT.
+The example source and the GoTipe packages it uses are MIT licensed. See [LICENSE-MIT](LICENSE-MIT).
 Prepared by the GoTipe project with AI assistance.
