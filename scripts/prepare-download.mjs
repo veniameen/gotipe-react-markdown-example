@@ -9,6 +9,7 @@ const files = [
   ".gitignore",
   "LICENSE-MIT",
   "README.md",
+  "first-edit.patch",
   "index.html",
   "package-lock.json",
   "package.json",

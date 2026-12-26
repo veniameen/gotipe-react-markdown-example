@@ -1,0 +1,26 @@
+--- a/markdown-file.tsx
++++ b/markdown-file.tsx
+@@ -29,5 +29,6 @@
+     engine: "js",
+     extensions: [FullPreset, rawBlock, rawMark],
+-    content: parsed.doc,
++    // With no body blocks, let the editor create its first editable paragraph.
++    ...(parsed.doc.blocks.length ? { content: parsed.doc } : {}),
+   });
+
+@@ -36,8 +37,12 @@
+     return editor.on("update", () => {
+       const saved = serializeMarkdown(editor.getJSON(), snapshot.current);
+-      snapshot.current = saved.snapshot;
+-      onSave(fileId, saved.text);
++      // Undoing the first edit must restore the original header and blank lines.
++      snapshot.current =
++        !parsed.snapshot.blocks.length && !saved.snapshot.blocks.length
++          ? parsed.snapshot
++          : saved.snapshot;
++      onSave(fileId, snapshot.current.text);
+     });
+-  }, [editor, fileId, onSave]);
++  }, [editor, fileId, onSave, parsed]);
+
+   if (error) return <p role="alert">{error.message}</p>;

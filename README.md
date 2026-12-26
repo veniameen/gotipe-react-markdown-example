@@ -23,6 +23,7 @@ For a React 18+ TypeScript app targeting ES2022 or later, choose one way to add
 the component. Keep the [MIT notice](LICENSE-MIT).
 
 **With shadcn/ui**, preview the GitHub item from your app's root.
+If you already installed it and [a blank note loses its first edit](#the-first-word-disappears-in-an-empty-file), check your copy before reinstalling.
 
 ```sh
 npx shadcn@4.24.1 add veniameen/gotipe/markdown-file --dry-run
@@ -80,6 +81,32 @@ the file, [review both versions](#isolate-one-edit-in-a-preview) and
 Your app handles writing to disk. After a write finishes, reopen a disposable
 copy and [check the saved bytes](https://github.com/veniameen/gotipe/tree/main/examples/markdown-file#did-your-app-save-the-edit).
 See [the limits of source preservation](https://gotipe.com/docs/conversion/markdown/#limits).
+
+### The first word disappears in an empty file
+
+Open a disposable blank note in your app. Type `First` and check the string
+passed to `onSave`. Undo once. You should get `"First\n"` and then `""`.
+Repeat with only a YAML header. Undo should restore the header and its original
+blank lines. Check the saved copy again after closing and reopening it.
+
+If an existing paragraph works but the empty note never calls `onSave`, look
+for `content: parsed.doc,` in an older `markdown-file.tsx`. The [two changes](first-edit.patch)
+let the editor start its first paragraph and preserve the original bytes on undo.
+The component in this example already includes both.
+
+For a customized shadcn component, save your work first. Review the patch and
+save it as `first-edit.patch` at your Git root. Replace `src/widgets` with
+the directory containing your tracked `markdown-file.tsx`. Check without writing.
+
+```sh
+git apply --check --directory=src/widgets first-edit.patch
+```
+
+If the check succeeds, run `git apply --directory=src/widgets first-edit.patch`.
+Review `git diff -- src/widgets/markdown-file.tsx` and repeat the two edits.
+If the check fails, compare [the current component](src/MarkdownFile.tsx)
+with yours and keep your own save logic. If the callback was already correct,
+[check the bytes your app wrote](https://github.com/veniameen/gotipe/tree/main/examples/markdown-file#did-your-app-save-the-edit).
 
 ## Run it locally
 
