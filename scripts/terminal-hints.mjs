@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { isTaskAction } from "./plan-input.mjs";
 
 export const helpLinks = [
   "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
@@ -20,7 +21,7 @@ export function showTaskLines(rows, summary) {
     return 2;
   }
   console.log("Task lines: " + lines.join(", "));
-  console.log("Check the label in your file. Replace --task-lines with --toggle and the chosen line number.");
+  console.log("Check the label in your file. Use --check, --uncheck or --toggle with that line number.");
   console.log("No edit was tested.");
   return 0;
 }
@@ -49,9 +50,9 @@ const checklists = ["CHECKLIST", "LAUNCH", "MEETING", "SUBTASKS"].map((name) =>
 export function showNextStep(args, status) {
   const [file, option] = args;
   if (!file || file === "-h" || file === "--help" || option === "--task-lines") return;
-  if (status === 0 && option === "--toggle" && checklists.includes(resolve(file))) {
+  if (status === 0 && isTaskAction(option) && checklists.includes(resolve(file))) {
     console.error("To try your checklist, replace the sample path with a quoted path to a local copy.");
-    console.error("Use --task-lines in place of --toggle and its number. This lists line numbers without task text.");
+    console.error(`Use --task-lines in place of ${option} and its number. This lists line numbers without task text.`);
     return;
   }
   // Also keep public reply links out of exercises copied to another directory.
@@ -61,8 +62,8 @@ export function showNextStep(args, status) {
     question = "Need help with the difference? Describe what changed using a made-up example.";
   } else if (option === "--roundtrip") {
     question = "This checked saving without edits. What edit do you want to try?";
-  } else if (option === "--toggle") {
-    question = "Is this still the task you meant? If it moved, tick it in a fresh copy and use --expect.";
+  } else if (isTaskAction(option)) {
+    question = "Is this still the task you meant? If it moved, edit a fresh copy and use --expect.";
   }
   console.error(question);
   console.error("Optional public reply. Omit file names, paths, private text and credentials.");

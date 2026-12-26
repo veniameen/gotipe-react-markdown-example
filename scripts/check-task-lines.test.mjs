@@ -94,3 +94,21 @@ test("all candidates remain visible beyond the five suggestions for a missed row
     assert.equal(result.stderr, "");
   });
 });
+
+test("the checker keeps the requested direction in task hints without asking for public replies", () => {
+  const help = spawnSync(process.execPath, [script, "--help"], { encoding: "utf8" });
+  assert.equal(help.status, 0);
+  const lines = run([sample, "--task-lines"], 0).stdout;
+  for (const [option, line] of [["--check", "6"], ["--uncheck", "5"]]) {
+    assert.ok(lines.includes(option));
+    assert.ok(help.stdout.includes(`samples/MEETING.md ${option} ${line} --summary`));
+    const miss = run([sample, option, "2"], 2);
+    assert.ok(miss.stderr.includes(`Use ${option} with the line you intended`));
+    assert.doesNotMatch(miss.stderr, /--toggle|https?:/);
+    const file = sample.replace("CHECKLIST.md", "MEETING.md");
+    const tty = run([file, option, line], 0);
+    assert.ok(tty.stderr.includes(`in place of ${option}`));
+    assert.doesNotMatch(tty.stderr, /https?:/);
+    assert.equal(run([file, option, line, "--summary"], 0).stderr, "");
+  }
+});

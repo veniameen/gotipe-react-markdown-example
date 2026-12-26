@@ -36,8 +36,25 @@ node scripts/check-plan.mjs "../PLAN.md" --task-lines
 
 The sample lists lines 3 and 4. Open your copy in an editor with line numbers
 and check the label on the row you want. Two different tasks can both pass.
-Replace `--task-lines` with `--toggle` and that row number. Count from 1,
-including blank lines and YAML. Check the row again if the file changed.
+Count from 1, including blank lines and YAML. Check the row again if the
+file changed.
+
+**Did you mean to tick the box or clear it?** Try both directions on the
+[meeting notes](samples/MEETING.md). Line 5 is done. Line 6 is still open.
+
+```sh
+node scripts/check-plan.mjs samples/MEETING.md --check 6 --summary
+node scripts/check-plan.mjs samples/MEETING.md --uncheck 5 --summary
+```
+
+The middle line should read `PASS checkbox checked` for the first command
+and `PASS checkbox unchecked` for the second. Both runs leave the file alone.
+Try `--check 5` on the same sample. Expect `SKIP edit. The task is already checked.`
+and exit code 2. That run only verified the first save.
+
+In your own file, replace `--task-lines` with `--check` or `--uncheck` and
+the number you just confirmed. Use `--toggle` if you want to test either
+direction. A line number alone cannot tell you whether the task moved.
 
 Listing shows candidate line numbers without printing task text. It does
 not edit or save the document. Exit 0 means the checker found candidates.

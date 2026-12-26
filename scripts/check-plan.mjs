@@ -1,6 +1,6 @@
 import { checkboxHint, helpLinks, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
-import { checklistExample, comparisonExample, readInputs, taskMismatch, usage } from "./plan-input.mjs";
+import { checklistExample, comparisonExample, isTaskAction, readInputs, taskMismatch, usage } from "./plan-input.mjs";
 import { hasParagraphWord, plainTarget } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
@@ -206,7 +206,7 @@ function* numberedRows(parsed) {
 
 // Keep at most five nearest rows in source order. Ties favor the earlier row.
 // When the requested line is outside the file, start at the top as before.
-function taskHint(parsed, requested, summary) {
+function taskHint(parsed, requested, summary, intent) {
   const { snapshot } = parsed;
   const anchor = !summary && lineStart(snapshot, requested) < 0 ? 1 : requested;
   const lines = [];
@@ -227,7 +227,8 @@ function taskHint(parsed, requested, summary) {
   }
   if (lines.length) {
     const label = lines.length === 1 ? "line" : "lines";
-    return `Check task ${label} ${lines.join(", ")}. Use --toggle with the line you intended.`;
+    const option = intent ? (intent.checked ? "--check" : "--uncheck") : "--toggle";
+    return `Check task ${label} ${lines.join(", ")}. Use ${option} with the line you intended.`;
   }
   const fallback = "No eligible checkbox found. Use --roundtrip to check a save without edits.";
   return canEditListText || hasParagraphWord(parsed)
@@ -418,9 +419,9 @@ async function check(source, { requested, draft, toggle, intent, roundtrip = fal
     else if (reference !== undefined) edit = plannedEdit(parsed, reference, changedAt);
     const mismatch = intent && edit ? taskMismatch(edit, intent, summary) : undefined;
     if (replay && (!edit || mismatch || (toggle && edit.target.kind !== "checkbox"))) {
-      const hint = toggle
-        ? (readOnlyListAt(parsed, changedAt) ? "This list is read-only in GoTipe. " : "") + taskHint(parsed, toggle, summary)
-        : mismatch || skippedEditHint(parsed, reference, changedAt);
+      const hint = mismatch || (toggle
+        ? (readOnlyListAt(parsed, changedAt) ? "This list is read-only in GoTipe. " : "") + taskHint(parsed, toggle, summary, intent)
+        : skippedEditHint(parsed, reference, changedAt));
       if (summary) console.log("SKIP edit.", hint);
       else console.error("SKIP edit.", hint);
       return 2;
@@ -498,7 +499,10 @@ function showHelp() {
     "",
     "List possible checkbox lines without showing their text or testing a change.",
     "node scripts/check-plan.mjs samples/CHECKLIST.md --task-lines",
-    "Check the task in your own file before using --toggle with its current line.",
+    "Confirm the current task label. Use --check to tick it, --uncheck to clear it or --toggle to reverse it.",
+    "If the task already has the requested state, the edit is skipped (exit 2).",
+    "node scripts/check-plan.mjs samples/MEETING.md --check 6 --summary",
+    "node scripts/check-plan.mjs samples/MEETING.md --uncheck 5 --summary",
     "",
     "If you miss the row, look for nearby task lines. No eligible checkbox?",
     "Try --roundtrip for a save without edits, or check a wording change as below.",
@@ -571,11 +575,13 @@ try {
     if (!summary) console.error("To try the two included files, run\n" + comparisonExample);
   } else {
     console.error("File not found.");
-    if (args[1] === "--toggle" && summary && interactive) {
-      console.error("Replace the path before --toggle with your own quoted path. Use the current task line.");
+    if (isTaskAction(args[1]) && summary && interactive) {
+      console.error(`Replace the path before ${args[1]} with your own quoted path. Use the current task line.`);
       console.error("For the website examples, run the checker with --help.");
-    } else if (args[1] === "--toggle" && !summary) {
-      console.error("Replace the example path with your file, or try the included checklist.\n" + checklistExample);
+    } else if (isTaskAction(args[1]) && !summary) {
+      const example = args[1] === "--toggle" ? checklistExample
+        : `node scripts/check-plan.mjs samples/MEETING.md ${args[1]} ${args[1] === "--check" ? 6 : 5}`;
+      console.error("Replace the example path with your file, or try the included checklist.\n" + example);
     } else if (!summary) {
       console.error("Relative paths start in the current folder. Quote paths with spaces.");
       console.error("From the checker folder, try the included plan.\nnode scripts/check-plan.mjs samples/PLAN.md");
