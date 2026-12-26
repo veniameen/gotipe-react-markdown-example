@@ -1,0 +1,32 @@
+name: Markdown editing and saving
+description: Ask how to make an edit or share what happened after saving and reopening a file.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Omit private text, file names, paths, credentials and personal details.
+        Use an invented example if needed. One sentence is enough.
+  - type: dropdown
+    id: context
+    attributes:
+      label: What did you try?
+      options:
+        - An edit in my own app
+        - My own file in the offline checker
+        - A sample or an unchanged template
+        - I have a question before trying it
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you want to change?
+      description: If you tried it, what stayed intact or went wrong after saving and reopening? If you got stuck earlier, where did you stop?
+      placeholder: I ticked a task in a generated plan. When I reopened the file, the YAML header was intact but the list indentation had changed.
+    validations:
+      required: true
+  - type: checkboxes
+    id: followup
+    attributes:
+      label: Optional follow-up
+      options:
+        - label: After I report a result, you can ask me once in this issue in 3–7 days whether I tried it again.
+          required: false
