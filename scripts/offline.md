@@ -382,6 +382,11 @@ or `--roundtrip` for two saves without edits. The summary omits paths, document
 text and positions. Nothing is sent. For a mismatch, run again without
 `--summary` to see the byte and line numbers locally.
 
+If `--check`, `--uncheck` or `--toggle` misses a checkbox in your own file,
+read the local hint first. An agent may have moved the task. Confirm the label
+before trying another line. If you still need help, the terminal shows one
+optional GitHub form after **SKIP edit**. Use invented text in the public question.
+
 After **PASS** or **REVIEW** on your own file, an interactive terminal shows
 two optional ways to ask for help. The links are the same for every file.
 Nothing opens or sends automatically. Add `--summary` to hide links and positions.

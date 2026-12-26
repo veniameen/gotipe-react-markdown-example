@@ -1,10 +1,8 @@
 import { resolve } from "node:path";
 import { isTaskAction } from "./plan-input.mjs";
 
-export const helpLinks = [
-  "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
-  "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
-];
+const helpForm = "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check";
+export const helpLinks = [helpForm, "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i"];
 
 export function showTaskLines(rows, summary) {
   const lines = [];
@@ -47,6 +45,19 @@ export function checkboxHint(expected, saved, offset) {
 const checklists = ["CHECKLIST", "LAUNCH", "MEETING", "SUBTASKS"].map((name) =>
   resolve(import.meta.dirname, "../samples", name + ".md"));
 
+// Also recognize exercises copied into another samples directory.
+function isSample(file) {
+  return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|PLAN|EDITED|LATEST)\.md$/i.test(resolve(file));
+}
+
+export function showMissedTaskHelp(file) {
+  if (isSample(file)) return;
+  console.error("Check the task label locally before choosing another line.");
+  console.error("Still stuck? Describe the checklist with a made-up example.");
+  console.error("Optional public question. Omit file names, paths, private text and credentials.");
+  console.error(helpForm);
+}
+
 export function showNextStep(args, status) {
   const [file, option] = args;
   if (!file || file === "-h" || file === "--help" || option === "--task-lines") return;
@@ -55,8 +66,7 @@ export function showNextStep(args, status) {
     console.error(`Use --task-lines in place of ${option} and its number. This lists line numbers without task text.`);
     return;
   }
-  // Also keep public reply links out of exercises copied to another directory.
-  if (/(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|PLAN|EDITED|LATEST)\.md$/i.test(file)) return;
+  if (isSample(file)) return;
   let question = "Did the edit work for your task? What needed to stay intact?";
   if (status === 1) {
     question = "Need help with the difference? Describe what changed using a made-up example.";

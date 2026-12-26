@@ -1,4 +1,4 @@
-import { checkboxHint, helpLinks, showNextStep, showTaskLines } from "./terminal-hints.mjs";
+import { checkboxHint, helpLinks, showMissedTaskHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
 import { checklistExample, comparisonExample, isTaskAction, readInputs, taskMismatch, usage } from "./plan-input.mjs";
 import { hasParagraphWord, plainTarget } from "./plain-text.mjs";
@@ -401,7 +401,8 @@ function editLabel(target) {
   return target.kind ? "list item wording" : "paragraph wording";
 }
 
-async function check(source, { requested, draft, toggle, intent, roundtrip = false, summary = false } = {}) {
+async function check(source, options = {}, onTaskMiss) {
+  const { requested, draft, toggle, intent, roundtrip = false, summary = false } = options;
   const parsed = parseMarkdown(source);
   const editor = await createHeadlessEditor({ extensions: [FullPreset, rawBlock, rawMark] });
   try {
@@ -424,6 +425,7 @@ async function check(source, { requested, draft, toggle, intent, roundtrip = fal
         : skippedEditHint(parsed, reference, changedAt));
       if (summary) console.log("SKIP edit.", hint);
       else console.error("SKIP edit.", hint);
+      if (toggle && !mismatch) onTaskMiss?.();
       return 2;
     }
     const { target, suggestion } = edit;
@@ -553,7 +555,8 @@ async function main(args, summary) {
   if (!inputs) return 2;
   if (inputs.taskLines) return showTaskLines(numberedRows(parseMarkdown(inputs.source)), summary);
   const { source, ...options } = inputs;
-  return check(source, { ...options, summary });
+  const onTaskMiss = interactive && !summary ? () => showMissedTaskHelp(args[0]) : undefined;
+  return check(source, { ...options, summary }, onTaskMiss);
 }
 
 const args = process.argv.slice(2);

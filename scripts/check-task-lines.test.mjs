@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const script = fileURLToPath(new URL("./check-plan.mjs", import.meta.url));
 const sample = fileURLToPath(new URL("../samples/CHECKLIST.md", import.meta.url));
 
-function run(args, status, stdout = true, stderr = true) {
+function execute(args, status, stdout = true, stderr = true) {
   const tty = `process.stdout.isTTY = ${stdout}; process.stderr.isTTY = ${stderr};`;
   const child = spawnSync(process.execPath, ["--import", "data:text/javascript," + encodeURIComponent(tty),
     script, ...args], { encoding: "utf8", timeout: 10000 });
@@ -17,7 +17,14 @@ function run(args, status, stdout = true, stderr = true) {
   assert.equal(child.signal, null);
   const output = child.stdout + child.stderr;
   assert.equal(child.status, status, output);
-  assert.doesNotMatch(output, /confidential|private-file|0042|План|🍏|https?:|optional public/i);
+  assert.doesNotMatch(output, /confidential|private-file|0042|План|🍏|Глава/);
+  return child;
+}
+
+function run(...args) {
+  const child = execute(...args);
+  const output = child.stdout + child.stderr;
+  assert.doesNotMatch(output, /https?:|optional public/i);
   return child;
 }
 
@@ -84,6 +91,7 @@ test("only successful interactive sample toggles suggest the next local command"
   assert.doesNotMatch(run([sample, "--toggle", "2"], 2).stderr, /quoted path/);
   local(readFileSync(sample, "utf8"), (file) => {
     assert.equal(run([file, "--toggle", "4"], 0).stderr, "");
+    assert.match(run([file, "--toggle", "2"], 2).stderr, /SKIP edit/);
   });
 });
 
@@ -110,5 +118,43 @@ test("the checker keeps the requested direction in task hints without asking for
     assert.ok(tty.stderr.includes(`in place of ${option}`));
     assert.doesNotMatch(tty.stderr, /https?:/);
     assert.equal(run([file, option, line, "--summary"], 0).stderr, "");
+  }
+});
+
+test("a missed checkbox on a local copy offers one optional form after the local hint", () => {
+  const dir = mkdtempSync(join(tmpdir(), "task-help-"));
+  const file = join(dir, "private-file Глава.md");
+  const source = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n# План 🍏\r\n\r\n- [ ] confidential\r\n- [x] confidential\r\n";
+  const form = "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check";
+  try {
+    writeFileSync(file, source);
+    for (const action of ["--toggle", "--check", "--uncheck"]) {
+      const args = [file, action, "6"];
+      const missed = execute(args, 2);
+      assert.equal(missed.stdout, "PASS open and save\n");
+      assert.match(missed.stderr, /SKIP edit\. Check task lines 7, 8/);
+      assert.ok(missed.stderr.includes("Use " + action + " with the line you intended"));
+      assert.deepEqual(missed.stderr.match(/https?:\/\/\S+/g), [form]);
+      assert.match(missed.stderr, /label.*locally/i);
+      assert.match(missed.stderr, /optional.*public.*omit.*paths.*private.*credentials/i);
+      assert.ok(missed.stderr.indexOf(form) > missed.stderr.indexOf("SKIP edit."));
+      for (const [out, err] of [[false, true], [true, false], [false, false]]) {
+        const redirected = run(args, 2, out, err);
+        assert.equal(redirected.stdout, missed.stdout);
+        assert.match(redirected.stderr, /SKIP edit\./);
+      }
+      const summary = run([...args, "--summary"], 2);
+      assert.doesNotMatch(summary.stdout + summary.stderr, /\d|\.md|scripts\//);
+    }
+    for (const args of [[file, "--check", "8"], [file, "--uncheck", "7"], [file, "--check", "0"],
+      [sample, "--toggle", "2"], [join(dir, "missing.md"), "--toggle", "3"]]) run(args, 2);
+    assert.equal(readFileSync(file, "utf8"), source);
+    writeFileSync(file, "```md\n- [ ] confidential\n```");
+    const fenced = execute([file, "--toggle", "2"], 2);
+    assert.match(fenced.stderr, /No eligible checkbox/);
+    assert.deepEqual(fenced.stderr.match(/https?:\/\/\S+/g), [form]);
+    assert.deepEqual(readdirSync(dir), ["private-file Глава.md"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -715,6 +715,11 @@ PASS checkbox toggle
 PASS reopen and save again
 ```
 
+If `--check`, `--uncheck` or `--toggle` misses a checkbox in your own file,
+read the local hint first. An agent may have moved the task. Confirm the label
+before trying another line. If you still need help, the terminal shows one
+optional GitHub form after **SKIP edit**. Use invented text in the public question.
+
 After **PASS** or **REVIEW** on your own file, an interactive terminal shows
 two optional ways to ask for help. The links are the same for every file.
 Nothing opens or sends automatically. Add `--summary` to hide links and positions.
