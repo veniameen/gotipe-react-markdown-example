@@ -22,6 +22,8 @@ const files = [
   "samples/EDITED.md",
   "samples/LATEST.md",
   "scripts/tab-drafts.test.mjs",
+  "scripts/plan-store.mjs",
+  "scripts/plan-store.test.mjs",
   "scripts/check-plan.mjs",
   "scripts/check-plan.test.mjs",
   "scripts/plan-input.mjs",

@@ -6,6 +6,7 @@ return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings.
 Both YAML titles, the double underscores and the different line endings should
 survive. Use sample text only. Reload to reset.
 
+- **Could my save overwrite an agent’s change?** [Try a save conflict with two writers](#save-after-an-agent-edits-the-same-plan).
 - **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app).
 - **Starting a project?** [Run the Vite example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
 - **Checking a private file?** [Run the offline checker](#check-your-own-markdown-plan) on a copy of your plan, [AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd). No React setup required.
@@ -72,7 +73,8 @@ Reloading the page discards these in-memory drafts.
 For your own files, wait for the selected file to load before mounting
 `MarkdownFile`. Pass an empty string for a new file. Keep its ID stable while typing.
 Changing `source` alone leaves the current editor open. If an agent also wrote
-the file, [review both versions](#isolate-one-edit-in-a-preview) before replacing the draft.
+the file, [review both versions](#isolate-one-edit-in-a-preview) and
+[check the revision when you save](#save-after-an-agent-edits-the-same-plan).
 
 `onSave` gives your app the file ID and the whole Markdown string on each edit.
 Your app handles writing to disk. After a write finishes, reopen a disposable
@@ -682,6 +684,47 @@ byte order mark, if present, throughout.
 Before saving, ask which time you meant to confirm. The checker compares
 bytes and leaves that decision to you. It does not validate YAML or lock
 the file. Your app should write only if the revision it checked is still current.
+
+### Save after an agent edits the same plan
+
+You reviewed the change to 17:00. Before you click Save, the agent moves the
+meeting again, to 18:00. Saving the reviewed copy would put 17:00 back.
+
+[Set up the Vite project](#run-it-locally) with Node.js 24 and run this from its
+root. You only need the install step. The smaller offline checker ZIP has no database.
+
+```sh
+node --test scripts/plan-store.test.mjs
+```
+
+The [test](scripts/plan-store.test.mjs) opens two connections to a temporary SQLite
+database. After the first conflict it saves your draft separately and closes both
+connections. On reopening, your draft still says “Confirm” at 16:30. The shared
+plan says “Update” at 17:00. The second stale save fails too. Only after a fresh
+review does the test save “Confirm” at 18:00. It checks every byte and removes
+the temporary database. Node may print an experimental SQLite warning.
+
+**In your app**, pass a Node SQLite connection to
+[`planStore(db)`](scripts/plan-store.mjs). With `const store = planStore(db)`,
+open an existing record with `const opened = store.read(id)`. Keep its ID and
+revision together with its text. The `onSave` prop of `MarkdownFile` gives you
+the local draft on each edit.
+
+When the author clicks Save, have the host call `store.save(opened, draft)`.
+The SQL update checks both the ID and the original revision in one statement.
+
+- On `saved`, keep the returned revision for that file. Keep any edits made
+  while the save was in flight.
+- On `conflict`, keep the draft, load the current copy and review the difference.
+  Substituting the newest revision and retrying the old text can lose an edit.
+
+This protects rows when every writer uses the same store. It cannot stop
+another program writing to a plain `.md` file. The browser demo still keeps
+its notes in the tab.
+
+[How did your own save go?](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20save%20conflict)
+Which edits survived reopening? A sentence is enough. This is public.
+Omit file names, paths, private text and credentials.
 
 ### Read the result
 
