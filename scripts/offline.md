@@ -3,6 +3,7 @@
 Use Node.js 22, 24 or 26 in this extracted folder. The checker already contains the
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.
+Starting with a blank note? [Check the first line](#check-the-first-line-of-a-new-note).
 Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
 For a file of instructions, [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd).
@@ -92,6 +93,28 @@ node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
 
 Look for `PASS paragraph wording` between the two save checks. Running
 `--roundtrip` alone skips the wording change.
+
+## Check the first line of a new note
+
+Keep the file as it was before typing. It can be empty or contain just a YAML
+header and blank lines. In a separate copy, append one plain line such as
+`First` and end it with a newline. Keep the header and every blank line.
+Use LF for a new empty file. If the header uses CRLF, keep CRLF.
+
+From the extracted checker folder, replace both paths below.
+
+```sh
+node scripts/check-plan.mjs "../BEFORE.md" --expect "../AFTER.md" --summary
+```
+
+Look for `PASS first paragraph` between the two passing save checks.
+A missing final newline can give `REVIEW`. Run again without `--summary`
+to find the first differing byte. A heading or another body line gives
+`SKIP`. Use a file path for an empty original. An empty pipe could mean Git
+failed to read the file.
+
+The checker replays the edit in memory. In your app, also check whether
+`onSave` ran and whether the same text came back after reopening the note.
 
 ## Check a task in your own plan
 
@@ -307,7 +330,8 @@ use the two-file check below. Keep shell history and Git errors private.
 
 ## Try your own edit
 
-Keep your original file. In a separate copy, try one of these changes.
+For a blank file or a YAML header, [check the first line](#check-the-first-line-of-a-new-note).
+For existing text, keep your original file. In a separate copy, try one of these changes.
 
 - Check or uncheck one single-line task or subtask. For example, change
   `- [ ] Cut the release note` to `- [x] Cut the release note`. Keep the label intact.

@@ -1,7 +1,7 @@
 import { checkboxHint, showHelp, showMissedTaskHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
 import { checklistExample, comparisonExample, isTaskAction, readInputs, taskMismatch } from "./plan-input.mjs";
-import { hasParagraphWord, plainTarget } from "./plain-text.mjs";
+import { firstParagraph, hasParagraphWord, plainTarget } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
 import { createHeadlessEditor } from "@gotipe/core/server";
@@ -114,7 +114,9 @@ function compare(stage, expected, actual, summary, editLine, editKind) {
     console.log("REVIEW", stage, "first unexpected difference at byte", offset + 1, "on line", line);
     const hint = editKind === "checkbox" && checkboxHint(target, result, offset);
     if (hint) console.log(hint);
-    else if (editLine !== undefined && movedBoldMarkers(target, result, offset)) {
+    else if (editKind === "first") {
+      console.log("Compare the final newline and its line ending with the original file's format.");
+    } else if (editLine !== undefined && movedBoldMarkers(target, result, offset)) {
       console.log("Here the bold markers moved inside a link label. Check the rest of the paragraph too.");
     }
   }
@@ -308,6 +310,9 @@ function skippedEditHint(parsed, draft, changedAt) {
     const option = source.startsWith("\ufeff") ? "with" : "without";
     return `The byte order mark changed. Save the copy as UTF-8 ${option} BOM.`;
   }
+  if (!parsed.doc.blocks.length) {
+    return "Keep the original header and blank lines. Append a single plain line without formatting.";
+  }
   if (/[\r\n]$/.test(source) !== /[\r\n]$/.test(draft)) {
     return /[\r\n]$/.test(source)
       ? "Restore the missing final newline in the copy."
@@ -397,6 +402,7 @@ function checkReopen(editor, saved, expected, summary) {
 }
 
 function editLabel(target) {
+  if (target.kind === "first") return "first paragraph";
   if (target.kind === "checkbox") return "checkbox toggle";
   return target.kind ? "list item wording" : "paragraph wording";
 }
@@ -406,8 +412,10 @@ async function check(source, options = {}, onTaskMiss) {
   const parsed = parseMarkdown(source);
   const editor = await createHeadlessEditor({ extensions: [FullPreset, rawBlock, rawMark] });
   try {
-    editor.setContent(parsed.doc);
-    const opened = serializeMarkdown(editor.getJSON(), parsed.snapshot);
+    // Match MarkdownFile. With no body, keep the editor's initial paragraph.
+    if (parsed.doc.blocks.length) editor.setContent(parsed.doc);
+    const initial = editor.getJSON();
+    const opened = serializeMarkdown(initial, parsed.snapshot);
     if (summary) console.log("GoTipe Markdown [sample / own file]");
     if (!compare("open and save", source, opened.text, summary)) return 1;
     if (roundtrip) return checkReopen(editor, opened.text, source, summary);
@@ -417,7 +425,11 @@ async function check(source, options = {}, onTaskMiss) {
     const replay = toggle !== undefined || draft !== undefined;
     let edit;
     if (!replay) edit = paragraph(parsed.doc, parsed.snapshot, requested);
-    else if (reference !== undefined) edit = plannedEdit(parsed, reference, changedAt);
+    else if (reference !== undefined) {
+      edit = parsed.doc.blocks.length
+        ? plannedEdit(parsed, reference, changedAt)
+        : firstParagraph(parsed.snapshot, parseMarkdown(reference), initial.blocks[0]);
+    }
     const mismatch = intent && edit ? taskMismatch(edit, intent, summary) : undefined;
     if (replay && (!edit || mismatch || (toggle && edit.target.kind !== "checkbox"))) {
       const hint = mismatch || (toggle
@@ -430,6 +442,12 @@ async function check(source, options = {}, onTaskMiss) {
     }
     const { target, suggestion } = edit;
     if (!target) {
+      if (!parsed.doc.blocks.length && requested === undefined) {
+        const hint = "SKIP edit. Add one plain line to a copy, then use --expect to check the first paragraph.";
+        if (summary) console.log(hint);
+        else console.error(hint);
+        return 2;
+      }
       const item = requested === undefined && !suggestion && listTarget(parsed);
       const start = requested === undefined ? undefined : lineStart(parsed.snapshot, requested);
       const wording = !suggestion && !item && hasParagraphWord(parsed, start);
@@ -465,7 +483,8 @@ async function check(source, options = {}, onTaskMiss) {
       );
       return 2;
     }
-    const { start, line } = target;
+    const { start } = target;
+    const line = target.kind === "first" ? lineAt(reference, start) : target.line;
     if (!applyEdit(editor, edit)) {
       if (summary) console.log("REVIEW editor declined the", editLabel(target));
       else console.error("REVIEW editor declined the edit");
@@ -473,7 +492,7 @@ async function check(source, options = {}, onTaskMiss) {
     }
     const saved = serializeMarkdown(editor.getJSON(), opened.snapshot);
     const expected = reference ?? (source.slice(0, start) + insertion + source.slice(start));
-    const label = toggle ? "checkbox toggle" : replay ? "your edit" : "one insertion";
+    const label = toggle || target.kind === "first" ? editLabel(target) : replay ? "your edit" : "one insertion";
     const brief = !replay ? "paragraph insertion (one file)"
       : toggle ? "checkbox toggle (one file)" : editLabel(target);
     const action = intent ? (intent.checked ? "checkbox checked" : "checkbox unchecked") : undefined;

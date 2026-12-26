@@ -27,6 +27,26 @@ export function plainTarget(snapshot, range, block, part, line) {
   if (target) return { ...target, line };
 }
 
+// A new paragraph has no source span. Read a single plain run from the copy,
+// then target the empty block owned by the editor, never a block from the copy.
+export function firstParagraph(original, { doc, snapshot }, empty) {
+  if (empty?.type !== "paragraph" || empty.content?.length || original.blocks.length) return;
+  const [block] = doc.blocks;
+  const [range] = snapshot.blocks;
+  if (doc.blocks.length !== 1 || block.type !== "paragraph" || range?.segments.length !== 1) return;
+  const span = plainSpans(snapshot, range, block, range.segments).next().value;
+  if (!span || span.offset !== 0 || span.text !== span.text.trim()) return;
+
+  // If the last YAML fence ended at EOF, a line break is needed before typing.
+  const source = original.text;
+  const needsBreak = original.frontMatter && source === original.bom + original.frontMatter && !/[\r\n]$/.test(source);
+  const prefix = needsBreak ? source + original.eol : source;
+  if (span.start !== prefix.length || !snapshot.text.startsWith(prefix)) return;
+  const tail = snapshot.text.slice(span.start + span.text.length);
+  if (!/^(?:\r\n?|\n)?$/.test(tail)) return;
+  return { target: { kind: "first", blockId: empty.id, start: span.start }, text: span.text };
+}
+
 // A hint can point out another way to check a word. It never picks an edit.
 // With an explicit line, look only on that line, even in a wrapped paragraph.
 export function hasParagraphWord({ doc, snapshot }, start) {

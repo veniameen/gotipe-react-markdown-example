@@ -36,6 +36,7 @@ const files = [
   "scripts/check-stdin.test.mjs",
   "scripts/check-subtasks.test.mjs",
   "scripts/check-hints.test.mjs",
+  "scripts/check-first.test.mjs",
   "scripts/check-latest.test.mjs",
   "src/App.tsx",
   "src/MarkdownFile.tsx",

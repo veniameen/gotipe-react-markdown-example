@@ -93,6 +93,7 @@ If an existing paragraph works but the empty note never calls `onSave`, look
 for `content: parsed.doc,` in an older `markdown-file.tsx`. The [two changes](first-edit.patch)
 let the editor start its first paragraph and preserve the original bytes on undo.
 The component in this example already includes both.
+[Compare the first save offline](#check-the-first-line-of-a-new-note) with two local files.
 
 For a customized shadcn component, save your work first. Review the patch and
 save it as `first-edit.patch` at your Git root. Replace `src/widgets` with
@@ -639,6 +640,28 @@ saved copy. No staging or commit is needed.
 In an app, check the file on disk again before saving. If it changed while the
 preview was open, keep both versions for review. A diff alone can’t tell you
 who made an edit.
+
+### Check the first line of a new note
+
+Keep the file as it was before typing. It can be empty or contain just a YAML
+header and blank lines. In a separate copy, append one plain line such as
+`First` and end it with a newline. Keep the header and every blank line.
+Use LF for a new empty file. If the header uses CRLF, keep CRLF.
+
+From the extracted checker folder, replace both paths below.
+
+```sh
+node scripts/check-plan.mjs "../BEFORE.md" --expect "../AFTER.md" --summary
+```
+
+Look for `PASS first paragraph` between the two passing save checks.
+A missing final newline can give `REVIEW`. Run again without `--summary`
+to find the first differing byte. A heading or another body line gives
+`SKIP`. Use a file path for an empty original. An empty pipe could mean Git
+failed to read the file.
+
+The checker replays the edit in memory. In your app, also check whether
+`onSave` ran and whether the same text came back after reopening the note.
 
 ### Replay your own edit
 
