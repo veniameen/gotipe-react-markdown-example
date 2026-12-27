@@ -49,7 +49,7 @@ export async function prepareOffline() {
   // The Pages job builds this companion separately, outside the CLI module graph.
   // Its licenses are embedded. Verify the exact UTF-8 bytes before packaging.
   const html = await readFile(".offline-editor/dist/Open.html");
-  const expected = "0e79402ad36e1e130b09caa221caf6ebe6417dbaeb2e2634c51ba6ef48e67645";
+  const expected = "982560666ee526cf4fd15bf01705a1b0c3d6acf7759a5e4ec506fa706f38f5cb";
   assert.equal(createHash("sha256").update(html).digest("hex"), expected, "Review the offline editor before packaging");
   const files = new Map([
     ["Open.html", html.toString("utf8")],

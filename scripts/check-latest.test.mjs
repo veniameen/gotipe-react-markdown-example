@@ -300,3 +300,47 @@ test("saved file is a single final option for replay only", () => {
   }
   checkSaved(run(files, [...saved, "--summary"], { expect: false }), 2);
 });
+
+test("saved bytes are reported separately when a word edit moves the bold markers around a link", () => {
+  const opening = initial + "\n**[guide](./private.md)**\nShip Friday.\n";
+  const expected = opening.replace("Friday", "Monday");
+  const flags = ["--one-word", ...saved, "--summary"];
+  for (const [file, verdict] of [[expected, "match"], [opening, "differ from"], [expected.trimEnd(), "differ from"]]) {
+    const { output, status } = run([opening, expected, current, file], flags);
+    assert.equal(status, 1, output);
+    assert.match(output, /REVIEW one word/);
+    assert.ok(output.includes("Saved bytes " + verdict + " the expected output."), output);
+    assert.doesNotMatch(output, /PASS saved file|PASS reopen|guide|private\.md/);
+  }
+  const standalone = run([opening, expected], ["--one-word", "--summary"]);
+  assert.equal(standalone.status, 1, standalone.output);
+  assert.doesNotMatch(standalone.output, /Saved bytes/);
+});
+
+test("matching a file never approves a skipped edit or a wrong checkbox", () => {
+  const tasks = "- [ ] Ship __Friday__ now\n- [ ] Ship __Friday__ now\n";
+  const edited = tasks.replace("Friday", "Monday");
+  const result = run([tasks, edited, current, edited], ["--one-word", ...saved, "--summary"]);
+  assert.equal(result.status, 2, result.output);
+  assert.match(result.output, /SKIP edit\./);
+  assert.match(result.output, /Saved bytes match the expected output\. The edit was not verified\./);
+  assert.doesNotMatch(result.output, /PASS saved file|PASS one word/);
+
+  const files = [initial + duplicateTasks, initial + secondChecked, newer + duplicateTasks];
+  const flags = [...latest, "--check", "5", ...saved, "--summary"];
+  for (const [file, verdict] of [[newer + secondChecked, "match"], [files[1], "differ from"]]) {
+    const wrong = run([...files, file], flags);
+    checkSaved(wrong, 2);
+    assert.match(wrong.output, /SKIP edit\./);
+    assert.ok(wrong.output.includes("Saved bytes " + verdict + " the expected output."), wrong.output);
+    assert.doesNotMatch(wrong.output, /PASS checkbox|PASS reopen|Mobile|Website|\d/);
+  }
+});
+
+test("invalid inputs do not produce a byte comparison", () => {
+  for (const file of [Buffer.of(0xff), "private\0text"]) {
+    const bad = run([base, draft, current, file], [...saved, "--summary"]);
+    checkSaved(bad, 2);
+    assert.doesNotMatch(bad.output, /Saved bytes/);
+  }
+});

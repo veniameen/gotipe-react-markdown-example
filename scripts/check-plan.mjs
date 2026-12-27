@@ -534,7 +534,13 @@ async function main(args, summary) {
   const { source, ...options } = inputs;
   const onSkip = interactive && !summary ? () => showSkippedEditHelp(args) : undefined;
   const result = await check(source, { ...options, summary }, onSkip);
-  if (result !== 0 || options.persisted === undefined) return result;
+  if (options.persisted === undefined) return result;
+  if (result !== 0) {
+    // A copy from another writer can match even when this replay fails.
+    const relation = options.persisted === options.draft ? "match" : "differ from";
+    console.error(`Saved bytes ${relation} the expected output. The edit was not verified.`);
+    return result;
+  }
 
   // All inputs are strictly decoded UTF-8. Equality includes the BOM, line endings
   // and, with --latest, the updated header combined with the approved body.

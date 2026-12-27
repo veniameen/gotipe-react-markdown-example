@@ -11,8 +11,13 @@ Choose a trusted UTF-8 `.md` file up to 1 MiB. It opens as `plan.md`.
 3. Check that the line number matches the task you meant. Count the header and
    blank lines. Review the diff before replacing anything.
 
+For a wording edit, try changing the second Friday in two tasks that both
+read `- [ ] Ship __Friday__ now`. Check the reported line and the double
+underscores. Before switching files, undo the edit and save again. The copy
+should match the opening file.
+
 Reloading discards the draft. The original file stays on disk. This editor
-uses the [Vue example](https://github.com/veniameen/gotipe-vue-headless-example/tree/fffd2249d1aa0e7cfc3a0983c5391336b2eda21a)
+uses the [Vue example](https://github.com/veniameen/gotipe-vue-headless-example/tree/f6a8a4a5643e70496bdc9449dd3ed07ac4f980dc)
 and includes its license notices.
 
 If you want help, [reply on GitHub](https://github.com/veniameen/gotipe/issues/2)
@@ -452,6 +457,14 @@ node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --one-word --sa
 - `REVIEW saved file` (exit 1) means the output differs. If Friday came back,
   check the source the generator reads, correct it there and rebuild.
   A missing file or a link to an input file stops the check (exit 2).
+
+**Why can the saved bytes match after a REVIEW?** Change Friday to Monday
+after `**[guide](./guide.md)**`. The offline HTML editor can keep the bold
+markers around the link. The terminal replay uses the published Markdown
+writer, which can move them inside the label. With `--saved`, a REVIEW or
+SKIP during replay now includes a separate comparison when the inputs are
+valid. A match means the supplied output has the expected bytes. The replay
+still needs review and keeps its nonzero exit code.
 
 For a checkbox, replace `--one-word` with `--check 9` or `--uncheck 9` using
 the original line number. With `--latest`, the result must keep the newer

@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: veniameen/gotipe-vue-headless-example
-          ref: fffd2249d1aa0e7cfc3a0983c5391336b2eda21a
+          ref: f6a8a4a5643e70496bdc9449dd3ed07ac4f980dc
           path: .offline-editor
           persist-credentials: false
       - name: Build the single-file editor for the Markdown download

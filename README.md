@@ -824,6 +824,14 @@ node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --one-word --sa
   check the source the generator reads, correct it there and rebuild.
   A missing file or a link to an input file stops the check (exit 2).
 
+**Why can the saved bytes match after a REVIEW?** Change Friday to Monday
+after `**[guide](./guide.md)**`. The offline HTML editor can keep the bold
+markers around the link. The terminal replay uses the published Markdown
+writer, which can move them inside the label. With `--saved`, a REVIEW or
+SKIP during replay now includes a separate comparison when the inputs are
+valid. A match means the supplied output has the expected bytes. The replay
+still needs review and keeps its nonzero exit code.
+
 For a checkbox, replace `--one-word` with `--check 9` or `--uncheck 9` using
 the original line number. With `--latest`, the result must keep the newer
 YAML **and** the approved body. Put `--saved` after the edit options and
