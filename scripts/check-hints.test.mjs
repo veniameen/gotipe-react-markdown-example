@@ -95,3 +95,35 @@ test("an eligible word can still expose a formatting change on save", () => {
   const review = check(text, ["--summary"], text.replace("Friday", "Monday"), 1);
   assert.match(review, /REVIEW paragraph wording.*on the same line/);
 });
+
+test("the first difference in a saved copy can precede the word the reader changed", () => {
+  const before = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n# Глава 🍏\r\n\r\n[16:30] Friday.\r\n";
+  const after = before.replace("[16:30] Friday", "\\[16:30\\] Monday");
+  const hint = check(before, [], after, 2);
+  assert.match(hint, /SKIP edit\. The first difference is on line 7\./);
+  assert.match(hint, /edited copy adds a backslash before a square bracket/i);
+  assert.match(hint, /fresh copy.*raw Markdown/i);
+  assert.doesNotMatch(hint, /REVIEW|Try one plain word/);
+  const reverse = check(after, [], before, 2);
+  assert.match(reverse, /edited copy removes a backslash before a square bracket/i);
+  const short = check(before, ["--summary"], after, 2);
+  assert.match(short, /bracket/i);
+  assert.doesNotMatch(short, /first difference is on line/);
+});
+
+test("do not infer bracket changes from unrelated edits or override stronger hints", () => {
+  const text = "[16:30] Friday.\n\nNext step.\n";
+  const escaped = "\\[16:30\\] Monday.\n\nNext step.\n";
+  for (const [copy, reason] of [
+    [escaped.replaceAll("\n", "\r\n"), /line endings/],
+    [escaped.replace("Next", "Last"), /multiple lines/],
+    [escaped.slice(0, -1), /final newline/],
+    ["\\**Monday**.\n\nNext step.\n", /one plain word/],
+  ]) {
+    const hint = check(text, [], copy, 2);
+    assert.match(hint, reason);
+    assert.doesNotMatch(hint, /bracket|backslash/);
+  }
+  check(text, ["--summary"], text.replace("Next", "Last"));
+  assert.match(check(text, ["--summary"], text.replace("Friday", "Monday"), 1), /REVIEW paragraph wording/);
+});

@@ -406,6 +406,17 @@ or `--roundtrip` for two saves without edits. The summary omits paths, document
 text and positions. Nothing is sent. For a mismatch, run again without
 `--summary` to see the byte and line numbers locally.
 
+**The timestamp looks the same. Why did the edit skip?** A visual editor
+can display `[03:12]` while saving `\[03:12\]`. If you also changed a word,
+`--expect` sees both changes. Compare the raw Markdown on the line it names.
+To isolate the word, edit a fresh copy in source mode and keep the original
+brackets. Check the result again. **REVIEW** on the second try means GoTipe
+itself saved different bytes. Keep the original until you inspect the diff.
+
+If the checker cannot replay a change on one line, an interactive
+`--expect` comparison of two local files can offer a GitHub question after
+the hint. You can describe the difference with a made-up timestamp.
+
 If `--check`, `--uncheck` or `--toggle` misses a checkbox in your own file,
 read the local hint first. An agent may have moved the task. Confirm the label
 before trying another line. If you still need help, the terminal shows one

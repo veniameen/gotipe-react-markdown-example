@@ -50,10 +50,16 @@ function isSample(file) {
   return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|PLAN|EDITED|LATEST)\.md$/i.test(resolve(file));
 }
 
-export function showMissedTaskHelp(file) {
+export function showSkippedEditHelp(args) {
+  const [file, option, copy] = args;
   if (isSample(file)) return;
-  console.error("Check the task label locally before choosing another line.");
-  console.error("Still stuck? Describe the checklist with a made-up example.");
+  if (option === "--expect") {
+    if (args.length !== 3 || file === "--stdin" || isSample(copy)) return;
+    console.error("Still stuck? Describe the edit and what changed on save with a made-up example.");
+  } else {
+    console.error("Check the task label locally before choosing another line.");
+    console.error("Still stuck? Describe the checklist with a made-up example.");
+  }
   console.error("Optional public question. Omit file names, paths, private text and credentials.");
   console.error(helpForm);
 }

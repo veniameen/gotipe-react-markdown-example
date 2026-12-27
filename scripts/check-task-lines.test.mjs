@@ -158,3 +158,37 @@ test("a missed checkbox on a local copy offers one optional form after the local
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a skipped copy comparison offers help locally without including file data", () => {
+  const dir = mkdtempSync(join(tmpdir(), "copy-help-"));
+  const file = join(dir, "private-file.md");
+  const copy = join(dir, "confidential.md");
+  const before = "[0042] Глава 🍏.\n";
+  const after = "\\[0042\\] План 🍏.\n";
+  const args = [file, "--expect", copy];
+  try {
+    writeFileSync(file, before);
+    writeFileSync(copy, after);
+    const { stdout, stderr } = execute(args, 2);
+    assert.equal(stdout, "PASS open and save\n");
+    assert.match(stderr, /backslash.*bracket/);
+    assert.match(stderr, /made-up example/);
+    assert.match(stderr, /optional public.*omit.*paths.*private.*credentials/i);
+    assert.ok(stderr.indexOf("https:") > stderr.indexOf("SKIP edit."));
+    assert.deepEqual(stderr.match(/https?:\/\/\S+/g), [
+      "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
+    ]);
+    for (const [out, err] of [[false, true], [true, false], [false, false]]) {
+      assert.match(run(args, 2, out, err).stderr, /SKIP edit/);
+    }
+    run([...args, "--summary"], 2);
+    run([...args, "--check", "1"], 2);
+    run([file, "--expect", file], 2);
+    local(before, (sampleFile) => run([sampleFile, "--expect", copy], 2));
+    local(after, (sampleCopy) => run([file, "--expect", sampleCopy], 2));
+    assert.equal(readFileSync(file, "utf8"), before);
+    assert.equal(readFileSync(copy, "utf8"), after);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

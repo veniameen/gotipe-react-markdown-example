@@ -1,4 +1,4 @@
-import { checkboxHint, showHelp, showMissedTaskHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
+import { checkboxHint, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
 import { checklistExample, comparisonExample, isTaskAction, readInputs, taskMismatch } from "./plan-input.mjs";
 import { firstParagraph, hasParagraphWord, plainTarget } from "./plain-text.mjs";
@@ -344,7 +344,19 @@ function skippedEditHint(parsed, draft, changedAt) {
     return "This list is read-only in GoTipe. Try --roundtrip to check it unchanged. " +
       "To test a toggle, use a separate checklist with no plain bullets.";
   }
-  return "Try one plain word in a single-line top-level item or paragraph line, or toggle one task checkbox.";
+}
+
+function copyHint(source, draft, index, summary) {
+  const where = summary ? "" : "The first difference is on line " + lineAt(source, index) + ". ";
+  // Describe just the first mismatch. Never unescape a file to force a replay.
+  const bracket = (ch) => ch === "[" || ch === "]";
+  const added = bracket(source[index]) && draft.startsWith("\\" + source[index], index);
+  const removed = bracket(draft[index]) && source.startsWith("\\" + draft[index], index);
+  if (added || removed) {
+    return where + "The edited copy " + (added ? "adds" : "removes") + " a backslash before a square bracket. " +
+      "Try the wording change on a fresh copy in raw Markdown. Keep the original brackets and escaping.";
+  }
+  return where + "Try one plain word in a single-line top-level item or paragraph line, or toggle one task checkbox.";
 }
 
 // Select a single span. Use UTF-16 offsets, widening the selection if a shared
@@ -407,7 +419,7 @@ function editLabel(target) {
   return target.kind ? "list item wording" : "paragraph wording";
 }
 
-async function check(source, options = {}, onTaskMiss) {
+async function check(source, options = {}, onSkip) {
   const { requested, draft, toggle, intent, roundtrip = false, summary = false } = options;
   const parsed = parseMarkdown(source);
   const editor = await createHeadlessEditor({ extensions: [FullPreset, rawBlock, rawMark] });
@@ -435,9 +447,10 @@ async function check(source, options = {}, onTaskMiss) {
       const hint = mismatch || (toggle
         ? (readOnlyListAt(parsed, changedAt) ? "This list is read-only in GoTipe. " : "") + taskHint(parsed, toggle, summary, intent)
         : skippedEditHint(parsed, reference, changedAt));
-      if (summary) console.log("SKIP edit.", hint);
-      else console.error("SKIP edit.", hint);
-      if (toggle && !mismatch) onTaskMiss?.();
+      const message = hint ?? copyHint(source, reference, changedAt, summary);
+      if (summary) console.log("SKIP edit.", message);
+      else console.error("SKIP edit.", message);
+      if ((toggle && !mismatch) || !hint) onSkip?.();
       return 2;
     }
     const { target, suggestion } = edit;
@@ -515,8 +528,8 @@ async function main(args, summary) {
   if (!inputs) return 2;
   if (inputs.taskLines) return showTaskLines(numberedRows(parseMarkdown(inputs.source)), summary);
   const { source, ...options } = inputs;
-  const onTaskMiss = interactive && !summary ? () => showMissedTaskHelp(args[0]) : undefined;
-  return check(source, { ...options, summary }, onTaskMiss);
+  const onSkip = interactive && !summary ? () => showSkippedEditHelp(args) : undefined;
+  return check(source, { ...options, summary }, onSkip);
 }
 
 const args = process.argv.slice(2);
