@@ -533,7 +533,20 @@ async function main(args, summary) {
   if (inputs.taskLines) return showTaskLines(numberedRows(parseMarkdown(inputs.source)), summary);
   const { source, ...options } = inputs;
   const onSkip = interactive && !summary ? () => showSkippedEditHelp(args) : undefined;
-  return check(source, { ...options, summary }, onSkip);
+  const result = await check(source, { ...options, summary }, onSkip);
+  if (result !== 0 || options.persisted === undefined) return result;
+
+  // All inputs are strictly decoded UTF-8. Equality includes the BOM, line endings
+  // and, with --latest, the updated header combined with the approved body.
+  if (options.persisted !== options.draft) {
+    const hint = options.persisted === source
+      ? "The file still has the unedited body. Check which source your app saved or rebuilt from."
+      : "The bytes differ. Review the saved Markdown against the approved edit and any newer YAML.";
+    console.error("REVIEW saved file.", hint);
+    return 1;
+  }
+  console.log("PASS saved file");
+  return 0;
 }
 
 const args = process.argv.slice(2);
@@ -546,6 +559,8 @@ try {
   // Error text can contain a private path or a fragment of the input.
   if (error?.code !== "ENOENT") {
     console.error("Check failed. Verify the input and installed versions.");
+  } else if (args.at(-2) === "--saved" && error.path === args.at(-1) && !args.slice(0, -2).includes(error.path)) {
+    console.error("Saved file not found. Check the path after --saved.");
   } else if (args[3] === "--latest" && error.path === args[4] && !args.slice(0, 3).includes(error.path)) {
     console.error("Latest copy not found. Check the path after --latest.");
   } else if (args[1] === "--expect" && (error.path === args[0] || error.path === args[2])) {

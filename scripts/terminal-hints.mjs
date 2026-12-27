@@ -78,7 +78,9 @@ export function showNextStep(args, status) {
     return;
   }
   if (usesSample(args)) return;
-  if (status === 0) console.error("Checked in memory. Your files are unchanged.");
+  if (status === 0) console.error(args.includes("--saved")
+    ? "Compared the saved file on disk. Your files are unchanged."
+    : "Checked in memory. Your files are unchanged.");
   let question = "Did the edit work for your task? What needed to stay intact?";
   if (status === 1) {
     question = "Need help with the difference? Describe what changed using a made-up example.";
@@ -146,6 +148,9 @@ export function showHelp() {
     "Use --uncheck 4 to clear it. Inspect the label first. Both options also work with --stdin.",
     "Already edited a tracked file? Pipe the committed bytes into --stdin --expect PLAN.md.",
     "See README.md for the Git command. Keep Git errors and shell history private.",
+    "After saving or rebuilding, compare the actual output with the edit. Keep a separate copy of each file.",
+    'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --saved "../REBUILT.md"',
+    "Use --saved after any --latest or edit checks. Only PASS saved file verifies the supplied output.",
     "Append --summary to omit file names, text and positions. Say if you used your own file.",
     "For local line suggestions on SKIP, run again without --summary.",
     "",

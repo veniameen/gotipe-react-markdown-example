@@ -281,6 +281,7 @@ Only changing a status? [Check one word in your draft](#check-one-word-in-your-d
 Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
 Did the agent edit it first? [Isolate your change in the preview](#isolate-one-edit-in-a-preview).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
+[Compare the file your app saved or rebuilt](#did-the-edit-survive-a-rebuild).
 
 Open a terminal in the extracted `gotipe-markdown-check` folder.
 We tested the offline ZIP on Node.js 22.24.0, 24.12.0 and 26.15.1.
@@ -801,6 +802,34 @@ replacement from the first difference to the last. A pass covers that replacemen
 only. A mismatch beside `__bold__` can mean the installed writer changed the
 underscores to stars.
 
+### Did the edit survive a rebuild?
+
+You changed “Ship Friday” to “Ship Monday” in a generated plan. The preview
+shows Monday. Run the generator again and Friday can come back if the change
+never reached the source it reads.
+
+Keep the original Markdown as `PLAN.md` and the approved edit as `EDITED.md`.
+Save your app's output or regenerate the plan as a third file, `REBUILT.md`.
+Run this in the extracted folder with your own paths.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --one-word --saved "../REBUILT.md" --summary
+```
+
+- `PASS reopen and save again` covers the editor replay in memory.
+- `PASS saved file` means the output you supplied matches the approved edit
+  byte for byte, including the final newline. The checker reads the files
+  locally. It cannot tell when or how the output was generated.
+- `REVIEW saved file` (exit 1) means the output differs. If Friday came back,
+  check the source the generator reads, correct it there and rebuild.
+  A missing file or a link to an input file stops the check (exit 2).
+
+For a checkbox, replace `--one-word` with `--check 9` or `--uncheck 9` using
+the original line number. With `--latest`, the result must keep the newer
+YAML **and** the approved body. Put `--saved` after the edit options and
+before `--summary`. You can also pipe the original via `--stdin` when you
+omit `--latest`. Check the final PDF separately if your app produces one.
+
 ### What if an agent changed the YAML while I was typing?
 
 [PLAN.md](samples/PLAN.md) says the meeting starts at `16:30`.
@@ -939,7 +968,8 @@ Omit file names, paths, private text and credentials.
 
 ### Read the result
 
-- **0** — both saves matched in `--roundtrip` mode, or all three comparisons passed for an edit.
+- **0** — both saves matched in `--roundtrip` mode, or all requested comparisons passed for an edit.
+  With `--saved`, look for a fourth line, `PASS saved file`.
 - **1** — review the first unexpected difference. Byte and line numbers start at 1.
   For example, try a paragraph containing `Next ![[map]]`. Editing it can escape
   the brackets. Keep the original file until you have checked the diff.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { linkSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -14,19 +14,22 @@ const base = initial + body;
 const draft = base.replace("Friday", "Monday");
 const current = newer + body;
 
-function run(files, flags = ["--latest", "private latest.md"]) {
+function run(files, flags = ["--latest", "private latest.md"], { stdin, link, expect = true } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), "private-check-"));
-  const names = ["private original.md", "private draft.md", "private latest.md"];
+  const names = ["private original.md", "private draft.md", "private latest.md", "private saved.md"];
   try {
-    files.forEach((value, i) => writeFileSync(join(cwd, names[i]), value));
-    const args = [script, names[0], "--expect", names[1], ...flags];
-    const child = spawnSync(process.execPath, args, { cwd, encoding: "utf8", timeout: 10000 });
+    files.forEach((value, i) => {
+      if (i === 3 && link !== undefined) linkSync(join(cwd, names[link]), join(cwd, names[i]));
+      else writeFileSync(join(cwd, names[i]), value);
+    });
+    const args = [script, stdin ? "--stdin" : names[0], ...(expect ? ["--expect", names[1]] : []), ...flags];
+    const child = spawnSync(process.execPath, args, { cwd, input: stdin, encoding: "utf8", timeout: 10000 });
     assert.ifError(child.error);
     assert.equal(child.signal, null);
     assert.deepEqual(readdirSync(cwd).sort(), names.slice(0, files.length).sort());
     files.forEach((value, i) => assert.deepEqual(readFileSync(join(cwd, names[i])), Buffer.from(value)));
     const output = child.stdout + child.stderr;
-    assert.doesNotMatch(output, /private-check-|private (original|draft|latest)\.md|confidential|private-agent|pending-review|Friday|Monday|План|\[\[map\]\]/);
+    assert.doesNotMatch(output, /private-check-|private (original|draft|latest|saved)\.md|confidential|private-agent|pending-review|Friday|Monday|План|\[\[map\]\]/);
     if (flags.includes("--summary")) assert.doesNotMatch(output, /(?:line|byte) \d/i);
     return { status: child.status, output };
   } finally {
@@ -220,4 +223,80 @@ test("one word cannot hide an extra draft edit or a concurrent body change behin
     assert.match(output, /SKIP edit\./);
     assert.doesNotMatch(output, /PASS one word|PASS reopen|Thursday|📝|\d/);
   }
+});
+
+const saved = ["--saved", "private saved.md"];
+const latest = ["--latest", "private latest.md"];
+
+function checkSaved(result, status) {
+  const { output } = result;
+  assert.equal(result.status, status, output);
+  if (status === 0) {
+    assert.equal(output.match(/^PASS /gm)?.length, 4);
+    assert.match(output, /^PASS saved file$/m);
+  } else {
+    assert.doesNotMatch(output, /PASS saved file/);
+    if (status === 1) assert.match(output, /^REVIEW saved file\b/m);
+  }
+}
+
+test("a saved copy adds one check after the in-memory replay", () => {
+  const files = [base, draft, current, draft];
+  checkSaved(run(files, saved), 0);
+  checkSaved(run(files, ["--one-word", ...saved, "--summary"]), 0);
+});
+
+test("a regenerated file can lose the edit even when the editor reopened it", () => {
+  const result = run([base, draft, current, base], [...saved, "--summary"]);
+  checkSaved(result, 1);
+  assert.match(result.output, /PASS reopen/);
+});
+
+test("saved output must match every byte including line endings and the byte order mark", () => {
+  for (const text of [draft.trimEnd(), draft.replaceAll("\n", "\r\n"), "\ufeff" + draft, draft + "Unplanned.\n"]) {
+    const result = run([base, draft, current, text], [...saved, "--summary"]);
+    checkSaved(result, 1);
+    assert.doesNotMatch(result.output, /Unplanned/);
+  }
+});
+
+test("the saved copy needs the latest YAML and the task checked on the original line", () => {
+  const files = [initial + duplicateTasks, initial + secondChecked, newer + duplicateTasks];
+  const flags = [...latest, "--check", "6", ...saved, "--summary"];
+  checkSaved(run([...files, newer + secondChecked], flags), 0);
+  for (const text of [files[1], files[2], files[2].replace("[ ]", "[x]")]) {
+    checkSaved(run([...files, text], flags), 1);
+  }
+  checkSaved(run([...files, newer + secondChecked], [...latest, "--check", "5", ...saved, "--summary"]), 2);
+});
+
+test("a piped revision can be compared with the saved copy", () => {
+  const flags = ["--one-word", ...saved, "--summary"];
+  checkSaved(run([current, draft, current, draft], flags, { stdin: base }), 0);
+  checkSaved(run([current, draft, current, base], flags, { stdin: base }), 1);
+  checkSaved(run([base, draft, current, draft], [...latest, ...flags], { stdin: base }), 2);
+});
+
+test("missing, invalid or oversized saved input stops the check", () => {
+  const flags = [...saved, "--summary"];
+  checkSaved(run([base, draft, current], flags), 2);
+  for (const value of [Buffer.from([255]), draft + "\0", Buffer.alloc(1024 * 1024 + 1, 97)]) {
+    checkSaved(run([base, draft, current, value], flags), 2);
+  }
+});
+
+test("an input cannot stand in for the saved file, even under a hard link", () => {
+  const files = [base, draft, current];
+  for (const link of [0, 1, 2]) {
+    checkSaved(run([...files, files[link]], [...latest, ...saved, "--summary"], { link }), 2);
+  }
+  checkSaved(run(files, ["--saved", "private draft.md", "--summary"]), 2);
+});
+
+test("saved file is a single final option for replay only", () => {
+  const files = [base, draft, current, draft];
+  for (const flags of [["--saved"], [...saved, "--one-word"], [...saved, ...latest], [...saved, ...saved]]) {
+    checkSaved(run(files, [...flags, "--summary"]), 2);
+  }
+  checkSaved(run(files, [...saved, "--summary"], { expect: false }), 2);
 });

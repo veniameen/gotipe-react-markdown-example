@@ -28,6 +28,7 @@ Starting with a blank note? [Check the first line](#check-the-first-line-of-a-ne
 Only changing a status? [Check one word in your draft](#check-one-word-in-your-draft).
 Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
+[Compare the file your app saved or rebuilt](#did-the-edit-survive-a-rebuild).
 If two tasks share a label, [check which one the agent ticked](#did-the-agent-check-the-right-box).
 For a file of instructions, [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd).
 
@@ -430,6 +431,34 @@ to try one insertion in a paragraph. If the plan has only a task list, the
 checker suggests a checkbox check. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
 for two saves without typing. Neither check replays the change in your copy.
 
+## Did the edit survive a rebuild?
+
+You changed “Ship Friday” to “Ship Monday” in a generated plan. The preview
+shows Monday. Run the generator again and Friday can come back if the change
+never reached the source it reads.
+
+Keep the original Markdown as `PLAN.md` and the approved edit as `EDITED.md`.
+Save your app's output or regenerate the plan as a third file, `REBUILT.md`.
+Run this in the extracted folder with your own paths.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --one-word --saved "../REBUILT.md" --summary
+```
+
+- `PASS reopen and save again` covers the editor replay in memory.
+- `PASS saved file` means the output you supplied matches the approved edit
+  byte for byte, including the final newline. The checker reads the files
+  locally. It cannot tell when or how the output was generated.
+- `REVIEW saved file` (exit 1) means the output differs. If Friday came back,
+  check the source the generator reads, correct it there and rebuild.
+  A missing file or a link to an input file stops the check (exit 2).
+
+For a checkbox, replace `--one-word` with `--check 9` or `--uncheck 9` using
+the original line number. With `--latest`, the result must keep the newer
+YAML **and** the approved body. Put `--saved` after the edit options and
+before `--summary`. You can also pipe the original via `--stdin` when you
+omit `--latest`. Check the final PDF separately if your app produces one.
+
 ## What if an agent changed the YAML while I was typing?
 
 [PLAN.md](samples/PLAN.md) says the meeting starts at `16:30`.
@@ -495,7 +524,7 @@ node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
 
 Add `--summary` at the end of any file check, including a paragraph insertion
 or `--roundtrip` for two saves without edits. The summary omits paths, document
-text and positions. Nothing is sent. For a mismatch, run again without
+text and positions. Nothing is sent. For a mismatch in the editor replay, run again without
 `--summary` to see the byte and line numbers locally.
 
 **The timestamp looks the same. Why did the edit skip?** A visual editor
@@ -507,7 +536,7 @@ itself saved different bytes. Keep the original until you inspect the diff.
 
 A full **PASS** means the checker reopened the result in memory. Your files on disk
 stay unchanged. For a checklist, confirm the label on the original line.
-If you also saved a copy in your app, reopen that copy and inspect the diff.
+To include the copy saved by your app, use [`--saved`](#did-the-edit-survive-a-rebuild).
 
 After **PASS** or **REVIEW** on your own file, an interactive terminal offers
 two public reply links. If the checker misses a checkbox or cannot replay an

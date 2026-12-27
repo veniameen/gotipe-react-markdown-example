@@ -2,7 +2,7 @@ import { isUtf8 } from "node:buffer";
 import { readFileSync, statSync } from "node:fs";
 import { parseMarkdown } from "@gotipe/markdown";
 
-export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --check line | --uncheck line | --expect edited.md [--latest current.md] [--one-word | --check line | --uncheck line]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--one-word | --check line | --uncheck line] [--summary]";
+export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --check line | --uncheck line | --expect edited.md [--latest current.md] [--one-word | --check line | --uncheck line] [--saved result.md]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--one-word | --check line | --uncheck line] [--saved result.md] [--summary]";
 export const comparisonExample = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
 export const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
 
@@ -20,11 +20,18 @@ function decodePlan(bytes) {
   return bytes.toString();
 }
 
-function readPlan(file) {
-  const stat = statSync(file);
+function readPlan(file, separateFrom = []) {
+  const stat = statSync(file, { bigint: true });
   if (!stat.isFile() || stat.size > maxBytes) {
     console.error("Choose a regular Markdown file up to 1 MiB.");
     return;
+  }
+  for (const input of separateFrom) {
+    const other = statSync(input, { bigint: true });
+    if (stat.dev === other.dev && stat.ino === other.ino) {
+      console.error("Choose a separate saved file. Keep the original, draft and any newer revision as independent inputs.");
+      return;
+    }
   }
   return decodePlan(readFileSync(file));
 }
@@ -124,10 +131,18 @@ export function intentMismatch(edit, intent, summary) {
 }
 
 export async function readInputs(args) {
-  const [file, option, value, flag, extra] = args;
   const isPath = (s) => Boolean(s) && ![
-    "-h", "--help", "--summary", "--task-lines", "--expect", "--toggle", "--roundtrip", "--latest", "--stdin", "--one-word", "--check", "--uncheck",
+    "-h", "--help", "--summary", "--saved", "--task-lines", "--expect", "--toggle", "--roundtrip", "--latest", "--stdin", "--one-word", "--check", "--uncheck",
   ].includes(s);
+  const savedIndex = args.indexOf("--saved");
+  const saved = savedIndex >= 0;
+  if (saved && (args[1] !== "--expect" || savedIndex !== args.length - 2 || !isPath(args.at(-1)))) {
+    console.error(usage);
+    return;
+  }
+  const output = saved ? args.at(-1) : undefined;
+  if (saved) args = args.slice(0, savedIndex);
+  const [file, option, value, flag, extra] = args;
   const taskLines = option === "--task-lines" && args.length === 2;
   const roundtrip = option === "--roundtrip" && args.length === 2;
   const validLine = (s) => /^[1-9]\d*$/.test(s) && Number.isSafeInteger(Number(s));
@@ -157,10 +172,20 @@ export async function readInputs(args) {
     const draft = readPlan(value);
     if (draft === undefined) return;
     const intent = oneWord ? { oneWord } : task ? { line: Number(row), checked: action === "--check" } : undefined;
-    if (!latest) return { source, draft, intent };
-    const current = readPlan(extra);
-    if (current === undefined) return;
-    return checkInputsForLatest(source, draft, current, intent);
+    let inputs = { source, draft, intent };
+    if (latest) {
+      const current = readPlan(extra);
+      if (current === undefined) return;
+      inputs = checkInputsForLatest(source, draft, current, intent);
+      if (!inputs) return;
+    }
+    if (!saved) return inputs;
+    const copies = [value];
+    if (!piped) copies.push(file);
+    if (latest) copies.push(extra);
+    const persisted = readPlan(output, copies);
+    if (persisted === undefined) return;
+    return { ...inputs, persisted };
   }
   return { source, requested: byLine ? Number(option) : undefined, roundtrip };
 }
