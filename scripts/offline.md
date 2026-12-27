@@ -329,36 +329,41 @@ with nested YAML. Its insertion is on line 10.
 
 ## Check a change against Git
 
-Did your agent just tick a task in `PLAN.md`? If you committed the plan before
-the edit, Git already has the original. You can leave the working file as it is.
+Both Desktop and Mobile have a task called `Test login`. You asked your agent
+to tick Mobile. Checking that a box changed would also pass for Desktop.
 
-From the root of your repository, run this in Bash or zsh. It assumes the
-extracted `gotipe-markdown-check` folder sits beside your repository. For a
-different file, replace `PLAN.md` in **both** places with its path from the root.
+Open the diff in your editor. On the **committed** side, find the task by
+its heading and note the line number. Suppose Desktop is on line 3 and
+Mobile is on line 5. Replace `5` below with the line you wanted.
+
+Run this in Bash or zsh from the repository root with the extracted
+`gotipe-markdown-check` folder beside the repository. Replace both instances
+of `PLAN.md` with the path from the root if your file lives elsewhere.
 
 ```sh
 (
   set -o pipefail
   git --no-lazy-fetch cat-file blob "HEAD:PLAN.md" |
-    node "../gotipe-markdown-check/scripts/check-plan.mjs" --stdin --expect "PLAN.md" --summary
+    node "../gotipe-markdown-check/scripts/check-plan.mjs" --stdin --expect "PLAN.md" --check 5 --summary
 )
 ```
 
-Look for three **PASS** lines and exit status 0. GoTipe opens the committed
-bytes, replays a single supported edit in memory, compares every byte with
-the working file and checks again after reopening. Check the diff yourself
-to make sure the right task changed. Nothing is staged or written.
+- **Mobile only** gives three passes, including `PASS checkbox checked`, and
+  exit status 0. GoTipe replays the edit in memory, compares every byte with
+  the working file and checks again after reopening. Nothing is written or staged.
+- **Desktop only** gives `SKIP edit. The copy changes a different line.` and
+  exit status 2. Check the heading before changing the line number.
 
-To require a particular change, find the task in the committed version.
-For example, to check that the agent ticked the box on line 5, insert
-`--check 5` before `--summary`. Look for `PASS checkbox checked` between the
-two save checks. Use `--uncheck 5` to require clearing it. Keep the diff private.
+Use `--uncheck 5` to require clearing the box. For a word in a plain paragraph
+or single-line top-level list item, replace `--check 5` with `--one-word`.
+Review which word changed in the diff. A heading edit gives **SKIP**.
 
-All changes since `HEAD` count, including staged edits. Two changed tasks or
-different line endings on checkout can give **SKIP**. To isolate one edit,
-use two copies with matching line endings. If Git fails or lacks
+The comparison includes staged changes. If the staged copy is exactly what
+the agent started from, use `:PLAN.md` instead of `HEAD:PLAN.md` and look up
+the line in that copy. Two edits or different line endings can give **SKIP**.
+If Git fails or lacks
 [`--no-lazy-fetch`](https://git-scm.com/docs/git#Documentation/git.txt---no-lazy-fetch),
-use the two-file check below. Keep shell history and Git errors private.
+use two saved copies. Keep the diff, Git errors and shell history private.
 `--summary` only controls the checker’s output.
 
 ## Try your own edit

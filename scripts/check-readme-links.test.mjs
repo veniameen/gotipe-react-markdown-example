@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { checkReadmeLinks } from "./check-readme-links.mjs";
 
@@ -25,4 +26,18 @@ test("nested and reference links resolve against the files in each download", ()
     incomplete.delete(name);
     assert.throws(() => checkReadmeLinks(text, incomplete), { message: "README.md links to missing archive file: " + name });
   }
+});
+
+test("the first Git example in both guides requires the intended checkbox", async () => {
+  const recipes = await Promise.all(["../README.md", "./offline.md"].map(async (path) => {
+    const guide = await readFile(new URL(path, import.meta.url), "utf8");
+    const section = guide.split(/^#{2,3} Check a change against Git$/m)[1];
+    assert.ok(section, path);
+    const command = section.match(/```sh\n([\s\S]*?)\n```/)?.[1];
+    assert.match(command, /set -o pipefail/);
+    assert.match(command, /cat-file blob "HEAD:PLAN\.md" \|/);
+    assert.match(command, /--stdin --expect "PLAN\.md" --check 5 --summary/);
+    return command;
+  }));
+  assert.equal(recipes[0], recipes[1]);
 });
