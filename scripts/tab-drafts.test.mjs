@@ -63,3 +63,114 @@ test("programming errors still surface", () => {
   storage.setItem = () => { throw new TypeError(); };
   assert.throws(() => openDrafts(initial, () => storage).write("a.md", "x"), TypeError);
 });
+
+const plan = (text) => ({ "plan.md": text });
+const view = (store, text) => openDrafts(plan(text), () => store);
+const earlier = "plan.md (recovered 1)";
+
+test("a changed plan opens first without hiding a pending edit, even an empty draft", () => {
+  const base = "\uFEFF---\r\nid: 0042\r\n---\r\n\r\nConfirm at 16:30.\r\n";
+  const updated = base.replace("16:30", "17:00");
+  for (const draft of ["", base.replace("Confirm", "Проверить 📝 e\u0301")]) {
+    const store = createStore();
+    assert.equal(view(store, base).write("plan.md", draft), true);
+    const before = new Map(store.values);
+    for (let i = 0; i < 2; i++) {
+      const session = view(store, updated);
+      assert.deepEqual(session.files, { "plan.md": updated, [earlier]: draft });
+      assert.deepEqual(store.values, before);
+    }
+    const next = view(store, updated);
+    assert.equal(next.write(earlier, draft + "1"), true);
+    assert.equal(next.write("plan.md", updated + "2"), true);
+    assert.deepEqual(view(store, updated).files, { "plan.md": updated + "2", [earlier]: draft + "1" });
+  }
+});
+
+test("matching edits and undo do not create extra copies when the source changes", () => {
+  for (const text of ["old", "new"]) {
+    const store = createStore();
+    const session = view(store, "old");
+    session.write("plan.md", "intermediate");
+    session.write("plan.md", text);
+    assert.deepEqual(view(store, "new").files, plan("new"));
+  }
+});
+
+test("an edit to just the source line endings still separates the two versions", () => {
+  const store = createStore();
+  view(store, "same\r\n").write("plan.md", "edited\r\n");
+  assert.deepEqual(view(store, "same\n").files, { "plan.md": "same\n", [earlier]: "edited\r\n" });
+});
+
+test("v1 is raw Markdown without a known base, including empty and JSON-shaped text", () => {
+  for (const old of ["", '{"source":"x","draft":"y","recovered":[]}']) {
+    const store = createStore();
+    const key = "gotipe:react-markdown-example:v1:plan.md";
+    store.setItem(key, old);
+    const before = new Map(store.values);
+    const saved = view(store, "current");
+    assert.deepEqual(saved.files, { "plan.md": "current", [earlier]: old });
+    assert.deepEqual(store.values, before);
+    saved.write("plan.md", "edit");
+    assert.deepEqual(view(store, "current").files, { "plan.md": "edit", [earlier]: old });
+    assert.equal(store.getItem(key), old);
+  }
+});
+
+test("repeated source updates retain earlier edits and never alias a real filename", () => {
+  const store = createStore();
+  const load = (text) => openDrafts({ "plan.md": text, [earlier]: "other file" }, () => store);
+  const second = "plan.md (recovered 2)";
+  const third = "plan.md (recovered 3)";
+  load("one").write("plan.md", "first draft");
+  const next = load("two");
+  assert.deepEqual(next.files, { "plan.md": "two", [earlier]: "other file", [second]: "first draft" });
+  next.write("plan.md", "second draft");
+  next.write(earlier, "separate");
+  const reopened = load("three");
+  assert.deepEqual(reopened.files, {
+    "plan.md": "three", [earlier]: "separate", [second]: "first draft", [third]: "second draft",
+  });
+  assert.equal(reopened.write("unknown", "wrong file"), false);
+});
+
+test("a failed write or a stale writer cannot replace a saved recovery copy", () => {
+  const store = createStore();
+  view(store, "a").write("plan.md", "old draft");
+  const active = view(store, "b");
+  const stale = view(store, "b");
+  const set = store.setItem;
+  store.setItem = () => { throw new DOMException("Full", "QuotaExceededError"); };
+  assert.equal(active.write(earlier, "unsafe"), false);
+  store.setItem = set;
+  assert.equal(active.write("plan.md", "latest draft"), true);
+  assert.equal(stale.write(earlier, "stale"), false);
+  assert.deepEqual(view(store, "b").files, { "plan.md": "latest draft", [earlier]: "old draft" });
+});
+
+test("broken v2 data never becomes Markdown or permits overwriting storage", () => {
+  for (const bad of ["{", "null", "[]", '{"source":"x","draft":"y","recovered":[0]}']) {
+    const store = createStore();
+    store.setItem("gotipe:react-markdown-example:v2:plan.md", bad);
+    const before = new Map(store.values);
+    assert.deepEqual(view(store, "current"), { mode: "unavailable", files: plan("current") });
+    assert.deepEqual(store.values, before);
+  }
+});
+
+test("a previous tab version can change during migration without losing its newer text", () => {
+  const store = createStore();
+  const key = "gotipe:react-markdown-example:v1:plan.md";
+  store.setItem(key, "old");
+  const session = view(store, "current");
+  store.setItem(key, "newer");
+  assert.equal(session.write("plan.md", "replacement"), false);
+  assert.deepEqual(view(store, "current").files, { "plan.md": "current", [earlier]: "newer" });
+});
+
+test("data errors are distinct from an exception in the host storage implementation", () => {
+  const store = createStore();
+  store.getItem = () => { throw new SyntaxError("host bug"); };
+  assert.throws(() => view(store, "current"), /host bug/);
+});

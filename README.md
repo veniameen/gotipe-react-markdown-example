@@ -165,13 +165,36 @@ That ZIP and LiveCodes reset both notes on reload.
 [App.tsx](src/App.tsx) passes a file ID and the serialized Markdown to
 [tabDrafts.ts](src/tabDrafts.ts) on every edit. Each note gets its own
 [sessionStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage)
-key. Loading a note reads that key before the editor parses the text. An empty string
-means you cleared the note. Only a missing key brings back the sample.
+key for the current text, its opening source and any recovered edits. This uses
+extra space. Use small samples. Other pages on the same origin in the same tab
+can read this storage. The demo makes no writes to your original files or a server.
+If storage fails, copy any unsaved edits before reloading. A fresh, independent
+tab starts with the samples. A duplicated tab can inherit a copy.
 
-This is temporary browser storage for small drafts. It makes no writes to your original
-files or a server. Other pages on the same origin in the same tab can read this storage.
-If the browser blocks storage or runs out of space, copy your edits before reloading.
-A fresh, independent tab starts with the samples. A duplicated tab can inherit a copy.
+### What if an agent updates the plan before I reload?
+
+Try this in the [local project](#run-it-locally) with `?autosave=tab` in a fresh tab.
+
+1. In the editor, add ` at 16:30` after **Draft A**. Check the first string below it.
+2. In [src/App.tsx](src/App.tsx), change `Draft A` in the opening note to
+   `Draft A at 17:00`. Save the source file, then reload the same browser tab.
+3. **a.md** shows 17:00. Open **a.md (recovered 1)** to get back to 16:30.
+   Edit either note, then reload again. Both edits should still be there.
+
+A matching source restores your draft, even if you cleared the whole file.
+If the source changed, the new text opens first. A distinct unfinished edit
+gets its own button. An undo back to the original or a draft that already
+matches the update needs no duplicate. Older versions of this demo saved
+only text, so any differing older draft also appears separately.
+
+These buttons represent local copies in the tab. The comparison uses the full
+Markdown string at load time. Your app still needs to [check the revision on save](#save-after-an-agent-edits-the-same-plan).
+Before using this approach in a shared app, scope storage to the signed-in user,
+workspace and file. Keep private plans out of the public demo.
+
+[Did both versions survive in your app?](https://github.com/veniameen/gotipe/issues/2)
+Say what changed after reloading or where you got stuck. Replies are public.
+Leave out document text, file names and paths.
 
 ## Why does an empty note still have 24 bytes?
 
