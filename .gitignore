@@ -1,4 +1,5 @@
 node_modules/
+.offline-editor/
 dist/
 .DS_Store
 *.local

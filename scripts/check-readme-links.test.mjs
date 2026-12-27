@@ -41,3 +41,19 @@ test("the first Git example in both guides requires the intended checkbox", asyn
   }));
   assert.equal(recipes[0], recipes[1]);
 });
+
+test("the checker offers an offline edit beside the terminal check", async () => {
+  const zip = "https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip";
+  const [readme, offline] = await Promise.all(["../README.md", "./offline.md"].map(
+    path => readFile(new URL(path, import.meta.url), "utf8"),
+  ));
+  for (const heading of ["## Check your own Markdown plan", "### Check AGENTS.md or SKILL.md"]) {
+    const intro = readme.split(heading + "\n")[1]?.split("```sh")[0];
+    assert.ok(intro?.includes("](" + zip + ")") && intro.includes("](" + zip + ".sha256)"));
+    assert.ok(intro.includes("Open.html") && intro.includes("Node.js"));
+  }
+  const first = offline.split("## Check a save in the terminal")[0];
+  assert.ok(first.includes("](Open.html)") && first.includes("plan-copy.md"));
+  assert.ok(first.includes("https://github.com/veniameen/gotipe/issues/2"));
+  assert.throws(() => checkReadmeLinks(first, new Set()), /missing archive file: Open.html/);
+});

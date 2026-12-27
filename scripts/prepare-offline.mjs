@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { build } from "vite";
@@ -45,7 +46,13 @@ async function bundle() {
 }
 
 export async function prepareOffline() {
+  // The Pages job builds this companion separately, outside the CLI module graph.
+  // Its licenses are embedded. Verify the exact UTF-8 bytes before packaging.
+  const html = await readFile(".offline-editor/dist/Open.html");
+  const expected = "0e79402ad36e1e130b09caa221caf6ebe6417dbaeb2e2634c51ba6ef48e67645";
+  assert.equal(createHash("sha256").update(html).digest("hex"), expected, "Review the offline editor before packaging");
   const files = new Map([
+    ["Open.html", html.toString("utf8")],
     [entry, await bundle()],
     ...await Promise.all(tests.map(async (path) => [path, await readFile(path, "utf8")])),
     ["samples/CHECKLIST.md", await readFile("samples/CHECKLIST.md", "utf8")],

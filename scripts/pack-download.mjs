@@ -24,7 +24,7 @@ async function notices() {
   return text.join("\n\n");
 }
 
-// The CLI and the browser build contain the same two runtime packages.
+// CLI and browser module notices. The optional Open.html contains its own notices.
 export async function packDownload(name, files, tests) {
   assert.match(name, /^[a-z0-9-]+$/);
   const tmp = await mkdtemp(join(tmpdir(), "gotipe-offline-"));

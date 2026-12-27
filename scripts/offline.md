@@ -1,5 +1,26 @@
 # Will an edit change the rest of my Markdown?
 
+## Edit a copy in a desktop browser
+
+Open [Open.html](Open.html) from the extracted folder. You can disconnect first.
+Choose a trusted UTF-8 `.md` file up to 1 MiB. It opens as `plan.md`.
+
+1. Tick one task. Press Ctrl+S or Cmd+S and save `plan-copy.md` separately.
+2. In the same tab, select the saved copy. **Copy matches** compares it with
+   the draft at download. **One byte changed** compares it with the original.
+3. Check that the line number matches the task you meant. Count the header and
+   blank lines. Review the diff before replacing anything.
+
+Reloading discards the draft. The original file stays on disk. This editor
+uses the [Vue example](https://github.com/veniameen/gotipe-vue-headless-example/tree/fffd2249d1aa0e7cfc3a0983c5391336b2eda21a)
+and includes its license notices.
+
+If you want help, [reply on GitHub](https://github.com/veniameen/gotipe/issues/2)
+when online. Say what you tried and where you got stuck. Replies are public.
+Keep files, paths and private text out of your reply.
+
+## Check a save in the terminal
+
 Use Node.js 22, 24 or 26 in this extracted folder. The checker already contains the
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.

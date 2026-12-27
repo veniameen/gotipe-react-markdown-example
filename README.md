@@ -11,7 +11,7 @@ survive. Use sample text only. Reload to reset.
 - **Still typing when Save returns?** [Keep the newer draft](#keep-typing-during-a-save) or [check a conflict with an agent](#save-after-an-agent-edits-the-same-plan).
 - **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app).
 - **Starting a project?** [Run the Vite example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
-- **Checking a private file?** [Run the offline checker](#check-your-own-markdown-plan) on a copy of your plan, [AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd). No React setup required.
+- **Have your own file?** [Edit a copy offline](#check-your-own-markdown-plan) in a desktop browser or [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd) with Node.js.
 
 [Get help with your own app](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=React%20Markdown%20file%20saving).
 What should stay the same after an edit? If you tried it, what happened when
@@ -261,16 +261,28 @@ it again before choosing a line. The module has no file picker or storage of its
 
 ## Check your own Markdown plan
 
-An agent has written a plan. Can you edit one paragraph or check off a task
-without rewriting the YAML or a table? Try one file or [compare two copies](#replay-your-own-edit).
+[Download the offline checker, `gotipe-markdown-check.zip`](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
+and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256).
+Extract it into a fresh folder. You can disconnect now.
+
+**To tick a task without installing anything**, open `Open.html` in a desktop
+browser. This is the [Vue example](https://veniameen.github.io/gotipe-vue-headless-example/#offline).
+Choose a trusted UTF-8 Markdown file up to 1 MiB. Tick a task in `plan.md`.
+Press Ctrl+S or Cmd+S and save `plan-copy.md` under a new name. In the same tab,
+choose the saved copy. Look for **One byte changed** and check the line number.
+Reloading discards the draft. The original stays on disk.
+
+Did the right line change? [One sentence on GitHub](https://github.com/veniameen/gotipe/issues/2)
+helps us check. Say if you tried a sample. Replies are public. Leave out the
+document, paths and private text.
+
+**To check a save in memory with Node.js**, try one file or [compare two copies](#replay-your-own-edit).
 Only changing a status? [Check one word in your draft](#check-one-word-in-your-draft).
 Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
 Did the agent edit it first? [Isolate your change in the preview](#isolate-one-edit-in-a-preview).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
 
-[Download the offline checker, `gotipe-markdown-check.zip`](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
-and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256).
-Extract into a fresh folder and open a terminal in `gotipe-markdown-check`.
+Open a terminal in the extracted `gotipe-markdown-check` folder.
 We tested the offline ZIP on Node.js 22.24.0, 24.12.0 and 26.15.1.
 The editor and parser are included, so you can disconnect. No npm install is needed.
 
@@ -467,7 +479,9 @@ item in a copy and compare the files with `--expect`.
 What happens to the instructions if you just open the file and save it?
 [Download the offline check](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip)
 ([SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256)).
-Extract it and open a terminal in `gotipe-markdown-check`. With Node.js 22, 24 or 26,
+After extracting, open `Open.html` to [edit a separate copy](#check-your-own-markdown-plan)
+in a desktop browser. For the unchanged-file check, open a terminal in
+`gotipe-markdown-check`. With Node.js 22, 24 or 26,
 replace the path below with a local UTF-8 file up to 1 MiB.
 
 ```sh
