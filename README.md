@@ -6,6 +6,7 @@ return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings.
 Both YAML titles, the double underscores and the different line endings should
 survive. Use sample text only. Reload to reset.
 
+- **Two tasks have the same label?** [Check which box the agent ticked after the YAML changed](#did-the-agent-check-the-right-box).
 - **Could my save overwrite an agent’s change?** [Try a save conflict with two writers](#save-after-an-agent-edits-the-same-plan).
 - **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app).
 - **Starting a project?** [Run the Vite example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
@@ -746,6 +747,34 @@ byte order mark, if present, throughout.
 Before saving, ask which time you meant to confirm. The checker compares
 bytes and leaves that decision to you. It does not validate YAML or lock
 the file. Your app should write only if the revision it checked is still current.
+
+### Did the agent check the right box?
+
+Both sections of [the release plan](samples/RELEASE.md) say “Check the links”.
+[The draft](samples/CHECKED.md) ticks the Mobile task on line 9.
+[The copy on disk](samples/UPDATED.md) adds a YAML field, moving that task
+to line 10. Run this from the extracted folder or the project root.
+
+```sh
+node scripts/check-plan.mjs samples/RELEASE.md --expect samples/CHECKED.md --latest samples/UPDATED.md --check 9
+```
+
+Look for three `PASS` lines including
+`PASS checkbox checked on line 10 (original line 9)`.
+Try `--check 6` instead. That picks the Website task. You should see
+`SKIP edit` even though both labels match.
+
+For your own files, choose the task in the **original** and count from line 1,
+including YAML and blank lines. Put the draft after `--expect` and the copy with
+only the YAML change after `--latest`. Use `--uncheck` to verify a cleared box.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --latest "../LATEST.md" --check 9 --summary
+```
+
+Replace 9 with the original line number. The checker replays one edit in memory.
+It never writes the three files. If the body on disk changed too, compare both
+drafts with the original before you save.
 
 ### Save after an agent edits the same plan
 

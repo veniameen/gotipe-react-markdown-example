@@ -2,7 +2,7 @@ import { isUtf8 } from "node:buffer";
 import { readFileSync, statSync } from "node:fs";
 import { parseMarkdown } from "@gotipe/markdown";
 
-export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --check line | --uncheck line | --expect edited.md [--latest current.md | --check line | --uncheck line]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--check line | --uncheck line] [--summary]";
+export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --check line | --uncheck line | --expect edited.md [--latest current.md] [--check line | --uncheck line]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--check line | --uncheck line] [--summary]";
 export const comparisonExample = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
 export const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
 
@@ -61,7 +61,11 @@ function skip(reason) {
   console.error("SKIP edit.", reason);
 }
 
-function checkInputsForLatest(source, draft, latest) {
+export function lineBreaks(text) {
+  return text.match(/\r\n?|\n/g)?.length ?? 0;
+}
+
+function checkInputsForLatest(source, draft, latest, intent) {
   const base = parts(source);
   const edit = parts(draft);
   const current = parts(latest);
@@ -86,7 +90,14 @@ function checkInputsForLatest(source, draft, latest) {
 
   // The expected bytes come from the input copies, independently of the editor's output.
   console.log("Using the latest YAML in memory. Review the meaning and recheck the revision before saving.");
-  return { source: latest, draft: current.bom + current.frontMatter + edit.body };
+  const replay = { source: latest, draft: current.bom + current.frontMatter + edit.body };
+  if (intent) {
+    // The byte-identical body lets us map the replay back to the original row.
+    // Labels can repeat, and a new header can put a different task on that row.
+    const headerShift = lineBreaks(current.frontMatter) - lineBreaks(base.frontMatter);
+    replay.intent = { ...intent, headerShift };
+  }
+  return replay;
 }
 
 export function isTaskAction(option) {
@@ -96,9 +107,10 @@ export function isTaskAction(option) {
 // An edited copy alone can describe a different valid edit on the same line.
 export function taskMismatch(edit, intent, summary) {
   if (edit.target.kind !== "checkbox") return "The copy changes wording. Change just the checkbox.";
-  if (edit.target.line !== intent.line) return summary
+  const originalLine = edit.target.line - (intent.headerShift ?? 0);
+  if (originalLine !== intent.line) return summary
     ? "The copy changes a different line. Review the original task."
-    : `The copy changes line ${edit.target.line}. Check the task on line ${intent.line} in the original.`;
+    : `The copy changes line ${originalLine}. Check the task on line ${intent.line} in the original.`;
   if (intent.oneFile && edit.target.checked === intent.checked) {
     return intent.checked ? "The task is already checked." : "The task is already unchecked.";
   }
@@ -116,9 +128,11 @@ export async function readInputs(args) {
   const roundtrip = option === "--roundtrip" && args.length === 2;
   const validLine = (s) => /^[1-9]\d*$/.test(s) && Number.isSafeInteger(Number(s));
   const byLine = args.length === 2 && validLine(option);
-  const latest = args.length === 5 && flag === "--latest" && isPath(extra);
-  const task = args.length === 5 && (flag === "--check" || flag === "--uncheck") && validLine(extra);
-  const replay = option === "--expect" && isPath(value) && (args.length === 3 || latest || task);
+  const latest = flag === "--latest" && isPath(extra);
+  const offset = latest ? 5 : 3;
+  const [action, row] = args.slice(offset);
+  const task = args.length === offset + 2 && (action === "--check" || action === "--uncheck") && validLine(row);
+  const replay = option === "--expect" && isPath(value) && (args.length === offset || task);
   const oneTask = isTaskAction(option) && validLine(value) && args.length === 3;
   const piped = file === "--stdin" && replay && !latest;
   const fromFile = isPath(file) && (args.length === 1 || byLine || taskLines || replay || roundtrip || oneTask);
@@ -137,11 +151,11 @@ export async function readInputs(args) {
   if (replay) {
     const draft = readPlan(value);
     if (draft === undefined) return;
-    if (task) return { source, draft, intent: { line: Number(extra), checked: flag === "--check" } };
-    if (!latest) return { source, draft };
+    const intent = task ? { line: Number(row), checked: action === "--check" } : undefined;
+    if (!latest) return { source, draft, intent };
     const current = readPlan(extra);
     if (current === undefined) return;
-    return checkInputsForLatest(source, draft, current);
+    return checkInputsForLatest(source, draft, current, intent);
   }
   return { source, requested: byLine ? Number(option) : undefined, roundtrip };
 }

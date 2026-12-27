@@ -113,6 +113,8 @@ export function showHelp() {
     comparisonExample,
     "Did an agent change only the YAML? Replay your body edit on the newer copy.",
     comparisonExample + " --latest samples/LATEST.md",
+    "Two identical task labels? Select the original line (Mobile, line 9) even if the latest YAML grew.",
+    "node scripts/check-plan.mjs samples/RELEASE.md --expect samples/CHECKED.md --latest samples/UPDATED.md --check 9",
     "Review both changes before saving. A passing check cannot lock the file.",
     "",
     "Use your own UTF-8 files up to 1 MiB. Replace the quoted paths below.",

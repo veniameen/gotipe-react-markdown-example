@@ -98,10 +98,12 @@ test("a piped original supports private checks of a nested task below YAML", () 
 test("extra edits and invalid task requests never qualify", () => {
   assert.match(run(plan, done.replace("[ ]", "[x]"), ["--check", "4"], 2), /SKIP edit/);
   assert.match(run(plan, plan, ["--check", "4"], 2), /SKIP edit/);
+  assert.match(run(plan, done, ["--latest", copy, "--check", "4"], 2), /SKIP edit\..*YAML/);
   for (const flags of [["--check"], ["--uncheck", "0"], ["--check", "3.5"], ["--check", "3", "--uncheck", "4"],
-    ["--check", "9007199254740992"], ["--latest", copy, "--check", "4"]]) {
+    ["--check", "9007199254740992"], ["--latest", copy, "--check"]]) {
     assert.match(run(plan, done, flags, 2), /Usage:/);
   }
+  assert.match(run(plan, done, ["--latest", copy, "--check", "4"], 2, { pipe: true }), /Usage:/);
 });
 
 test("requesting the right direction cannot excuse a change to a neighboring row", () => {

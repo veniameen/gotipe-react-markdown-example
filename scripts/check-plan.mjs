@@ -1,6 +1,6 @@
 import { checkboxHint, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
-import { checklistExample, comparisonExample, isTaskAction, readInputs, taskMismatch } from "./plan-input.mjs";
+import { checklistExample, comparisonExample, isTaskAction, lineBreaks, readInputs, taskMismatch } from "./plan-input.mjs";
 import { firstParagraph, hasParagraphWord, plainTarget } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
@@ -40,10 +40,6 @@ const sample = [
   "```",
   "",
 ].join("\r\n");
-
-function lineBreaks(text) {
-  return text.match(/\r\n?|\n/g)?.length ?? 0;
-}
 
 function lineAt(source, offset) {
   return 1 + lineBreaks(source.slice(0, offset));
@@ -509,7 +505,8 @@ async function check(source, options = {}, onSkip) {
     const brief = !replay ? "paragraph insertion (one file)"
       : toggle ? "checkbox toggle (one file)" : editLabel(target);
     const action = intent ? (intent.checked ? "checkbox checked" : "checkbox unchecked") : undefined;
-    const stage = summary ? (action ?? brief) : `${action ?? label} on line ${line}`;
+    const origin = intent?.headerShift ? ` (original line ${intent.line})` : "";
+    const stage = summary ? (action ?? brief) : `${action ?? label} on line ${line}${origin}`;
     if (!compare(stage, expected, saved.text, summary, line, target.kind)) return 1;
 
     return checkReopen(editor, saved.text, expected, summary);

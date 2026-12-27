@@ -6,6 +6,7 @@ No npm install, browser or account is required.
 Starting with a blank note? [Check the first line](#check-the-first-line-of-a-new-note).
 Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
+If two tasks share a label, [check which one the agent ticked](#did-the-agent-check-the-right-box).
 For a file of instructions, [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd).
 
 Run `node scripts/check-plan.mjs --help` (or `-h`) for commands you can copy and
@@ -394,6 +395,34 @@ byte order mark, if present, throughout.
 Before saving, ask which time you meant to confirm. The checker compares
 bytes and leaves that decision to you. It does not validate YAML or lock
 the file. Your app should write only if the revision it checked is still current.
+
+## Did the agent check the right box?
+
+Both sections of [the release plan](samples/RELEASE.md) say “Check the links”.
+[The draft](samples/CHECKED.md) ticks the Mobile task on line 9.
+[The copy on disk](samples/UPDATED.md) adds a YAML field, moving that task
+to line 10. Run this from the extracted folder or the project root.
+
+```sh
+node scripts/check-plan.mjs samples/RELEASE.md --expect samples/CHECKED.md --latest samples/UPDATED.md --check 9
+```
+
+Look for three `PASS` lines including
+`PASS checkbox checked on line 10 (original line 9)`.
+Try `--check 6` instead. That picks the Website task. You should see
+`SKIP edit` even though both labels match.
+
+For your own files, choose the task in the **original** and count from line 1,
+including YAML and blank lines. Put the draft after `--expect` and the copy with
+only the YAML change after `--latest`. Use `--uncheck` to verify a cleared box.
+
+```sh
+node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --latest "../LATEST.md" --check 9 --summary
+```
+
+Replace 9 with the original line number. The checker replays one edit in memory.
+It never writes the three files. If the body on disk changed too, compare both
+drafts with the original before you save.
 
 ## Describe the result without sharing the document
 
