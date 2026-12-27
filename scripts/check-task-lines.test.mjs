@@ -121,11 +121,11 @@ test("the checker keeps the requested direction in task hints without asking for
   }
 });
 
-test("a missed checkbox on a local copy offers one optional form after the local hint", () => {
+test("a missed checkbox on a local copy offers the existing feedback thread after the local hint", () => {
   const dir = mkdtempSync(join(tmpdir(), "task-help-"));
   const file = join(dir, "private-file Глава.md");
   const source = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n# План 🍏\r\n\r\n- [ ] confidential\r\n- [x] confidential\r\n";
-  const form = "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check";
+  const thread = "https://github.com/veniameen/gotipe/issues/2";
   try {
     writeFileSync(file, source);
     for (const action of ["--toggle", "--check", "--uncheck"]) {
@@ -134,10 +134,10 @@ test("a missed checkbox on a local copy offers one optional form after the local
       assert.equal(missed.stdout, "PASS open and save\n");
       assert.match(missed.stderr, /SKIP edit\. Check task lines 7, 8/);
       assert.ok(missed.stderr.includes("Use " + action + " with the line you intended"));
-      assert.deepEqual(missed.stderr.match(/https?:\/\/\S+/g), [form]);
+      assert.deepEqual(missed.stderr.match(/https?:\/\/\S+/g), [thread]);
       assert.match(missed.stderr, /label.*locally/i);
       assert.match(missed.stderr, /optional.*public.*omit.*paths.*private.*credentials/i);
-      assert.ok(missed.stderr.indexOf(form) > missed.stderr.indexOf("SKIP edit."));
+      assert.ok(missed.stderr.indexOf(thread) > missed.stderr.indexOf("SKIP edit."));
       for (const [out, err] of [[false, true], [true, false], [false, false]]) {
         const redirected = run(args, 2, out, err);
         assert.equal(redirected.stdout, missed.stdout);
@@ -152,7 +152,7 @@ test("a missed checkbox on a local copy offers one optional form after the local
     writeFileSync(file, "```md\n- [ ] confidential\n```");
     const fenced = execute([file, "--toggle", "2"], 2);
     assert.match(fenced.stderr, /No eligible checkbox/);
-    assert.deepEqual(fenced.stderr.match(/https?:\/\/\S+/g), [form]);
+    assert.deepEqual(fenced.stderr.match(/https?:\/\/\S+/g), [thread]);
     assert.deepEqual(readdirSync(dir), ["private-file Глава.md"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -176,7 +176,7 @@ test("a skipped copy comparison offers help locally without including file data"
     assert.match(stderr, /optional public.*omit.*paths.*private.*credentials/i);
     assert.ok(stderr.indexOf("https:") > stderr.indexOf("SKIP edit."));
     assert.deepEqual(stderr.match(/https?:\/\/\S+/g), [
-      "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
+      "https://github.com/veniameen/gotipe/issues/2",
     ]);
     for (const [out, err] of [[false, true], [true, false], [false, false]]) {
       assert.match(run(args, 2, out, err).stderr, /SKIP edit/);
@@ -188,6 +188,56 @@ test("a skipped copy comparison offers help locally without including file data"
     local(after, (sampleCopy) => run([file, "--expect", sampleCopy], 2));
     assert.equal(readFileSync(file, "utf8"), before);
     assert.equal(readFileSync(copy, "utf8"), after);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("distinguishes a local replay from saving the user's file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "plan-replay-"));
+  const file = join(dir, "private-file.md");
+  const copy = join(dir, "confidential copy.md");
+  const source = "---\r\nid: 0042\r\n---\r\n\r\n- [ ] confidential 🍏\r\n";
+  try {
+    writeFileSync(file, source);
+    writeFileSync(copy, source.replace("[ ]", "[x]"));
+    for (const flags of [["--check", "5"], ["--expect", copy, "--check", "5"]]) {
+      const result = execute([file, ...flags], 0);
+      assert.deepEqual(result.stderr.match(/https?:\/\/\S+/g), [
+        "https://github.com/veniameen/gotipe/issues/2",
+        "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
+      ]);
+      assert.match(result.stderr, /in memory.*files.*unchanged/i);
+      assert.match(result.stderr, /task/i);
+      assert.doesNotMatch(result.stderr, /0042|🍏|issue[s]?\/new|\.md\b/);
+      assert.equal(result.stdout, run([file, ...flags], 0, false, false).stdout);
+      assert.equal(run([file, ...flags, "--summary"], 0).stderr, "");
+    }
+    assert.equal(readFileSync(file, "utf8"), source);
+    assert.equal(readFileSync(copy, "utf8"), source.replace("[ ]", "[x]"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("never asks for feedback on the release exercise or a replay with a bundled copy", () => {
+  const fixture = (name) => fileURLToPath(new URL("../samples/" + name + ".md", import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), "plan-exercise-"));
+  const file = join(dir, "private-file.md");
+  const copy = join(dir, "confidential edit.md");
+  try {
+    writeFileSync(file, readFileSync(fixture("RELEASE")));
+    writeFileSync(copy, readFileSync(fixture("CHECKED")));
+    for (const [original, edit] of [[fixture("RELEASE"), fixture("CHECKED")], [file, fixture("CHECKED")], [file, copy]]) {
+      const result = run([original, "--expect", edit, "--latest", fixture("UPDATED"), "--check", "9"], 0);
+      assert.match(result.stdout, /PASS checkbox checked on line 10 \(original line 9\)/);
+      assert.equal(result.stderr, "");
+    }
+    for (const args of [[file, "--expect", fixture("CHECKED")], [fixture("RELEASE"), "--check", "9"],
+      [fixture("CHECKED"), "--uncheck", "9"], [fixture("UPDATED"), "--check", "10"]]) {
+      run(args, 0);
+    }
+    run([fixture("RELEASE"), "--check", "4"], 2);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

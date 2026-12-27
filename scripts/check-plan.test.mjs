@@ -36,7 +36,7 @@ function checkFile(source, ...args) {
 }
 
 const helpLinks = [
-  "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check",
+  "https://github.com/veniameen/gotipe/issues/2",
   "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i",
 ];
 
@@ -122,7 +122,7 @@ test("a missing task in summary mode gives a local hint only in an interactive t
 function checkLinks(result, status) {
   assert.equal(result.status, status);
   assert.deepEqual(result.stderr.match(/https?:\/\/\S+/g), helpLinks);
-  assert.match(result.stderr, /optional.*public/i);
+  assert.match(result.stderr, /optional.*public.*GitHub.*sign.in/i);
   assert.match(result.stderr, /omit.*paths.*private.*credentials/i);
   assert.doesNotMatch(result.stdout, /https?:/);
 }

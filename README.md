@@ -640,6 +640,11 @@ If Git fails or lacks
 use two saved copies. Keep the diff, Git errors and shell history private.
 `--summary` only controls the checker’s output.
 
+Did the check catch the wrong task in your plan?
+[Leave a comment on GitHub](https://github.com/veniameen/gotipe/issues/2)
+if you’d like. Say what you checked and whether it worked. Replies are public.
+Leave out names, paths, document text and terminal output.
+
 ### Check one word in your draft
 
 You want to change `queued` to `ready` in `Owner: Casey. Status: queued.`
@@ -919,18 +924,14 @@ To isolate the word, edit a fresh copy in source mode and keep the original
 brackets. Check the result again. **REVIEW** on the second try means GoTipe
 itself saved different bytes. Keep the original until you inspect the diff.
 
-If the checker cannot replay a change on one line, an interactive
-`--expect` comparison of two local files can offer a GitHub question after
-the hint. You can describe the difference with a made-up timestamp.
+A full **PASS** means the checker reopened the result in memory. Your files on disk
+stay unchanged. For a checklist, confirm the label on the original line.
+If you also saved a copy in your app, reopen that copy and inspect the diff.
 
-If `--check`, `--uncheck` or `--toggle` misses a checkbox in your own file,
-read the local hint first. An agent may have moved the task. Confirm the label
-before trying another line. If you still need help, the terminal shows one
-optional GitHub form after **SKIP edit**. Use invented text in the public question.
-
-After **PASS** or **REVIEW** on your own file, an interactive terminal shows
-two optional ways to ask for help. The links are the same for every file.
-Nothing opens or sends automatically. Add `--summary` to hide links and positions.
+After **PASS** or **REVIEW** on your own file, an interactive terminal offers
+two public reply links. If the checker misses a checkbox or cannot replay an
+edit, you may see the GitHub link after the **SKIP** hint. Try the hint first.
+Nothing opens or sends automatically. Use `--summary` to hide links and positions.
 
 If the diff surprises you, one sentence is enough. For example,
 
@@ -943,7 +944,7 @@ run again without `--summary` to find the difference locally. The script sends
 nothing. If you choose to share a result, keep either “sample” or “own file”
 and add one sentence about your goal and whether you achieved it.
 
-[Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check)
+[Reply in the existing GitHub thread](https://github.com/veniameen/gotipe/issues/2) (sign-in required)
 or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
 Both replies are public.
 Omit file names, paths, private text and credentials.

@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
 import { checklistExample, comparisonExample, isTaskAction, usage } from "./plan-input.mjs";
 
-const helpForm = "https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check";
-export const helpLinks = [helpForm, "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i"];
+const feedbackThread = "https://github.com/veniameen/gotipe/issues/2";
+export const helpLinks = [feedbackThread, "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i"];
 
 export function showTaskLines(rows, summary) {
   const lines = [];
@@ -47,21 +47,26 @@ const checklists = ["CHECKLIST", "LAUNCH", "MEETING", "SUBTASKS"].map((name) =>
 
 // Also recognize exercises copied into another samples directory.
 function isSample(file) {
-  return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|PLAN|EDITED|LATEST)\.md$/i.test(resolve(file));
+  return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|PLAN|EDITED|LATEST|RELEASE|CHECKED|UPDATED|GUIDE)\.md$/i.test(resolve(file));
+}
+
+function usesSample([file, option, copy, flag, latest]) {
+  return isSample(file) || (option === "--expect" && isSample(copy)) ||
+    (flag === "--latest" && isSample(latest));
 }
 
 export function showSkippedEditHelp(args) {
-  const [file, option, copy] = args;
-  if (isSample(file)) return;
+  const [file, option] = args;
+  if (usesSample(args)) return;
   if (option === "--expect") {
-    if (args.length !== 3 || file === "--stdin" || isSample(copy)) return;
+    if (args.length !== 3 || file === "--stdin") return;
     console.error("Still stuck? Describe the edit and what changed on save with a made-up example.");
   } else {
     console.error("Check the task label locally before choosing another line.");
     console.error("Still stuck? Describe the checklist with a made-up example.");
   }
-  console.error("Optional public question. Omit file names, paths, private text and credentials.");
-  console.error(helpForm);
+  console.error("Optional public question in the GitHub thread (sign-in required). Omit file names, paths, private text and credentials.");
+  console.error(feedbackThread);
 }
 
 export function showNextStep(args, status) {
@@ -72,17 +77,20 @@ export function showNextStep(args, status) {
     console.error(`Use --task-lines in place of ${option} and its number. This lists line numbers without task text.`);
     return;
   }
-  if (isSample(file)) return;
+  if (usesSample(args)) return;
+  if (status === 0) console.error("Checked in memory. Your files are unchanged.");
   let question = "Did the edit work for your task? What needed to stay intact?";
   if (status === 1) {
     question = "Need help with the difference? Describe what changed using a made-up example.";
   } else if (option === "--roundtrip") {
     question = "This checked saving without edits. What edit do you want to try?";
+  } else if (option === "--expect" && (isTaskAction(args[3]) || isTaskAction(args[5]))) {
+    question = "Was that the intended task? Check the label on the original line.";
   } else if (isTaskAction(option)) {
     question = "Is this still the task you meant? If it moved, edit a fresh copy and use --expect.";
   }
   console.error(question);
-  console.error("Optional public reply. Omit file names, paths, private text and credentials.");
+  console.error("Optional public reply in the GitHub thread (sign-in required) or on Bluesky.\nOmit file names, paths, private text and credentials.");
   console.error(helpLinks.join("\n"));
 }
 
@@ -146,6 +154,7 @@ export function showHelp() {
     "See README.md for examples and limits.",
     "",
     "Need help? Say what should stay intact and whether you used a sample or your own file.",
+    "Reply in the GitHub thread (sign-in required) or on Bluesky.",
     "Replies are public. Omit file names, paths, private text and credentials.",
     ...helpLinks,
   ].join("\n"));

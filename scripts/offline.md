@@ -366,6 +366,11 @@ If Git fails or lacks
 use two saved copies. Keep the diff, Git errors and shell history private.
 `--summary` only controls the checker’s output.
 
+Did the check catch the wrong task in your plan?
+[Leave a comment on GitHub](https://github.com/veniameen/gotipe/issues/2)
+if you’d like. Say what you checked and whether it worked. Replies are public.
+Leave out names, paths, document text and terminal output.
+
 ## Try your own edit
 
 For a blank file or a YAML header, [check the first line](#check-the-first-line-of-a-new-note).
@@ -479,18 +484,14 @@ To isolate the word, edit a fresh copy in source mode and keep the original
 brackets. Check the result again. **REVIEW** on the second try means GoTipe
 itself saved different bytes. Keep the original until you inspect the diff.
 
-If the checker cannot replay a change on one line, an interactive
-`--expect` comparison of two local files can offer a GitHub question after
-the hint. You can describe the difference with a made-up timestamp.
+A full **PASS** means the checker reopened the result in memory. Your files on disk
+stay unchanged. For a checklist, confirm the label on the original line.
+If you also saved a copy in your app, reopen that copy and inspect the diff.
 
-If `--check`, `--uncheck` or `--toggle` misses a checkbox in your own file,
-read the local hint first. An agent may have moved the task. Confirm the label
-before trying another line. If you still need help, the terminal shows one
-optional GitHub form after **SKIP edit**. Use invented text in the public question.
-
-After **PASS** or **REVIEW** on your own file, an interactive terminal shows
-two optional ways to ask for help. The links are the same for every file.
-Nothing opens or sends automatically. Add `--summary` to hide links and positions.
+After **PASS** or **REVIEW** on your own file, an interactive terminal offers
+two public reply links. If the checker misses a checkbox or cannot replay an
+edit, you may see the GitHub link after the **SKIP** hint. Try the hint first.
+Nothing opens or sends automatically. Use `--summary` to hide links and positions.
 
 If the diff surprises you, one sentence is enough. For example,
 
@@ -498,7 +499,7 @@ If the diff surprises you, one sentence is enough. For example,
 
 We can try to reproduce that with invented text. You keep the file.
 
-If you want to [share the result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20plan%20check),
+To [reply in the existing GitHub thread](https://github.com/veniameen/gotipe/issues/2), sign in and
 keep either “sample” or “own file” in the first line. What did you need
 to preserve, and did the saved file meet that need? If you got SKIP,
 which hint did you see and could you finish the check? You can also
