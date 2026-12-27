@@ -191,3 +191,33 @@ test("the release example distinguishes Mobile from Website after the header gro
     }
   }
 });
+
+test("one word follows a list item past a growing YAML header while keeping the new text private", () => {
+  const list = "\n- Check [the plan](./plan.md) on Friday.\n";
+  const files = [initial + list, initial + list.replace("Friday", "Monday"), newer + list]
+    .map((text) => "\uFEFF" + text.replaceAll("\n", "\r\n"));
+  const flags = ["--latest", "private latest.md", "--one-word"];
+  const verbose = run(files, flags);
+  assert.equal(verbose.status, 0, verbose.output);
+  assert.match(verbose.output, /PASS one word on line 6\b/);
+  assert.equal(verbose.output.match(/^PASS /gm)?.length, 3);
+  const summary = run(files, [...flags, "--summary"]);
+  assert.equal(summary.status, 0, summary.output);
+  assert.match(summary.output, /PASS one word\nPASS reopen/);
+  assert.doesNotMatch(summary.output, /\d|\.md|scripts\//);
+});
+
+test("one word cannot hide an extra draft edit or a concurrent body change behind the new header", () => {
+  const flags = ["--latest", "private latest.md", "--one-word", "--summary"];
+  for (const files of [
+    [base, draft.replace("Ship", "Send"), current],
+    [base, draft, current.replace("Friday", "Thursday")],
+    [base, draft.replace(initial, newer), current],
+    [initial + duplicateTasks, initial + secondChecked, newer + duplicateTasks],
+  ]) {
+    const { status, output } = run(files, flags);
+    assert.equal(status, 2, output);
+    assert.match(output, /SKIP edit\./);
+    assert.doesNotMatch(output, /PASS one word|PASS reopen|Thursday|📝|\d/);
+  }
+});

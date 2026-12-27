@@ -4,6 +4,7 @@ Use Node.js 22, 24 or 26 in this extracted folder. The checker already contains 
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.
 Starting with a blank note? [Check the first line](#check-the-first-line-of-a-new-note).
+Only changing a status? [Check one word in your draft](#check-one-word-in-your-draft).
 Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
 If two tasks share a label, [check which one the agent ticked](#did-the-agent-check-the-right-box).
@@ -94,6 +95,37 @@ node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --summary
 
 Look for `PASS paragraph wording` between the two save checks. Running
 `--roundtrip` alone skips the wording change.
+
+## Check one word in your draft
+
+You want to change `queued` to `ready` in `Owner: Casey. Status: queued.`
+What if the draft also puts Jo back in charge? An ordinary `--expect` run
+can pass because it checks the entire replacement against the draft you gave it.
+
+Keep the version you opened as `CURRENT.md`. Make a copy called `EXPECTED.md`
+and change only the status. Run this from the checker folder with your two paths.
+
+```sh
+node scripts/check-plan.mjs "../CURRENT.md" --expect "../EXPECTED.md" --one-word
+```
+
+Look for three passes including `PASS one word on line 1` for the one-line note.
+If the owner changes too, expect `SKIP edit` and exit 2. Try the included files
+to check the command before using your own.
+
+```sh
+node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md --one-word
+```
+
+This checks one existing run of letters and numbers, including combining marks,
+in plain text. Spaces, punctuation and all other bytes must stay the same.
+A hyphen separates runs. A script without spaces can have several words in
+one run. Check the diff yourself to confirm **which** word changed. A change
+to the owner alone could also pass.
+
+You can add `--one-word` after `--latest "../LATEST.md"` for a separate YAML
+change, or use it with `--stdin --expect "../EXPECTED.md"`. Put `--summary`
+last to hide positions. For a longer replacement, leave out `--one-word`.
 
 ## Check the first line of a new note
 

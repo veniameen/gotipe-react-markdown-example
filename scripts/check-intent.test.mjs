@@ -113,3 +113,65 @@ test("requesting the right direction cannot excuse a change to a neighboring row
   const review = run(src, undefined, ["--check", "2"], 1, { summary: true });
   assert.match(review, /REVIEW checkbox checked first unexpected difference on another line/);
 });
+
+test("one word rejects a stale owner on the same line while ordinary replay still accepts the copy", () => {
+  const src = "Owner: Casey. Status: queued.\n";
+  const intended = src.replace("queued", "ready");
+  const stale = intended.replace("Casey", "Jo");
+  const replay = run(src, stale, [], 0);
+  assert.match(replay, /PASS your edit on line 1\nPASS reopen/);
+  assert.match(replay, /Check the diff.*--one-word/);
+  assert.doesNotMatch(run(src, stale, [], 0, { summary: true }), /--one-word/);
+  assert.match(run(src, intended, ["--one-word"], 0), /PASS one word on line 1\nPASS reopen/);
+  for (const summary of [false, true]) {
+    const output = run(src, stale, ["--one-word"], 2, { summary });
+    assert.match(output, /SKIP edit\./);
+    assert.doesNotMatch(output, /PASS one word|Casey|queued|ready|Owner:/);
+  }
+});
+
+test("one word permits changes inside a token, including numbers and combining marks beside emoji", () => {
+  for (const [before, after] of [
+    ["draft", "drafting"], ["drafting", "draft"], ["stage", "stake"],
+    ["a", "ba"], ["ba", "a"], ["𐐒", "𐐚"], ["0042", "0043"], ["cafe\u0301s", "cafe\u0300s"], ["секрет", "готово"],
+  ]) {
+    const note = (word) => "\uFEFF# hidden\r\n\r\n📝" + word + "📝\r\n";
+    const output = run(note(before), note(after), ["--one-word"], 0);
+    assert.match(output, /PASS one word on line 3\nPASS reopen/);
+    assert.doesNotMatch(output, /готово|cafe|0043/);
+  }
+});
+
+test("a piped list edit keeps the neighboring link, checkbox and location private", () => {
+  const src = "- [ ] [hidden](./plan.md) cafe\u0301s 📝\n";
+  const edit = src.replace("cafe\u0301s", "the\u0301s");
+  const options = { pipe: true, summary: true };
+  const output = run(src, edit, ["--one-word"], 0, options);
+  assert.match(output, /PASS one word\nPASS reopen/);
+  assert.doesNotMatch(output, /cafe|the\u0301s/);
+  assert.match(run(src, edit.replace("[ ]", "[x]"), ["--one-word"], 2, options), /SKIP edit\./);
+});
+
+test("one word excludes punctuation, whitespace, extra or missing words, first text and task state", () => {
+  const src = "Ship Friday.\n";
+  for (const [before, after] of [
+    [src, "Ship Friday!\n"], [src, "Ship Monday!\n"], [src, "Ship  Friday.\n"],
+    [src, "ShipMonday.\n"], [src, "Ship on Friday.\n"], [src, "Ship.\n"],
+    ["Sam-Jo.\n", "Cam-Mo.\n"], ["A. B.\n", "B. A.\n"],
+    [src, "Ship Fri-day.\n"], [src, src], ["", "Ship\n"], [plan, done], [done, plan],
+  ]) {
+    const output = run(before, after, ["--one-word"], 2, { summary: true });
+    assert.match(output, /SKIP edit\./);
+    assert.doesNotMatch(output, /PASS one word|Friday|Monday/);
+  }
+});
+
+test("one word requires an expected copy and cannot combine with a task request", () => {
+  assert.match(run(plan, undefined, ["--one-word"], 2), /Usage:/);
+  for (const flags of [
+    ["--one-word", "--check", "4"], ["--uncheck", "4", "--one-word"],
+    ["--one-word", "--toggle", "4"], ["--one-word", "--one-word"],
+  ]) {
+    assert.match(run(plan, done, flags, 2), /Usage:/);
+  }
+});

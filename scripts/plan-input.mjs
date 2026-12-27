@@ -2,7 +2,7 @@ import { isUtf8 } from "node:buffer";
 import { readFileSync, statSync } from "node:fs";
 import { parseMarkdown } from "@gotipe/markdown";
 
-export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --check line | --uncheck line | --expect edited.md [--latest current.md] [--check line | --uncheck line]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--check line | --uncheck line] [--summary]";
+export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --check line | --uncheck line | --expect edited.md [--latest current.md] [--one-word | --check line | --uncheck line]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--one-word | --check line | --uncheck line] [--summary]";
 export const comparisonExample = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
 export const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
 
@@ -105,7 +105,11 @@ export function isTaskAction(option) {
 }
 
 // An edited copy alone can describe a different valid edit on the same line.
-export function taskMismatch(edit, intent, summary) {
+export function intentMismatch(edit, intent, summary) {
+  if (intent.oneWord) {
+    if (!edit.oneWord) return "Change one existing word. Check the diff for other changes, including spaces and punctuation.";
+    return;
+  }
   if (edit.target.kind !== "checkbox") return "The copy changes wording. Change just the checkbox.";
   const originalLine = edit.target.line - (intent.headerShift ?? 0);
   if (originalLine !== intent.line) return summary
@@ -122,7 +126,7 @@ export function taskMismatch(edit, intent, summary) {
 export async function readInputs(args) {
   const [file, option, value, flag, extra] = args;
   const isPath = (s) => Boolean(s) && ![
-    "-h", "--help", "--summary", "--task-lines", "--expect", "--toggle", "--roundtrip", "--latest", "--stdin", "--check", "--uncheck",
+    "-h", "--help", "--summary", "--task-lines", "--expect", "--toggle", "--roundtrip", "--latest", "--stdin", "--one-word", "--check", "--uncheck",
   ].includes(s);
   const taskLines = option === "--task-lines" && args.length === 2;
   const roundtrip = option === "--roundtrip" && args.length === 2;
@@ -132,7 +136,8 @@ export async function readInputs(args) {
   const offset = latest ? 5 : 3;
   const [action, row] = args.slice(offset);
   const task = args.length === offset + 2 && (action === "--check" || action === "--uncheck") && validLine(row);
-  const replay = option === "--expect" && isPath(value) && (args.length === offset || task);
+  const oneWord = args.length === offset + 1 && action === "--one-word";
+  const replay = option === "--expect" && isPath(value) && (args.length === offset || task || oneWord);
   const oneTask = isTaskAction(option) && validLine(value) && args.length === 3;
   const piped = file === "--stdin" && replay && !latest;
   const fromFile = isPath(file) && (args.length === 1 || byLine || taskLines || replay || roundtrip || oneTask);
@@ -151,7 +156,7 @@ export async function readInputs(args) {
   if (replay) {
     const draft = readPlan(value);
     if (draft === undefined) return;
-    const intent = task ? { line: Number(row), checked: action === "--check" } : undefined;
+    const intent = oneWord ? { oneWord } : task ? { line: Number(row), checked: action === "--check" } : undefined;
     if (!latest) return { source, draft, intent };
     const current = readPlan(extra);
     if (current === undefined) return;

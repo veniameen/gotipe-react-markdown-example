@@ -27,6 +27,23 @@ export function plainTarget(snapshot, range, block, part, line) {
   if (target) return { ...target, line };
 }
 
+// The first differing UTF-16 position can fall just after a word that grew
+// or shrank. Compare both whole tokens, including any shared prefix or suffix.
+function wordAt(text, position) {
+  for (const match of text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu)) {
+    if (match.index > position) break;
+    const end = match.index + match[0].length;
+    if (end >= position) return { start: match.index, end };
+  }
+}
+
+export function changedOneWord(before, after, firstDifference) {
+  const a = wordAt(before, firstDifference);
+  const b = wordAt(after, firstDifference);
+  // Everything before firstDifference already matched in the two source files.
+  return Boolean(a && b && a.start === b.start && before.slice(a.end) === after.slice(b.end));
+}
+
 // A new paragraph has no source span. Read a single plain run from the copy,
 // then target the empty block owned by the editor, never a block from the copy.
 export function firstParagraph(original, { doc, snapshot }, empty) {

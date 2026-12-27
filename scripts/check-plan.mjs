@@ -1,7 +1,7 @@
 import { checkboxHint, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
-import { checklistExample, comparisonExample, isTaskAction, lineBreaks, readInputs, taskMismatch } from "./plan-input.mjs";
-import { firstParagraph, hasParagraphWord, plainTarget } from "./plain-text.mjs";
+import { checklistExample, comparisonExample, isTaskAction, lineBreaks, readInputs, intentMismatch } from "./plan-input.mjs";
+import { changedOneWord, firstParagraph, hasParagraphWord, plainTarget } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
 import { createHeadlessEditor } from "@gotipe/core/server";
@@ -292,7 +292,9 @@ function plannedEdit(parsed, draft, index) {
   if (index < target.start || tail !== draft.slice(next.start + after.length)) return;
   const { from, to, text } = replacement(before, after);
   const offset = target.offset ?? 0;
-  return { target, from: offset + from, to: offset + to, text };
+  const oneWord = changedOneWord(before, after, index - target.start);
+  const spansWords = /\S\s+\S/u.test(before.slice(from, to)) || /\S\s+\S/u.test(text);
+  return { target, from: offset + from, to: offset + to, text, oneWord, spansWords };
 }
 
 // Only diagnose the two inputs after replay was declined. Never normalize
@@ -438,7 +440,7 @@ async function check(source, options = {}, onSkip) {
         ? plannedEdit(parsed, reference, changedAt)
         : firstParagraph(parsed.snapshot, parseMarkdown(reference), initial.blocks[0]);
     }
-    const mismatch = intent && edit ? taskMismatch(edit, intent, summary) : undefined;
+    const mismatch = intent && edit ? intentMismatch(edit, intent, summary) : undefined;
     if (replay && (!edit || mismatch || (toggle && edit.target.kind !== "checkbox"))) {
       const hint = mismatch || (toggle
         ? (readOnlyListAt(parsed, changedAt) ? "This list is read-only in GoTipe. " : "") + taskHint(parsed, toggle, summary, intent)
@@ -504,12 +506,17 @@ async function check(source, options = {}, onSkip) {
     const label = toggle || target.kind === "first" ? editLabel(target) : replay ? "your edit" : "one insertion";
     const brief = !replay ? "paragraph insertion (one file)"
       : toggle ? "checkbox toggle (one file)" : editLabel(target);
-    const action = intent ? (intent.checked ? "checkbox checked" : "checkbox unchecked") : undefined;
-    const origin = intent?.headerShift ? ` (original line ${intent.line})` : "";
+    const action = intent?.oneWord ? "one word"
+      : intent ? (intent.checked ? "checkbox checked" : "checkbox unchecked") : undefined;
+    const origin = intent?.headerShift ? ` (original line ${line - intent.headerShift})` : "";
     const stage = summary ? (action ?? brief) : `${action ?? label} on line ${line}${origin}`;
     if (!compare(stage, expected, saved.text, summary, line, target.kind)) return 1;
 
-    return checkReopen(editor, saved.text, expected, summary);
+    const result = checkReopen(editor, saved.text, expected, summary);
+    if (!summary && result === 0 && edit.spansWords) {
+      console.error("The change spans words. Check the diff or add --one-word to require a single word replacement.");
+    }
+    return result;
   } finally {
     editor.destroy();
   }

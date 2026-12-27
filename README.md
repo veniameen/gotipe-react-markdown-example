@@ -237,6 +237,7 @@ a checkbox edit changes anything else. The check leaves the original file alone.
 
 An agent has written a plan. Can you edit one paragraph or check off a task
 without rewriting the YAML or a table? Try one file or [compare two copies](#replay-your-own-edit).
+Only changing a status? [Check one word in your draft](#check-one-word-in-your-draft).
 Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
 Did the agent edit it first? [Isolate your change in the preview](#isolate-one-edit-in-a-preview).
 If an agent saved a new header, [check your draft against the latest copy](#what-if-an-agent-changed-the-yaml-while-i-was-typing).
@@ -607,6 +608,37 @@ use two copies with matching line endings. If Git fails or lacks
 [`--no-lazy-fetch`](https://git-scm.com/docs/git#Documentation/git.txt---no-lazy-fetch),
 use the two-file check below. Keep shell history and Git errors private.
 `--summary` only controls the checker’s output.
+
+### Check one word in your draft
+
+You want to change `queued` to `ready` in `Owner: Casey. Status: queued.`
+What if the draft also puts Jo back in charge? An ordinary `--expect` run
+can pass because it checks the entire replacement against the draft you gave it.
+
+Keep the version you opened as `CURRENT.md`. Make a copy called `EXPECTED.md`
+and change only the status. Run this from the checker folder with your two paths.
+
+```sh
+node scripts/check-plan.mjs "../CURRENT.md" --expect "../EXPECTED.md" --one-word
+```
+
+Look for three passes including `PASS one word on line 1` for the one-line note.
+If the owner changes too, expect `SKIP edit` and exit 2. Try the included files
+to check the command before using your own.
+
+```sh
+node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md --one-word
+```
+
+This checks one existing run of letters and numbers, including combining marks,
+in plain text. Spaces, punctuation and all other bytes must stay the same.
+A hyphen separates runs. A script without spaces can have several words in
+one run. Check the diff yourself to confirm **which** word changed. A change
+to the owner alone could also pass.
+
+You can add `--one-word` after `--latest "../LATEST.md"` for a separate YAML
+change, or use it with `--stdin --expect "../EXPECTED.md"`. Put `--summary`
+last to hide positions. For a longer replacement, leave out `--one-word`.
 
 ### Isolate one edit in a preview
 
