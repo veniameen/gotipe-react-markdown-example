@@ -82,6 +82,18 @@ Your app handles writing to disk. After a write finishes, reopen a disposable
 copy and [check the saved bytes](https://github.com/veniameen/gotipe/tree/main/examples/markdown-file#did-your-app-save-the-edit).
 See [the limits of source preservation](https://gotipe.com/docs/conversion/markdown/#limits).
 
+### Undo changes the Markdown source
+
+Open a disposable note with `Plan __today__` and no final newline. Select all,
+delete, undo and compare the string from `onSave` with the original. Older
+copies may save `Plan **today**` or add a newline. Both versions look the same
+in the editor.
+
+Compare [MarkdownFile.tsx](src/MarkdownFile.tsx) with your local component.
+Keep the opening snapshot when every saved block matches its original ID
+and fingerprint in order. Use the latest snapshot for anything else. Test
+another edit after undo and check the saved file after reopening it.
+
 ### The first word disappears in an empty file
 
 Open a disposable blank note in your app. Type `First` and check the string

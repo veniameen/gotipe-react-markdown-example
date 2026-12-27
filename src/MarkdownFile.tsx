@@ -34,11 +34,15 @@ function OpenFile({ fileId, source, onSave }: FileProps) {
     if (!editor) return;
     return editor.on("update", () => {
       const saved = serializeMarkdown(editor.getJSON(), snapshot.current);
-      // Undoing the first edit must restore the original header and blank lines.
-      snapshot.current =
-        !parsed.snapshot.blocks.length && !saved.snapshot.blocks.length
-          ? parsed.snapshot
-          : saved.snapshot;
+      // Undo can restore the blocks after their original Markdown spelling was lost.
+      const opening = parsed.snapshot.blocks;
+      const restored =
+        saved.snapshot.blocks.length === opening.length &&
+        saved.snapshot.blocks.every((block, index) => {
+          const original = opening[index];
+          return original?.id === block.id && original.fingerprint === block.fingerprint;
+        });
+      snapshot.current = restored ? parsed.snapshot : saved.snapshot;
       onSave(fileId, snapshot.current.text);
     });
   }, [editor, fileId, onSave, parsed]);
