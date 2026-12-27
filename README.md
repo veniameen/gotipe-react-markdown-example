@@ -185,7 +185,10 @@ A matching source restores your draft, even if you cleared the whole file.
 If the source changed, the new text opens first. A distinct unfinished edit
 gets its own button. An undo back to the original or a draft that already
 matches the update needs no duplicate. Older versions of this demo saved
-only text, so any differing older draft also appears separately.
+only text, so any differing older draft also appears separately. Once you
+save in this version, it reads the new record for that note. Further edits
+from an older build stay in its old storage key. If a record is unreadable,
+the remaining drafts still open and tab autosave turns off for both notes.
 
 These buttons represent local copies in the tab. The comparison uses the full
 Markdown string at load time. Your app still needs to [check the revision on save](#save-after-an-agent-edits-the-same-plan).

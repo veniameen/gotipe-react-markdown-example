@@ -41,58 +41,71 @@ function restore(source: string, raw: string | null, legacy: string | null): Sav
 export function openDrafts(initial: Notes, storage?: () => Store): Drafts {
   if (!storage) return { files: initial, mode: "memory" };
 
+  let store: Store;
   try {
-    const store = storage();
-    const files = { ...initial };
-    const writers = new Map<string, (text: string) => boolean>();
-    for (const [id, source] of Object.entries(initial)) {
-      const key = "gotipe:react-markdown-example:v2:" + id;
-      const oldKey = "gotipe:react-markdown-example:v1:" + id;
-      let raw = store.getItem(key);
-      const legacy = raw === null ? store.getItem(oldKey) : null;
-      let saved = restore(source, raw, legacy);
-
-      // Store the current edit and its recovered siblings in one write per source file.
-      function commit(next: Saved) {
-        if (store.getItem(key) !== raw || (raw === null && store.getItem(oldKey) !== legacy)) return false;
-        const encoded = JSON.stringify(next);
-        store.setItem(key, encoded);
-        raw = encoded;
-        saved = next;
-        return true;
-      }
-
-      files[id] = saved.draft;
-      writers.set(id, (draft) => commit({ ...saved, draft }));
-      let number = 1;
-      saved.recovered.forEach((text, index) => {
-        let name: string;
-        do {
-          name = id + " (recovered " + number++ + ")";
-        } while (Object.hasOwn(files, name));
-        files[name] = text;
-        writers.set(name, (edit) => {
-          const recovered = saved.recovered.slice();
-          recovered[index] = edit;
-          return commit({ ...saved, recovered });
-        });
-      });
-    }
-    return {
-      files,
-      mode: "tab",
-      write(id, text) {
-        try {
-          return writers.get(id)?.(text) ?? false;
-        } catch (error) {
-          if (!(error instanceof DOMException)) throw error;
-          return false;
-        }
-      },
-    };
+    store = storage();
   } catch (error) {
     if (!(error instanceof DOMException)) throw error;
-    // A failed read could hide an existing draft. Leave storage untouched.
     return { files: initial, mode: "unavailable" };
   }
+
+  let unreadable = false;
+  const files = { ...initial };
+  const writers = new Map<string, (text: string) => boolean>();
+  for (const [id, source] of Object.entries(initial)) {
+    const key = "gotipe:react-markdown-example:v2:" + id;
+    const oldKey = "gotipe:react-markdown-example:v1:" + id;
+    let raw: string | null;
+    let legacy: string | null;
+    let saved: Saved;
+    try {
+      raw = store.getItem(key);
+      legacy = raw === null ? store.getItem(oldKey) : null;
+      saved = restore(source, raw, legacy);
+    } catch (error) {
+      if (!(error instanceof DOMException)) throw error;
+      unreadable = true;
+      continue;
+    }
+
+    // Store the current edit and its recovered siblings in one write per source file.
+    function commit(next: Saved) {
+      if (store.getItem(key) !== raw || (raw === null && store.getItem(oldKey) !== legacy)) return false;
+      const encoded = JSON.stringify(next);
+      store.setItem(key, encoded);
+      raw = encoded;
+      saved = next;
+      return true;
+    }
+
+    files[id] = saved.draft;
+    writers.set(id, (draft) => commit({ ...saved, draft }));
+    let number = 1;
+    saved.recovered.forEach((text, index) => {
+      let name: string;
+      do {
+        name = id + " (recovered " + number++ + ")";
+      } while (Object.hasOwn(files, name));
+      files[name] = text;
+      writers.set(name, (edit) => {
+        const recovered = saved.recovered.slice();
+        recovered[index] = edit;
+        return commit({ ...saved, recovered });
+      });
+    });
+  }
+  // Let the reader copy every readable draft without risking a write over missing data.
+  if (unreadable) return { files, mode: "unavailable" };
+  return {
+    files,
+    mode: "tab",
+    write(id, text) {
+      try {
+        return writers.get(id)?.(text) ?? false;
+      } catch (error) {
+        if (!(error instanceof DOMException)) throw error;
+        return false;
+      }
+    },
+  };
 }

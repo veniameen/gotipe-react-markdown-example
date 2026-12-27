@@ -174,3 +174,21 @@ test("data errors are distinct from an exception in the host storage implementat
   store.getItem = () => { throw new SyntaxError("host bug"); };
   assert.throws(() => view(store, "current"), /host bug/);
 });
+
+test("one unreadable record disables writes but other saved drafts are still visible", () => {
+  for (const broken of ["a.md", "b.md"]) {
+    const store = createStore();
+    const before = openDrafts(initial, () => store);
+    before.write("a.md", "A1");
+    before.write("b.md", "B2");
+    store.setItem("gotipe:react-markdown-example:v2:" + broken, "{");
+    const saved = new Map(store.values);
+    const good = broken === "a.md" ? "b.md" : "a.md";
+    const next = openDrafts(initial, () => store);
+    assert.equal(next.mode, "unavailable");
+    assert.equal(next.write, undefined);
+    assert.equal(next.files[broken], initial[broken]);
+    assert.equal(next.files[good], good === "a.md" ? "A1" : "B2");
+    assert.deepEqual(store.values, saved);
+  }
+});
