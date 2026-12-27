@@ -8,7 +8,7 @@ survive. Use sample text only. Reload to reset.
 
 - **Have a file picker in your app?** [Save a separate copy with one checkbox changed](#check-a-task-in-a-browser-app) and verify it after reopening.
 - **Two tasks have the same label?** [Check which box the agent ticked after the YAML changed](#did-the-agent-check-the-right-box).
-- **Could my save overwrite an agent’s change?** [Try a save conflict with two writers](#save-after-an-agent-edits-the-same-plan).
+- **Still typing when Save returns?** [Keep the newer draft](#keep-typing-during-a-save) or [check a conflict with an agent](#save-after-an-agent-edits-the-same-plan).
 - **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app).
 - **Starting a project?** [Run the Vite example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
 - **Checking a private file?** [Run the offline checker](#check-your-own-markdown-plan) on a copy of your plan, [AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd). No React setup required.
@@ -843,6 +843,44 @@ node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --latest "../LA
 Replace 9 with the original line number. The checker replays one edit in memory.
 It never writes the three files. If the body on disk changed too, compare both
 drafts with the original before you save.
+
+### Keep typing during a save
+
+You change “Update” to “Confirm” and click Save. Before the reply arrives,
+you change it again to “Review”. If the app replaces the draft with the first
+reply, “Review” disappears.
+
+[Download the React project](#run-it-locally). After the install step on
+Node.js 24, run the storage tests. They use synthetic plans and SQLite.
+
+```sh
+node --test scripts/plan-store.test.mjs
+```
+
+- With one writer, the next save uses the revision returned for “Confirm”.
+  The stored plan ends up with “Review”. Undo during a save works too,
+  even when it takes the file back to an empty string.
+- With two writers, an agent moves the meeting from 16:30 to 17:00 while
+  the first reply is in transit. The second save stops at a conflict.
+  [The test](scripts/plan-store.test.mjs) saves a separate recovery copy
+  and reopens the database. The shared plan reads “Confirm” at 17:00.
+  The draft reads “Review” at 16:30. Both keep the UTF-8 BOM and CRLF.
+
+**Try your own storage.** Keep one [session](src/openPlan.ts) per open file
+across renders. Call `openPlan(opened, write)` with the opening `id`, `revision`
+and `text`. Your async `write({ id, revision }, text)` must check and update
+the revision atomically, as in [planStore.save](scripts/plan-store.mjs).
+Return `{ status: "saved", file }` with the new revision and exact text, or
+`{ status: "conflict" }` if the revision changed. Reject on storage errors.
+Pass `session.onSave` to `MarkdownFile`. It only updates the draft.
+Call `session.flush()` on Save or from your autosave timer.
+
+Before closing, check that the awaited result is `"clean"` and
+`session.dirty` is still false. Another edit can arrive after the reply.
+On `"conflict"` or a rejected save, keep `session.text` accessible. Your app
+must store the recovery copy if it needs to survive closing. Read the current
+version before deciding what to keep. Start a fresh session and remount the
+editor after that review. The browser demo still uses tab memory or session storage.
 
 ### Save after an agent edits the same plan
 

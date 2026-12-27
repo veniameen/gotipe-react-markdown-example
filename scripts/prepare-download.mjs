@@ -47,6 +47,7 @@ const files = [
   "scripts/check-latest.test.mjs",
   "src/App.tsx",
   "src/MarkdownFile.tsx",
+  "src/openPlan.ts",
   "src/main.tsx",
   "src/tabDrafts.ts",
   "tsconfig.json",

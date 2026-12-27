@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { createHeadlessEditor } from "@gotipe/core/server";
 import { FullPreset } from "@gotipe/core/presets";
 import { parseMarkdown, serializeMarkdown } from "@gotipe/markdown";
+import { openPlan } from "../src/openPlan.ts";
 import { planStore } from "./plan-store.mjs";
 
 const sample = (name) => readFileSync(new URL("../samples/" + name + ".md", import.meta.url), "utf8");
@@ -27,7 +28,7 @@ async function confirmSchedule(text) {
   }
 }
 
-test("a second agent edit stops Save and the draft survives closing both connections", async (t) => {
+function diskStore(t) {
   const dir = mkdtempSync(join(tmpdir(), "gotipe-save-"));
   const file = join(dir, "notes.sqlite");
   const connections = new Set();
@@ -44,7 +45,11 @@ test("a second agent edit stops Save and the draft survives closing both connect
     closeAll();
     rmSync(dir, { recursive: true, force: true });
   });
+  return { connect, closeAll };
+}
 
+test("a second agent edit stops Save and the draft survives closing both connections", async (t) => {
+  const { connect, closeAll } = diskStore(t);
   const app = connect();
   const agent = connect();
   const opened = app.create("meeting", sample("PLAN"));
@@ -136,4 +141,181 @@ test("malformed text and database errors never count as a conflict or a save", (
   db.exec("PRAGMA query_only = ON");
   assert.throws(() => store.save(file, "Not written"), /readonly/i);
   assert.deepEqual(store.read("plan"), file);
+});
+
+// Let a second edit land after SQLite commits but before the host hears back.
+function delayFirstWrite(store) {
+  const started = Promise.withResolvers();
+  const reply = Promise.withResolvers();
+  const writes = [];
+  async function write(base, text) {
+    writes.push({ ...base, text });
+    const result = store.save(base, text);
+    if (writes.length === 1) {
+      started.resolve();
+      await reply.promise;
+    }
+    return result;
+  }
+  return { write, writes, started: started.promise, release: reply.resolve };
+}
+
+test("typing during a save keeps the latest edit and skips superseded writes", async (t) => {
+  const store = memoryStore(t);
+  const original = store.create("meeting", "\uFEFF" + sample("PLAN"));
+  const edited = await confirmSchedule(original.text);
+  assert.equal(edited, "\uFEFF" + sample("EDITED"));
+  const delayed = delayFirstWrite(store);
+  const session = openPlan(original, delayed.write);
+  session.onSave(original.id, edited);
+  const saving = session.flush();
+  await delayed.started;
+  const first = store.read(original.id);
+  assert.equal(first.text, edited);
+  session.onSave(original.id, edited.replace("Confirm", "Check"));
+  const latest = edited.replace("Confirm", "Review");
+  session.onSave(original.id, latest);
+  assert.equal(session.flush(), saving);
+  assert.equal(delayed.writes.length, 1);
+  assert.equal(session.dirty, true);
+  delayed.release();
+  assert.equal(await saving, "clean");
+  assert.equal(session.text, latest);
+  assert.equal(session.dirty, false);
+  assert.deepEqual(delayed.writes.map((row) => row.revision), [original.revision, first.revision]);
+  assert.equal(await session.flush(), "clean");
+  assert.equal(delayed.writes.length, 2);
+  assert.deepEqual(Buffer.from(store.read(original.id).text), Buffer.from(latest));
+});
+
+test("an agent changes the plan before the reply arrives and both drafts survive reopening", async (t) => {
+  const { connect, closeAll } = diskStore(t);
+  const app = connect();
+  const agent = connect();
+  const original = app.create("meeting", "\uFEFF" + sample("PLAN"));
+  const first = await confirmSchedule(original.text);
+  const delayed = delayFirstWrite(app);
+  const session = openPlan(original, delayed.write);
+  session.onSave(original.id, first);
+  const saving = session.flush();
+  await delayed.started;
+  const latest = first.replace("Confirm", "Review");
+  session.onSave(original.id, latest);
+  const visible = agent.read(original.id);
+  assert.equal(visible.text, first);
+  const external = first.replace("16:30", "17:00");
+  assert.equal(agent.save(visible, external).status, "saved");
+  delayed.release();
+  assert.equal(await saving, "conflict");
+  assert.equal(session.dirty, true);
+  assert.equal(session.text, latest);
+  assert.equal(await session.flush(), "conflict");
+  assert.equal(delayed.writes.length, 2);
+  app.create("recovery", session.text);
+  closeAll();
+  const reopened = connect();
+  for (const [id, expected] of [["meeting", external], ["recovery", latest]]) {
+    const text = reopened.read(id).text;
+    assert.deepEqual(Buffer.from(text), Buffer.from(expected));
+    const { doc, snapshot } = parseMarkdown(text);
+    assert.equal(serializeMarkdown(doc, snapshot).text, text);
+  }
+});
+
+test("undo during a save still needs a write, including a return to an empty file", async (t) => {
+  const store = memoryStore(t);
+  const original = store.create("empty", "");
+  const delayed = delayFirstWrite(store);
+  const session = openPlan(original, delayed.write);
+  session.onSave("empty", "New 🗒️\r\n");
+  const saving = session.flush();
+  await delayed.started;
+  session.onSave("empty", "");
+  assert.equal(session.dirty, true);
+  delayed.release();
+  assert.equal(await saving, "clean");
+  assert.equal(session.dirty, false);
+  assert.equal(store.read("empty").text, "");
+  assert.equal(delayed.writes.length, 2);
+});
+
+test("a lost reply blocks another write even if the text returns to the opening value", async (t) => {
+  const store = memoryStore(t);
+  const opened = store.create("one", "Old");
+  let calls = 0;
+  const unavailable = new Error("Reply lost");
+  const session = openPlan(opened, async (base, text) => {
+    calls++;
+    store.save(base, text);
+    throw unavailable;
+  });
+  assert.throws(() => session.onSave("two", "Wrong file"), /file/i);
+  session.onSave("one", "New");
+  await assert.rejects(session.flush(), unavailable);
+  session.onSave("one", opened.text);
+  assert.equal(session.text, "Old");
+  assert.equal(session.dirty, true);
+  await assert.rejects(session.flush(), unavailable);
+  assert.equal(store.read("one").text, "New");
+  assert.equal(calls, 1);
+});
+
+test("a mismatched receipt cannot clear a draft or advance its revision", async () => {
+  const opened = { id: "one", text: "Old", revision: "base" };
+  for (const mismatch of [
+    { id: "other" }, { text: "Changed" }, { revision: "base" }, { revision: "" },
+    { revision: 1 }, { revision: "bad\0token" }, { revision: "\ud800" },
+  ]) {
+    const session = openPlan(opened, async (base, text) => ({
+      status: "saved", file: { ...base, revision: "next", text, ...mismatch },
+    }));
+    session.onSave("one", "Local edit");
+    await assert.rejects(session.flush(), /receipt/i);
+    assert.equal(session.text, "Local edit");
+    assert.equal(session.dirty, true);
+  }
+});
+
+test("check dirty again before closing, even after a clean result", async () => {
+  const started = Promise.withResolvers();
+  const reply = Promise.withResolvers();
+  const session = openPlan({ id: "one", text: "Old", revision: "r1" }, () => {
+    started.resolve();
+    return reply.promise;
+  });
+  session.onSave("one", "New");
+  const saving = session.flush();
+  await started.promise;
+  const lateEdit = reply.promise.then(() => session.onSave("one", "Newest"));
+  reply.resolve({ status: "saved", file: { id: "one", text: "New", revision: "r2" } });
+  assert.equal(await saving, "clean");
+  assert.equal(session.dirty, true);
+  assert.equal(session.text, "Newest");
+  await lateEdit;
+});
+
+test("reverting before the write starts does not create a revision", async () => {
+  const session = openPlan({ id: "one", text: "Old", revision: "r1" }, assert.fail);
+  session.onSave("one", "New");
+  const saving = session.flush();
+  session.onSave("one", "Old");
+  assert.equal(await saving, "clean");
+  assert.equal(session.dirty, false);
+});
+
+test("rejects an invalid file ID or starting revision before calling the writer", () => {
+  for (const item of ["", "bad\0key", "\ud800", 42]) {
+    const opened = { id: "one", text: "Draft", revision: "r1" };
+    assert.throws(() => openPlan({ ...opened, id: item }, assert.fail), TypeError);
+    assert.throws(() => openPlan({ ...opened, revision: item }, assert.fail), TypeError);
+  }
+});
+
+test("a well-formed file ID and revision can contain a surrogate pair", async () => {
+  const session = openPlan({ id: "План 🗒️", text: "Old", revision: "🍏" }, async (base, text) => ({
+    status: "saved", file: { ...base, revision: "🍎", text },
+  }));
+  session.onSave("План 🗒️", "New");
+  assert.equal(await session.flush(), "clean");
+  assert.equal(session.dirty, false);
 });
