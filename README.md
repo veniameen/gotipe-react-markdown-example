@@ -6,6 +6,7 @@ return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings.
 Both YAML titles, the double underscores and the different line endings should
 survive. Use sample text only. Reload to reset.
 
+- **Have a file picker in your app?** [Save a separate copy with one checkbox changed](#check-a-task-in-a-browser-app) and verify it after reopening.
 - **Two tasks have the same label?** [Check which box the agent ticked after the YAML changed](#did-the-agent-check-the-right-box).
 - **Could my save overwrite an agent’s change?** [Try a save conflict with two writers](#save-after-an-agent-edits-the-same-plan).
 - **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app).
@@ -232,6 +233,31 @@ Say which browser you used, whether tab autosave was on and which edits survived
 
 [Check your own Markdown file offline](#check-your-own-markdown-plan) to see whether
 a checkbox edit changes anything else. The check leaves the original file alone.
+
+## Check a task in a browser app
+
+[Download the browser module](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-task-copy.zip)
+and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-task-copy.zip.sha256).
+The ZIP includes the GoTipe engine and Markdown parser. You can use the module in
+an existing app without installing Node or sending the file to a server.
+
+Try [RELEASE.md](samples/RELEASE.md). Website and Mobile both say “Check the links”.
+Pick the Mobile task on line 9. Give the file from your picker to the module.
+
+```js
+import { openTaskPlan } from "./browser/task-copy.mjs";
+
+const plan = await openTaskPlan(file);
+const result = await plan.setChecked(9, true);
+```
+
+Only `ready` returns a Blob in `result.copy`. [Save it separately](browser/README.md)
+and pass the reopened file to `await result.matches(reopenedFile)`. The result
+should match [CHECKED.md](samples/CHECKED.md). Website should still be unchecked.
+
+For your own file, inspect `plan.tasks` and confirm the line in your editor.
+Each edit starts from the opening copy. If another writer saved the file, open
+it again before choosing a line. The module has no file picker or storage of its own.
 
 ## Check your own Markdown plan
 

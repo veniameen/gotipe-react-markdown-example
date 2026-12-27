@@ -9,6 +9,10 @@ const files = [
   ".gitignore",
   "LICENSE-MIT",
   "README.md",
+  "browser/README.md",
+  "browser/task-copy.mjs",
+  "browser/task-copy.d.mts",
+  "browser/task-copy.test.mjs",
   "first-edit.patch",
   "index.html",
   "package-lock.json",
@@ -60,7 +64,7 @@ export async function prepareDownload() {
   await writeFile(path, archive, { flag: "wx" });
 
   const entries = execFileSync("unzip", ["-Z1", path], { encoding: "utf8" }).trimEnd().split("\n");
-  const expected = ["", "src/", "scripts/", "samples/", ...files].map((entry) => prefix + entry);
+  const expected = ["", "browser/", "src/", "scripts/", "samples/", ...files].map((entry) => prefix + entry);
   assert.deepEqual(entries.sort(), expected.sort());
   for (const file of files) {
     assert((await lstat(file)).isFile(), file);
