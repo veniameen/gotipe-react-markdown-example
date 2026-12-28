@@ -1,6 +1,6 @@
-import { checkboxHint, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
+import { checkboxHint, showComparisonPractice, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
-import { checklistExample, comparisonExample, isTaskAction, lineBreaks, readInputs, intentMismatch } from "./plan-input.mjs";
+import { checklistExample, isTaskAction, lineBreaks, readInputs, intentMismatch } from "./plan-input.mjs";
 import { changedOneWord, firstParagraph, hasParagraphWord, plainTarget } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
@@ -573,7 +573,7 @@ try {
     const hint = error.path === args[0] ? "Original file not found. Check the path before --expect."
       : "Edited copy not found. Check the path after --expect.";
     console.error(hint, "Relative paths start in the current folder. Quote paths with spaces.");
-    if (!summary) console.error("To try the two included files, run\n" + comparisonExample);
+    if (!summary) showComparisonPractice(args);
   } else {
     console.error("File not found.");
     if (isTaskAction(args[1]) && summary && interactive) {

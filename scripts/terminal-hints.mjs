@@ -4,6 +4,31 @@ import { checklistExample, comparisonExample, isTaskAction, usage } from "./plan
 const feedbackThread = "https://github.com/veniameen/gotipe/issues/2";
 export const helpLinks = [feedbackThread, "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i"];
 
+// Only suggest bundled paths. The original task line and the reader's file names stay local.
+export function showComparisonPractice(args) {
+  const latest = args[3] === "--latest";
+  const action = args[latest ? 5 : 3];
+  const base = "node scripts/check-plan.mjs samples/";
+  let example = comparisonExample;
+  if (action === "--uncheck" && latest) {
+    console.error("For --uncheck with --latest, keep the same checked task in both the original and the newer copy.");
+    return;
+  }
+  if (action === "--check") {
+    const header = latest ? " --latest samples/UPDATED.md" : "";
+    example = base + "RELEASE.md --expect samples/CHECKED.md" + header + " --check 9";
+  } else if (action === "--uncheck") {
+    example = base + "CHECKED.md --expect samples/RELEASE.md --uncheck 9";
+  } else if (latest) {
+    example += " --latest samples/LATEST.md";
+    if (action === "--one-word") example += " --one-word";
+  } else if (action === "--one-word") {
+    example = base + "FRIDAY.md --expect samples/MONDAY.md --one-word";
+  }
+  console.error("Try the edit on the included files:\n" + example);
+  if (args.at(-2) === "--saved") console.error("To check --saved too, supply your own separate output file.");
+}
+
 export function showTaskLines(rows, summary) {
   const lines = [];
   for (const row of rows) {
@@ -47,7 +72,7 @@ const checklists = ["CHECKLIST", "LAUNCH", "MEETING", "SUBTASKS"].map((name) =>
 
 // Also recognize exercises copied into another samples directory.
 function isSample(file) {
-  return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|PLAN|EDITED|LATEST|RELEASE|CHECKED|UPDATED|GUIDE)\.md$/i.test(resolve(file));
+  return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|FRIDAY|MONDAY|MONDAY-JO|PLAN|EDITED|LATEST|RELEASE|CHECKED|UPDATED|GUIDE)\.md$/i.test(resolve(file));
 }
 
 function usesSample([file, option, copy, flag, latest]) {

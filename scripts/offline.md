@@ -125,34 +125,46 @@ Look for `PASS paragraph wording` between the two save checks. Running
 
 ## Check one word in your draft
 
-You want to change `queued` to `ready` in `Owner: Casey. Status: queued.`
-What if the draft also puts Jo back in charge? An ordinary `--expect` run
-can pass because it checks the entire replacement against the draft you gave it.
+The plan says [Ship Friday with Sam.](samples/FRIDAY.md) You asked an agent
+to move the deadline to Monday. Did it change anything else?
 
-Keep the version you opened as `CURRENT.md`. Make a copy called `EXPECTED.md`
-and change only the status. Run this from the checker folder with your two paths.
+Try the [new date](samples/MONDAY.md) first.
+
+```sh
+node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY.md --one-word
+```
+
+Look for three passes, including `PASS one word on line 1`. Now try the
+[draft that also replaces Sam with Jo](samples/MONDAY-JO.md).
+
+```sh
+node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY-JO.md --one-word
+```
+
+Expect `SKIP edit` and exit 2. A plain `--expect` comparison can accept both
+changes. With `--one-word`, changing **only the name** would also pass.
+Check the diff to see which word changed.
+
+**Try your own file.** Keep the original and the agent's draft as separate
+UTF-8 files up to 1 MiB each. Replace both quoted paths with your own.
 
 ```sh
 node scripts/check-plan.mjs "../CURRENT.md" --expect "../EXPECTED.md" --one-word
 ```
 
-Look for three passes including `PASS one word on line 1` for the one-line note.
-If the owner changes too, expect `SKIP edit` and exit 2. Try the included files
-to check the command before using your own.
+This replays the edit in memory and leaves both files untouched. If your app
+saves or rebuilds the plan, [compare its output with the approved draft](#did-the-edit-survive-a-rebuild).
 
-```sh
-node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md --one-word
-```
+One word here means one existing run of letters and numbers, including
+combining marks, in plain text. A hyphen separates runs. A script without
+spaces can have several words in one run. Spaces, punctuation and all other
+bytes must stay the same. You can put `--one-word` after `--latest "../LATEST.md"`
+for a separate YAML change, or use it with `--stdin --expect "../EXPECTED.md"`.
+Put `--summary` last to hide positions.
 
-This checks one existing run of letters and numbers, including combining marks,
-in plain text. Spaces, punctuation and all other bytes must stay the same.
-A hyphen separates runs. A script without spaces can have several words in
-one run. Check the diff yourself to confirm **which** word changed. A change
-to the owner alone could also pass.
-
-You can add `--one-word` after `--latest "../LATEST.md"` for a separate YAML
-change, or use it with `--stdin --expect "../EXPECTED.md"`. Put `--summary`
-last to hide positions. For a longer replacement, leave out `--one-word`.
+Did you catch an extra edit or get stuck? [Tell us on GitHub](https://github.com/veniameen/gotipe/issues/2)
+if you like. Say whether you used a sample or your own file and what happened.
+Replies are public. Keep names, paths, document text and terminal output private.
 
 ## Check the first line of a new note
 

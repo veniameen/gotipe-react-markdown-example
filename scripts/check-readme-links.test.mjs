@@ -57,3 +57,28 @@ test("the checker offers an offline edit beside the terminal check", async () =>
   assert.ok(first.includes("https://github.com/veniameen/gotipe/issues/2"));
   assert.throws(() => checkReadmeLinks(first, new Set()), /missing archive file: Open.html/);
 });
+
+test("the one-word permalink starts with a runnable example and leads to a private file check", async () => {
+  for (const path of ["../README.md", "./offline.md"]) {
+    const guide = await readFile(new URL(path, import.meta.url), "utf8");
+    const [, section] = guide.split(/^#{2,3} Check one word in your draft$/m);
+    assert.ok(section, path);
+    const instructions = section.split(/^#{2,3} /m)[0];
+    const intro = instructions.split("```sh")[0];
+    if (path === "../README.md") {
+      const url = "https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip";
+      assert.ok(intro.includes("](" + url + ")") && intro.includes("](" + url + ".sha256)"));
+      assert.match(intro, /Node\.js 22, 24 or 26/);
+      assert.match(intro, /gotipe-markdown-check` folder/);
+    }
+    const commands = [...instructions.matchAll(/```sh\n([^\n]+)\n```/g)].map(([, line]) => line);
+    assert.deepEqual(commands, [
+      "node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY.md --one-word",
+      "node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY-JO.md --one-word",
+      'node scripts/check-plan.mjs "../CURRENT.md" --expect "../EXPECTED.md" --one-word',
+    ]);
+    assert.ok(instructions.includes("PASS one word on line 1") && instructions.includes("SKIP edit"));
+    assert.ok(instructions.includes("](#did-the-edit-survive-a-rebuild)") && guide.includes(" Did the edit survive a rebuild?"));
+    assert.ok(instructions.includes("](https://github.com/veniameen/gotipe/issues/2)") && instructions.includes("public"));
+  }
+});

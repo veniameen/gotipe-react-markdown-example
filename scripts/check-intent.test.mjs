@@ -175,3 +175,47 @@ test("one word requires an expected copy and cannot combine with a task request"
     assert.match(run(plan, done, flags, 2), /Usage:/);
   }
 });
+
+function practice(args, status) {
+  const child = spawnSync(process.execPath, [checker, ...args], {
+    cwd: new URL("../", import.meta.url), encoding: "utf8", timeout: 10000,
+  });
+  assert.ifError(child.error);
+  const output = child.stdout + child.stderr;
+  assert.equal(child.status, status, output);
+  assert.doesNotMatch(output, /private|Friday|Monday|Sam\.|Jo\.|https?:/);
+  return output;
+}
+
+test("the two downloadable drafts differ by one word and two words respectively", () => {
+  const original = ["samples/FRIDAY.md", "--expect"];
+  for (const [name, sentence] of [
+    ["FRIDAY", "Ship Friday with Sam."], ["MONDAY", "Ship Monday with Sam."], ["MONDAY-JO", "Ship Monday with Jo."],
+  ]) {
+    assert.equal(readFileSync(new URL("../samples/" + name + ".md", import.meta.url), "utf8"), sentence + "\n");
+  }
+  assert.match(practice([...original, "samples/MONDAY.md", "--one-word"], 0), /PASS one word on line 1\nPASS reopen/);
+  const both = [...original, "samples/MONDAY-JO.md"];
+  assert.match(practice([...both, "--one-word"], 2), /SKIP edit\./);
+  assert.match(practice(both, 0), /PASS your edit on line 1/);
+});
+
+test("a missing file suggests a runnable example with the same edit constraint", () => {
+  for (const [options, expected] of [
+    [["--one-word"], "PASS one word on line 1"],
+    [["--latest", copy, "--one-word"], "PASS one word on line 9 (original line 8)"],
+    [["--check", "4"], "PASS checkbox checked on line 9"],
+    [["--uncheck", "4"], "PASS checkbox unchecked on line 9"],
+    [["--latest", copy, "--check", "4"], "PASS checkbox checked on line 10 (original line 9)"],
+  ]) {
+    const output = practice([file, "--expect", copy, ...options], 2);
+    const [, args] = output.match(/^node scripts\/check-plan\.mjs (samples\/.*)$/m) ?? [];
+    assert.ok(args, output);
+    assert.ok(practice(args.split(" "), 0).includes(expected), args);
+  }
+  const missing = ["samples/FRIDAY.md", "--expect", copy, "--one-word"];
+  assert.match(practice(missing, 2), /MONDAY\.md --one-word/);
+  assert.doesNotMatch(practice([...missing, "--summary"], 2), /--one-word|\.md|scripts\//);
+  assert.match(practice([...missing, "--saved", file], 2), /--saved.*separate/);
+  assert.doesNotMatch(practice([file, "--expect", copy, "--latest", copy, "--uncheck", "4"], 2), /samples\//);
+});
