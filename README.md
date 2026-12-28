@@ -892,6 +892,31 @@ node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --one-word --sa
   check the source the generator reads, correct it there and rebuild.
   A missing file or a link to an input file stops the check (exit 2).
 
+**Try a rebuild with the included files.** The meeting moved from 16:30 to
+17:00. Your edit changes “Update the schedule” to “Confirm the schedule”.
+Which change made it into the [rebuilt plan](samples/REBUILT.md)?
+
+```sh
+node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md --one-word --saved samples/REBUILT.md
+```
+
+Expect `REVIEW saved file` and exit 1. The body matches your edit. The YAML
+header differs. To see what losing the edit looks like, replace only the
+path after `--saved` with `samples/LATEST.md`. This time the body matches
+the original. The first difference is in the header in both runs.
+
+If you have reviewed the new time and status in the
+[separate revision](samples/LATEST.md), require **both** changes in the output.
+
+```sh
+node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md --latest samples/LATEST.md --one-word --saved samples/REBUILT.md
+```
+
+All four checks should pass. For your own files, verify the newer header
+independently before using `--latest`. A changed timestamp alone still
+counts as a difference. Omit `--summary` to see the first differing byte
+and line locally. Review the rest of the diff too.
+
 **Why can the saved bytes match after a REVIEW?** Change Friday to Monday
 after `**[guide](./guide.md)**`. The offline HTML editor can keep the bold
 markers around the link. The terminal replay uses the published Markdown

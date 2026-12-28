@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { checklistExample, comparisonExample, isTaskAction, usage } from "./plan-input.mjs";
+import { checklistExample, comparisonExample, firstDifferentByte, isTaskAction, lineBreaks, parts, usage } from "./plan-input.mjs";
 
 const feedbackThread = "https://github.com/veniameen/gotipe/issues/2";
 export const helpLinks = [feedbackThread, "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i"];
@@ -27,6 +27,31 @@ export function showComparisonPractice(args) {
   }
   console.error("Try the edit on the included files:\n" + example);
   if (args.at(-2) === "--saved") console.error("To check --saved too, supply your own separate output file.");
+}
+
+// Called only after a successful replay and a failed whole-file comparison.
+// Use GoTipe's raw boundaries, so an extra line after the fence is a body change.
+export function showSavedDifference(source, expected, saved, summary) {
+  const approved = parts(expected);
+  const actual = parts(saved);
+  const hints = [];
+  if (actual.bom !== approved.bom) hints.push("The byte order mark differs.");
+  if (actual.frontMatter !== approved.frontMatter) hints.push("The YAML header differs.");
+  if (actual.body === approved.body) {
+    hints.push("The body matches the approved edit. Review the file header before using this copy.");
+  } else if (actual.body === parts(source).body) {
+    hints.push("The body matches the original. Check which source supplied the unedited body.");
+  } else {
+    hints.push("The body differs from both the original and the approved edit. Review the full diff.");
+  }
+  console.error("REVIEW saved file.", hints.join(" "));
+  if (summary) return;
+
+  const bytes = Buffer.from(saved);
+  const offset = firstDifferentByte(Buffer.from(expected), bytes);
+  const line = 1 + lineBreaks(bytes.toString("utf8", 0, offset));
+  const where = offset === bytes.length ? "at the end of the saved file" : "in the saved file";
+  console.error(`First difference at byte ${offset + 1} on line ${line} ${where}.`);
 }
 
 export function showTaskLines(rows, summary) {
@@ -72,7 +97,7 @@ const checklists = ["CHECKLIST", "LAUNCH", "MEETING", "SUBTASKS"].map((name) =>
 
 // Also recognize exercises copied into another samples directory.
 function isSample(file) {
-  return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|FRIDAY|MONDAY|MONDAY-JO|PLAN|EDITED|LATEST|RELEASE|CHECKED|UPDATED|GUIDE)\.md$/i.test(resolve(file));
+  return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|FRIDAY|MONDAY|MONDAY-JO|PLAN|EDITED|LATEST|REBUILT|RELEASE|CHECKED|UPDATED|GUIDE)\.md$/i.test(resolve(file));
 }
 
 function usesSample([file, option, copy, flag, latest]) {
@@ -176,6 +201,7 @@ export function showHelp() {
     "After saving or rebuilding, compare the actual output with the edit. Keep a separate copy of each file.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --saved "../REBUILT.md"',
     "Use --saved after any --latest or edit checks. Only PASS saved file verifies the supplied output.",
+    "On REVIEW, check the header and body separately. The position marks the first difference only.",
     "Append --summary to omit file names, text and positions. Say if you used your own file.",
     "For local line suggestions on SKIP, run again without --summary.",
     "",

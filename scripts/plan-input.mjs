@@ -59,9 +59,16 @@ async function readOriginal() {
 }
 
 // Keep the raw fences and the exact boundary chosen by the installed GoTipe codec.
-function parts(text) {
+export function parts(text) {
   const { bom, frontMatter } = parseMarkdown(text).snapshot;
   return { bom, frontMatter, body: text.slice(bom.length + frontMatter.length) };
+}
+
+// Both inputs are UTF-8 byte buffers. A shorter common prefix ends at EOF.
+export function firstDifferentByte(expected, actual) {
+  let offset = 0;
+  while (offset < expected.length && expected[offset] === actual[offset]) offset++;
+  return offset;
 }
 
 function skip(reason) {

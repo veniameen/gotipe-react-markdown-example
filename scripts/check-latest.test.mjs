@@ -261,6 +261,7 @@ test("one second in the YAML distinguishes a draft edit from a later rebuild", (
   const outputChanged = run([before, approved, current, rebuilt], flags);
   checkSaved(outputChanged, 1);
   assert.match(outputChanged.output, /PASS reopen/);
+  assert.match(outputChanged.output, /YAML header differs\. The body matches the approved edit\./);
   assert.doesNotMatch(outputChanged.output, /updated:|18:00|Friday|Monday/);
 
   const draftChanged = run([before, rebuilt], ["--one-word", "--summary"]);
@@ -359,4 +360,77 @@ test("invalid inputs do not produce a byte comparison", () => {
     checkSaved(bad, 2);
     assert.doesNotMatch(bad.output, /Saved bytes/);
   }
+});
+
+test("a new header cannot hide a missing edit or a second body change", () => {
+  for (const [actual, hint] of [
+    [current, /The body matches the original\./],
+    [current.replace("Friday", "Tuesday"), /The body differs from both/],
+  ]) {
+    const result = run([base, draft, current, actual], ["--one-word", ...saved, "--summary"]);
+    checkSaved(result, 1);
+    assert.match(result.output, /YAML header differs\./);
+    assert.match(result.output, hint);
+    assert.doesNotMatch(result.output, /Tuesday|byte \d|line \d|First difference/);
+  }
+});
+
+test("compare the saved header to the latest copy and the body to the approved draft", () => {
+  const flags = [...latest, "--one-word", ...saved];
+  const files = [base, draft, current];
+  const oldHeader = run([...files, draft], flags);
+  checkSaved(oldHeader, 1);
+  assert.match(oldHeader.output, /YAML header differs\. The body matches the approved edit\./);
+  assert.match(oldHeader.output, /First difference at byte 5 on line 2/);
+  const oldBody = run([...files, current], flags);
+  checkSaved(oldBody, 1);
+  assert.match(oldBody.output, /The body matches the original\./);
+  assert.doesNotMatch(oldBody.output, /YAML header differs/);
+  checkSaved(run([...files, current.replace("Friday", "Monday")], flags), 0);
+});
+
+test("distinguish a changed BOM, body line endings and an incomplete header", () => {
+  const files = [base, draft, current];
+  const marker = run([...files, "\ufeff" + draft], saved);
+  checkSaved(marker, 1);
+  assert.match(marker.output, /byte order mark differs\. The body matches the approved edit\./);
+  assert.doesNotMatch(marker.output, /YAML header differs/);
+  const changed = run([...files, "\ufeff" + draft.replaceAll("\n", "\r\n")], saved);
+  checkSaved(changed, 1);
+  assert.match(changed.output, /byte order mark differs\. The YAML header differs\. The body differs from both/);
+  const incomplete = run([...files, draft.replace("\n---\n", "\n")], saved);
+  checkSaved(incomplete, 1);
+  assert.doesNotMatch(incomplete.output, /body matches the approved edit/);
+});
+
+test("saved positions count UTF-8 bytes and CRLF lines without printing any text", () => {
+  const original = "\ufeff---\r\nname: План 🍏\r\n---\r\n\r\nShip Friday.\r\n";
+  const expected = original.replace("Friday", "Monday");
+  const changed = expected.replace("Monday", "Tuesday");
+  const files = [original, expected, current, changed];
+  const local = run(files, saved);
+  checkSaved(local, 1);
+  const offset = Buffer.from(expected).indexOf("Monday");
+  assert.ok(local.output.includes("First difference at byte " + (offset + 1) + " on line 5"));
+  assert.doesNotMatch(local.output, /Tuesday|🍏|YAML header differs/);
+  const summary = run(files, [...saved, "--summary"]);
+  checkSaved(summary, 1);
+  assert.doesNotMatch(summary.output, /First difference|Tuesday|🍏/);
+  const short = run([original, expected, current, expected.slice(0, -2)], saved);
+  checkSaved(short, 1);
+  assert.match(short.output, /at the end of the saved file/);
+});
+
+test("the three included rebuild examples use the same approved edit", () => {
+  const get = name => readFileSync(new URL("../samples/" + name + ".md", import.meta.url));
+  const files = [get("PLAN"), get("EDITED"), get("LATEST")];
+  const rebuilt = get("REBUILT");
+  const flags = ["--one-word", ...saved, "--summary"];
+  const header = run([...files, rebuilt], flags);
+  checkSaved(header, 1);
+  assert.match(header.output, /YAML header differs\. The body matches the approved edit\./);
+  const reverted = run([...files, files[2]], flags);
+  checkSaved(reverted, 1);
+  assert.match(reverted.output, /YAML header differs\. The body matches the original\./);
+  checkSaved(run([...files, rebuilt], [...latest, ...flags]), 0);
 });

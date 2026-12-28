@@ -1,6 +1,6 @@
-import { checkboxHint, showComparisonPractice, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
+import { checkboxHint, showSavedDifference, showComparisonPractice, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
-import { checklistExample, isTaskAction, lineBreaks, readInputs, intentMismatch } from "./plan-input.mjs";
+import { checklistExample, isTaskAction, firstDifferentByte, lineBreaks, readInputs, intentMismatch } from "./plan-input.mjs";
 import { changedOneWord, firstParagraph, hasParagraphWord, plainTarget } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
@@ -100,8 +100,7 @@ function compare(stage, expected, actual, summary, editLine, editKind) {
     console.log("PASS", stage);
     return true;
   }
-  let offset = 0;
-  while (offset < target.length && target[offset] === result[offset]) offset++;
+  const offset = firstDifferentByte(target, result);
   const line = lineAt(expected, target.subarray(0, offset).toString().length);
   if (summary) {
     const where = editLine === undefined ? "" : line === editLine ? " on the same line" : " on another line";
@@ -545,10 +544,7 @@ async function main(args, summary) {
   // All inputs are strictly decoded UTF-8. Equality includes the BOM, line endings
   // and, with --latest, the updated header combined with the approved body.
   if (options.persisted !== options.draft) {
-    const hint = options.persisted === source
-      ? "The file still has the unedited body. Check which source your app saved or rebuilt from."
-      : "The bytes differ. Review the saved Markdown against the approved edit and any newer YAML.";
-    console.error("REVIEW saved file.", hint);
+    showSavedDifference(source, options.draft, options.persisted, summary);
     return 1;
   }
   console.log("PASS saved file");
