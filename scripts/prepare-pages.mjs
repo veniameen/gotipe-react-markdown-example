@@ -53,6 +53,14 @@ for (const text of [html.replaceAll("&amp;", "&"), readme]) {
   assert(text.includes("Reports are public"));
 }
 assert(html.includes(plan));
+const thread = "https://github.com/veniameen/gotipe/issues/2";
+const editor = "https://veniameen.github.io/gotipe-vue-headless-example/";
+const separate = 'target="_blank" rel="noopener noreferrer"';
+const offline = `<a href="${editor}#offline" ${separate}>Get the offline editor</a>`;
+assert.equal(html.split(offline).length, 2);
+assert.equal(html.split(`href="${thread}" ${separate}`).length, 2);
+assert(readme.split("\n## ")[0].includes(`(${thread})`));
+
 // Keep the project template portable. Only this public demo has a fixed URL and card.
 const pageTitle = "Two Markdown notes in React · GoTipe";
 const description = "Try a React Markdown editor in your browser. Edit two notes and check the saved YAML front matter, bold text and CRLF or LF line endings.";
@@ -62,7 +70,13 @@ const imageAlt = "GoTipe homepage with the headline “Your editor. Your engine.
 assert.equal(html.split("<title>" + pageTitle + "</title>").length, 2);
 assert.equal(html.split("  </head>").length, 2);
 assert.doesNotMatch(html, /<(?:link|meta)\b[^>]+(?:rel="canonical"|name="description"|property="og:|name="twitter:)/i);
+// Both demos share an origin on Pages. Other hosts open the download instructions
+// because browsers can ignore the download attribute on a cross-origin HTML link.
 const hosted = html
+  .replace(offline, [
+    `<a href="${editor}Open.html" download="Open.html" ${separate}>Download the offline editor</a>`,
+    `(<a href="${editor}Open.html.sha256" ${separate}>SHA-256</a>)`,
+  ].join(" "))
   .replace(title, "React%20Markdown%20on%20GitHub%20Pages")
   .replace(guide + section, guide + tags + section)
   .replace("  </head>", [

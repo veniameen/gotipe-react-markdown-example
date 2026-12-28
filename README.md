@@ -13,9 +13,10 @@ survive. Use sample text only. Reload to reset.
 - **Starting a project?** [Run the Vite example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
 - **Have your own file?** [Edit a copy offline](#check-your-own-markdown-plan) in a desktop browser or [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd) with Node.js.
 
-[Get help with your own app](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=React%20Markdown%20file%20saving).
-What should stay the same after an edit? If you tried it, what happened when
-you reopened the file? Reports are public. Omit private text, file names, paths and credentials.
+**Tried your own file?** [Reply in the GitHub thread](https://github.com/veniameen/gotipe/issues/2)
+with what changed after reopening or where you got stuck. One sentence is enough.
+For a question about saving in React, [get help with your own app](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=React%20Markdown%20file%20saving).
+Reports are public. Omit document text, file names, paths, credentials and personal details.
 
 [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe)
 
