@@ -20,9 +20,10 @@ Reloading discards the draft. The original file stays on disk. This editor
 uses the [Vue example](https://github.com/veniameen/gotipe-vue-headless-example/tree/f6a8a4a5643e70496bdc9449dd3ed07ac4f980dc)
 and includes its license notices.
 
-If you want help, [reply on GitHub](https://github.com/veniameen/gotipe/issues/2)
-when online. Say what you tried and where you got stuck. Replies are public.
-Keep files, paths and private text out of your reply.
+If you want help, sign in to [GitHub](https://github.com/veniameen/gotipe/issues/2)
+or [Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i) when online.
+Say what you tried and where you got stuck. Replies are public.
+Keep documents, file names, paths and private text out of your reply.
 
 ## Check a save in the terminal
 
@@ -169,8 +170,9 @@ bytes must stay the same. You can put `--one-word` after `--latest "../LATEST.md
 for a separate YAML change, or use it with `--stdin --expect "../EXPECTED.md"`.
 Put `--summary` last to hide positions.
 
-Did you catch an extra edit or get stuck? [Tell us on GitHub](https://github.com/veniameen/gotipe/issues/2)
-if you like. Say whether you used a sample or your own file and what happened.
+Did you catch an extra edit? If you want to reply, sign in to
+[GitHub](https://github.com/veniameen/gotipe/issues/2) or [the original Bluesky thread](https://bsky.app/profile/veniameen.bsky.social/post/3n5p3hp744s2t).
+Say whether you used a sample or your own file and what happened after saving.
 Replies are public. Keep names, paths, document text and terminal output private.
 
 ## Check the first line of a new note
@@ -413,8 +415,9 @@ use two saved copies. Keep the diff, Git errors and shell history private.
 `--summary` only controls the checker’s output.
 
 Did the check catch the wrong task in your plan?
-[Leave a comment on GitHub](https://github.com/veniameen/gotipe/issues/2)
-if you’d like. Say what you checked and whether it worked. Replies are public.
+To reply, sign in to [GitHub](https://github.com/veniameen/gotipe/issues/2)
+or [Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
+Say what you checked and whether it worked. Replies are public.
 Leave out names, paths, document text and terminal output.
 
 ## Try your own edit

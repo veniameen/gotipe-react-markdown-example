@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { checklistExample, comparisonExample, firstDifferentByte, isTaskAction, lineBreaks, parts, usage } from "./plan-input.mjs";
 
 const feedbackThread = "https://github.com/veniameen/gotipe/issues/2";
+const wordThread = "https://bsky.app/profile/veniameen.bsky.social/post/3n5p3hp744s2t";
 export const helpLinks = [feedbackThread, "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i"];
 
 // Only suggest bundled paths. The original task line and the reader's file names stay local.
@@ -142,8 +143,9 @@ export function showNextStep(args, status) {
     question = "Is this still the task you meant? If it moved, edit a fresh copy and use --expect.";
   }
   console.error(question);
-  console.error("Optional public reply in the GitHub thread (sign-in required) or on Bluesky.\nOmit file names, paths, private text and credentials.");
-  console.error(helpLinks.join("\n"));
+  console.error("Optional public reply on GitHub or Bluesky (sign-in required).\nOmit file names, paths, private text and credentials.");
+  const destinations = args.includes("--one-word") ? [feedbackThread, wordThread] : helpLinks;
+  console.error(destinations.join("\n"));
 }
 
 export function showHelp() {

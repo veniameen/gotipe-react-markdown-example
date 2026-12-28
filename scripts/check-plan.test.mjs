@@ -1181,3 +1181,31 @@ test("identifies an escaped bracket in the task text using the first differing b
     assert.doesNotMatch(result.output, /indentation|square bracket/);
   }
 });
+
+test("one-word feedback leads back to the original public question only in an interactive terminal", () => {
+  const dir = mkdtempSync(join(tmpdir(), "plan-check-"));
+  const file = join(dir, "private-note.md");
+  const draft = join(dir, "private-note-edit.md");
+  const saved = join(dir, "private-note-saved.md");
+  const word = "https://bsky.app/profile/veniameen.bsky.social/post/3n5p3hp744s2t";
+  try {
+    writeFileSync(file, "A confidential plan.\n");
+    writeFileSync(draft, "A confidential draft.\n");
+    writeFileSync(saved, "A confidential plan.\n");
+    const flags = [file, "--expect", draft, "--one-word"];
+    for (const [args, status] of [[flags, 0], [[...flags, "--saved", saved], 1]]) {
+      const result = terminal(args);
+      assert.equal(result.status, status);
+      assert.deepEqual(result.stderr.match(/https?:\/\/\S+/g), [helpLinks[0], word]);
+      assert.match(result.stderr, /optional.*public.*GitHub.*Bluesky.*sign.in/i);
+      assert.match(result.stderr, /omit.*paths.*private.*credentials/i);
+      assert.doesNotMatch(result.stdout, /https?:/);
+      for (const quiet of [terminal([...args, "--summary"]), terminal(args, true, false), terminal(args, false, true)]) {
+        assert.equal(quiet.status, status);
+        assert.doesNotMatch(quiet.stdout + quiet.stderr, /https?:/);
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

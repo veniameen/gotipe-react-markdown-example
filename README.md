@@ -13,8 +13,9 @@ survive. Use sample text only. Reload to reset.
 - **Starting a project?** [Run the Vite example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
 - **Have your own file?** [Edit a copy offline](#check-your-own-markdown-plan) in a desktop browser or [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd) with Node.js.
 
-**Tried your own file?** [Reply in the GitHub thread](https://github.com/veniameen/gotipe/issues/2)
-with what changed after reopening or where you got stuck. One sentence is enough.
+**Tried your own file?** Sign in to [reply on GitHub](https://github.com/veniameen/gotipe/issues/2)
+or [Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
+One sentence about what changed after reopening or where you got stuck is enough.
 For a question about saving in React, [get help with your own app](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=React%20Markdown%20file%20saving).
 Reports are public. Omit document text, file names, paths, credentials and personal details.
 
@@ -316,9 +317,9 @@ Press Ctrl+S or Cmd+S and save `plan-copy.md` under a new name. In the same tab,
 choose the saved copy. Look for **One byte changed** and check the line number.
 Reloading discards the draft. The original stays on disk.
 
-Did the right line change? [One sentence on GitHub](https://github.com/veniameen/gotipe/issues/2)
-helps us check. Say if you tried a sample. Replies are public. Leave out the
-document, paths and private text.
+Did the right line change? You can sign in to reply on [GitHub](https://github.com/veniameen/gotipe/issues/2)
+or [Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i). Say if you tried a sample.
+Replies are public. Leave out the document, file names, paths and private text.
 
 **To check a save in memory with Node.js**, try one file or [compare two copies](#replay-your-own-edit).
 Only changing a status? [Check one word in your draft](#check-one-word-in-your-draft).
@@ -700,8 +701,9 @@ use two saved copies. Keep the diff, Git errors and shell history private.
 `--summary` only controls the checker’s output.
 
 Did the check catch the wrong task in your plan?
-[Leave a comment on GitHub](https://github.com/veniameen/gotipe/issues/2)
-if you’d like. Say what you checked and whether it worked. Replies are public.
+To reply, sign in to [GitHub](https://github.com/veniameen/gotipe/issues/2)
+or [Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
+Say what you checked and whether it worked. Replies are public.
 Leave out names, paths, document text and terminal output.
 
 ### Check one word in your draft
@@ -755,8 +757,9 @@ bytes must stay the same. You can put `--one-word` after `--latest "../LATEST.md
 for a separate YAML change, or use it with `--stdin --expect "../EXPECTED.md"`.
 Put `--summary` last to hide positions.
 
-Did you catch an extra edit or get stuck? [Tell us on GitHub](https://github.com/veniameen/gotipe/issues/2)
-if you like. Say whether you used a sample or your own file and what happened.
+Did you catch an extra edit? If you want to reply, sign in to
+[GitHub](https://github.com/veniameen/gotipe/issues/2) or [the original Bluesky thread](https://bsky.app/profile/veniameen.bsky.social/post/3n5p3hp744s2t).
+Say whether you used a sample or your own file and what happened after saving.
 Replies are public. Keep names, paths, document text and terminal output private.
 
 ### Isolate one edit in a preview

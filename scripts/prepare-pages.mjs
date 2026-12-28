@@ -59,7 +59,9 @@ const separate = 'target="_blank" rel="noopener noreferrer"';
 const offline = `<a href="${editor}#offline" ${separate}>Get the offline editor</a>`;
 assert.equal(html.split(offline).length, 2);
 assert.equal(html.split(`href="${thread}" ${separate}`).length, 2);
-assert(readme.split("\n## ")[0].includes(`(${thread})`));
+const planReply = "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i";
+assert.equal(html.split(`href="${planReply}" ${separate}`).length, 2);
+for (const url of [thread, planReply]) assert(readme.split("\n## ")[0].includes(`(${url})`));
 
 // Keep the project template portable. Only this public demo has a fixed URL and card.
 const pageTitle = "Two Markdown notes in React · GoTipe";

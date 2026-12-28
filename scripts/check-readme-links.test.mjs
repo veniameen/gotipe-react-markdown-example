@@ -80,5 +80,27 @@ test("the one-word permalink starts with a runnable example and leads to a priva
     assert.ok(instructions.includes("PASS one word on line 1") && instructions.includes("SKIP edit"));
     assert.ok(instructions.includes("](#did-the-edit-survive-a-rebuild)") && guide.includes(" Did the edit survive a rebuild?"));
     assert.ok(instructions.includes("](https://github.com/veniameen/gotipe/issues/2)") && instructions.includes("public"));
+    assert.ok(instructions.includes("](https://bsky.app/profile/veniameen.bsky.social/post/3n5p3hp744s2t)"), path);
+    assert.ok(!instructions.includes("](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i)"), path);
+    assert.match(instructions, /sign in/i);
+    assert.match(instructions, /sample or your own file/);
+    assert.match(instructions, /document text and terminal output private/);
+  }
+});
+
+test("the first screen and both downloads offer a public reply without a GitHub account", async () => {
+  const post = "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i";
+  const demo = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const section = demo.split('id="root"')[1].split('React guide')[0];
+  const link = 'href="' + post + '" target="_blank" rel="noopener noreferrer"';
+  assert.equal(section.split(link).length, 2);
+  assert.match(section, /Reports are public/);
+  assert.match(section, /sign in/i);
+  for (const path of ["../README.md", "./offline.md"]) {
+    const guide = await readFile(new URL(path, import.meta.url), "utf8");
+    const start = guide.split("\n## ")[path === "../README.md" ? 0 : 1];
+    assert.ok(start.includes("](" + post + ")"), path);
+    assert.match(start, /public/i);
+    assert.match(start, /sign in/i);
   }
 });
