@@ -270,7 +270,7 @@ For an app you already have, [add just the file component](#use-markdownfile-in-
 
 See the [React guide](https://gotipe.com/docs/frameworks/react/?utm_source=github&utm_medium=referral&utm_campaign=react_markdown_example#run-a-react-markdown-editor-in-vite)
 and the [limits of source preservation](https://gotipe.com/docs/conversion/markdown/#limits).
-For a ready interface with the slash menu and block handles, see the separately licensed
+For a ready interface with the slash menu and block handles, see
 [PageEditor](https://gotipe.com/docs/ui/page-editor/).
 
 [Report the sample result on GitHub](https://github.com/veniameen/gotipe/issues/new?template=example_result.yml&title=React%20Vite%20Markdown%20round%20trip).
