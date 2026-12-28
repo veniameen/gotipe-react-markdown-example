@@ -38,6 +38,36 @@ function onlyLineEndingsDiffer(left, right) {
   return left.replaceAll("\r\n", "\n") === right.replaceAll("\r\n", "\n");
 }
 
+// GoTipe preserves raw fences, including Markdown between two dividers.
+// Limit this hint to plain metadata fields. Leave complex or incomplete input
+// to the ordinary diff hints. Never change which edits are eligible for replay.
+function simpleHeader(frontMatter) {
+  const lines = frontMatter.trimEnd().split(/\r\n|\n|\r/).slice(1, -1);
+  const keys = new Set();
+  for (const line of lines) {
+    if (/^[ \t]*(?:#|$)/.test(line)) continue;
+    const field = /^([\p{L}\d_][\p{L}\p{M}\d_.-]*):[ \t]+(\S.*)$/u.exec(line.trimEnd());
+    if (!field || keys.has(field[1])) return false;
+    const value = field[2];
+    if (!/^(?:"[^"\\]*"|'[^']*')$/.test(value) &&
+        (!/^[\p{L}\d_][\p{L}\p{M}\d_.:+/ -]*$/u.test(value) || /:(?: |$)/.test(value))) return false;
+    keys.add(field[1]);
+  }
+  return keys.size > 0;
+}
+
+export function draftHeaderHint(snapshot, draft) {
+  const { text, bom, frontMatter } = snapshot;
+  if (!frontMatter || draft.startsWith(bom + frontMatter) || !simpleHeader(frontMatter)) return;
+  const edited = parts(draft);
+  if (!simpleHeader(edited.frontMatter)) return;
+  const body = text.slice(bom.length + frontMatter.length);
+  const where = "The YAML header already differs in the draft. ";
+  return where + (body === edited.body
+    ? "The body is unchanged."
+    : "The body also changed. Try the body edit alone on a fresh copy. Use --saved to check the rebuilt file.");
+}
+
 function bodyDifference(source, approved, actual) {
   if (actual === approved) return "The body matches the approved edit. Review the file header before using this copy.";
   const original = parts(source).body;

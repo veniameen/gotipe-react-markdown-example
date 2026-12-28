@@ -1,4 +1,4 @@
-import { checkboxHint, showSavedDifference, showComparisonPractice, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
+import { checkboxHint, draftHeaderHint, showSavedDifference, showComparisonPractice, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
 import { checklistExample, isTaskAction, firstDifferentByte, lineBreaks, readInputs, intentMismatch } from "./plan-input.mjs";
 import { changedOneWord, firstParagraph, hasParagraphWord, plainTarget } from "./plain-text.mjs";
@@ -307,9 +307,6 @@ function skippedEditHint(parsed, draft, changedAt) {
     const option = source.startsWith("\ufeff") ? "with" : "without";
     return `The byte order mark changed. Save the copy as UTF-8 ${option} BOM.`;
   }
-  if (!parsed.doc.blocks.length) {
-    return "Keep the original header and blank lines. Append a single plain line without formatting.";
-  }
   if (/[\r\n]$/.test(source) !== /[\r\n]$/.test(draft)) {
     return /[\r\n]$/.test(source)
       ? "Restore the missing final newline in the copy."
@@ -321,21 +318,28 @@ function skippedEditHint(parsed, draft, changedAt) {
   const before = source.matchAll(line);
   const after = draft.matchAll(line);
   let changedLines = 0;
+  let differentCount = false;
   let firstEndingChange;
   for (;;) {
     const a = before.next().value;
     const b = after.next().value;
     if (!a || !b) {
-      if (a || b) return "The line count changed. Keep the same lines and edit one paragraph or list item.";
+      differentCount = Boolean(a || b);
       break;
     }
     if (a[1] !== b[1]) changedLines++;
-    if (a[2] !== b[2]) firstEndingChange ??= a[2];
+    if (a[2] && b[2] && a[2] !== b[2]) firstEndingChange ??= a[2];
   }
   if (firstEndingChange) {
     const name = { "\r\n": "CRLF", "\n": "LF", "\r": "CR" }[firstEndingChange];
     return `Keep the original line endings. The first changed one was ${name}.`;
   }
+  const header = draftHeaderHint(parsed.snapshot, draft);
+  if (header) return header;
+  if (!parsed.doc.blocks.length) {
+    return "Keep the original header and blank lines. Append a single plain line without formatting.";
+  }
+  if (differentCount) return "The line count changed. Keep the same lines and edit one paragraph or list item.";
   if (changedLines > 1) return "Text changed on multiple lines. Change plain text on just one line.";
   if (readOnlyListAt(parsed, changedAt)) {
     return "This list is read-only in GoTipe. Try --roundtrip to check it unchanged. " +

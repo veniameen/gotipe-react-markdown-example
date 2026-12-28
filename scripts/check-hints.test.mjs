@@ -139,3 +139,57 @@ test("review an unexpected bracket escape when the file contains a link definiti
   const review = check(text, ["--summary"], text.replace("Friday", "Monday"), 1);
   assert.match(review, /REVIEW paragraph wording first unexpected difference on the same line/);
 });
+
+test("locates a header change in the draft without exposing the field or the changed line", () => {
+  const source = "\ufeff---\r\nsecretKey: 0042\r\n---\r\n\r\nСрок Friday 🍏.\r\n";
+  const header = source.replace("0042", "0043");
+  const both = header.replace("Friday", "Monday");
+  for (const flags of [[], ["--one-word"], ["--one-word", "--summary"]]) {
+    for (const copy of [header, header.replace("---\r\n\r\n", "newField: confidential\r\n...\r\n\r\n"),
+      both, both.replace("secretKey", "# Глава\r\nsecretKey")]) {
+      const result = check(source, flags, copy, 2);
+      assert.match(result, /SKIP edit\. The YAML header already differs in the draft\./);
+      assert.match(result, copy.includes("Monday") ? /The body also changed\./ : /The body is unchanged\./);
+      assert.doesNotMatch(result, /secretKey|newField|0043|PASS one word|PASS saved file/);
+    }
+  }
+});
+
+test("encoding and newline hints take precedence over a header change", () => {
+  const source = "---\ntitle: confidential\n---\n\nShip Friday.\n";
+  const both = source.replace("confidential", "hidden").replace("Friday", "Monday");
+  for (const [copy, reason] of [
+    ["\ufeff" + both, /byte order mark/],
+    [both.replaceAll("\n", "\r\n"), /line endings/],
+    [both.slice(0, -1), /missing final newline/],
+  ]) {
+    const result = check(source, ["--one-word"], copy, 2);
+    assert.match(result, reason);
+    assert.doesNotMatch(result, /hidden|YAML|body also changed/);
+  }
+});
+
+test("keep general edit hints for dividers, incomplete fences and ambiguous front matter", () => {
+  for (const source of [
+    "Friday.\n\n---\n\nconfidential\n---\n",
+    "---\nconfidential\n---\n\nFriday.\n",
+    "---\ntitle: confidential\n\nFriday.\n",
+    "---\ntitle: [confidential\n---\n\nFriday.\n",
+    "---\ntitle: confidential\ntitle: invalid\n---\n\nFriday.\n",
+    "---\ntitle: confidential\n---\n\nFriday.\n",
+  ]) {
+    const copy = source.replace("confidential", "hidden").replace("Friday", "Monday")
+      .replace("title: hidden\n---", "title: hidden\n--");
+    const result = check(source, ["--one-word", "--summary"], copy, 2);
+    assert.match(result, /SKIP edit\./);
+    assert.doesNotMatch(result, /YAML|body also changed|hidden/);
+  }
+});
+
+test("a removed field keeps the body boundary even without a final newline", () => {
+  const source = "---\ntitle: confidential\nstatus: 'pending review'\n---\nFriday.";
+  const draft = source.replace("status: 'pending review'\n", "");
+  const result = check(source, ["--summary"], draft, 2);
+  assert.match(result, /YAML header already differs in the draft\. The body is unchanged\./);
+  assert.doesNotMatch(result, /title|status|pending review|line endings/);
+});

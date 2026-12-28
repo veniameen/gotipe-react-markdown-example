@@ -473,8 +473,19 @@ node scripts/check-plan.mjs samples/BEFORE.md --expect samples/DRAFT.md --one-wo
 ```
 
 Expect `REVIEW saved file` and exit 1. The body matches. The header differs.
-If the extra second had already been in the draft alongside the new weekday,
-you would get `SKIP edit` and exit 2 instead.
+
+Did the draft already contain the extra second? Treat `BUILD.md` as the
+agent’s reply and compare it directly with the original.
+
+```sh
+node scripts/check-plan.mjs samples/BEFORE.md --expect samples/BUILD.md --one-word --summary
+```
+
+Look for `SKIP edit` and `The YAML header already differs in the draft.`
+The checker exits with code 2 before replaying the edit. In this example
+both the header and the body changed. If you see this on your own file,
+review the header in the draft first. Keep the original, draft and build
+output separate. The checker never decides which timestamp to keep.
 
 For your own Markdown, replace the three paths with separate UTF-8 files
 up to 1 MiB each. Quote paths that contain spaces. Use the first command

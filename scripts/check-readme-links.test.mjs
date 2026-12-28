@@ -127,7 +127,10 @@ test("the public React page and both guides run the same offline timestamp compa
     const guide = await read(file);
     const example = guide.split(/^#{2,3} Catch an extra second after a rebuild$/m)[1]?.split(/^#{2,3} /m)[0];
     assert.ok(example, file);
-    assert.deepEqual([...example.matchAll(/```sh\n([^\n]+)\n```/g)].map(m => m[1]), expected);
+    const early = pair.replace("samples/DRAFT.md", "samples/BUILD.md") + " --summary";
+    const commands = [...example.matchAll(/```sh\n([^\n]+)\n```/g)].map(m => m[1]);
+    assert.deepEqual(commands, [...expected, early]);
+    assert.ok(example.includes("The YAML header already differs in the draft."));
     for (const name of ["BEFORE", "DRAFT", "BUILD"]) assert.ok(example.includes("](samples/" + name + ".md)"));
     assert.match(example, /REVIEW saved file/);
     assert.match(example, /SKIP edit/);

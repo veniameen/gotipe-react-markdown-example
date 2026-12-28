@@ -507,6 +507,12 @@ test("the first-use example finds exactly one extra second after a rebuild", () 
   checkSaved(run([original, approved, current, approved], flags), 0);
   const early = run([original, output], ["--one-word", "--summary"]);
   assert.equal(early.status, 2, early.output);
-  assert.match(early.output, /SKIP edit/);
-  assert.doesNotMatch(early.output, /PASS one word|PASS reopen|Sam|18:00/);
+  assert.match(early.output, /SKIP edit\. The YAML header already differs in the draft\. The body also changed\./);
+  assert.match(early.output, /Try the body edit alone on a fresh copy\. Use --saved to check the rebuilt file\./);
+  assert.doesNotMatch(early.output, /PASS one word|PASS reopen|Sam|updated|18:00|\d/);
+  const matching = run([original, output, current, output], flags);
+  assert.equal(matching.status, 2);
+  assert.match(matching.output, /SKIP edit\. The YAML header already differs in the draft\./);
+  assert.match(matching.output, /Saved bytes match the expected output\. The edit was not verified\./);
+  assert.doesNotMatch(matching.output, /PASS one word|PASS saved file|REVIEW saved file|Sam|updated|18:00|\d/);
 });
