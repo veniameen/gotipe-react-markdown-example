@@ -32,19 +32,32 @@ export function showComparisonPractice(args) {
 
 // Called only after a successful replay and a failed whole-file comparison.
 // Use GoTipe's raw boundaries, so an extra line after the fence is a body change.
+// Only explain a byte mismatch. A CRLF/LF conversion still needs review.
+function onlyLineEndingsDiffer(left, right) {
+  if (left === right || /\r(?!\n)/.test(left) || /\r(?!\n)/.test(right)) return false;
+  return left.replaceAll("\r\n", "\n") === right.replaceAll("\r\n", "\n");
+}
+
+function bodyDifference(source, approved, actual) {
+  if (actual === approved) return "The body matches the approved edit. Review the file header before using this copy.";
+  const original = parts(source).body;
+  if (actual === original) return "The body matches the original. Check which source supplied the unedited body.";
+  if (onlyLineEndingsDiffer(actual, approved)) return "Only line endings differ from the approved body.";
+  if (onlyLineEndingsDiffer(actual, original)) return "Only line endings differ from the original body.";
+  return "The body differs from both the original and the approved edit. Review the full diff.";
+}
+
 export function showSavedDifference(source, expected, saved, summary) {
   const approved = parts(expected);
   const actual = parts(saved);
   const hints = [];
   if (actual.bom !== approved.bom) hints.push("The byte order mark differs.");
-  if (actual.frontMatter !== approved.frontMatter) hints.push("The YAML header differs.");
-  if (actual.body === approved.body) {
-    hints.push("The body matches the approved edit. Review the file header before using this copy.");
-  } else if (actual.body === parts(source).body) {
-    hints.push("The body matches the original. Check which source supplied the unedited body.");
-  } else {
-    hints.push("The body differs from both the original and the approved edit. Review the full diff.");
+  if (actual.frontMatter !== approved.frontMatter) {
+    hints.push(onlyLineEndingsDiffer(actual.frontMatter, approved.frontMatter)
+      ? "Only line endings differ in the YAML header."
+      : "The YAML header differs.");
   }
+  hints.push(bodyDifference(source, approved.body, actual.body));
   console.error("REVIEW saved file.", hints.join(" "));
   if (summary) return;
 

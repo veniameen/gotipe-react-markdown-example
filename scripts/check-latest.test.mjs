@@ -397,7 +397,8 @@ test("distinguish a changed BOM, body line endings and an incomplete header", ()
   assert.doesNotMatch(marker.output, /YAML header differs/);
   const changed = run([...files, "\ufeff" + draft.replaceAll("\n", "\r\n")], saved);
   checkSaved(changed, 1);
-  assert.match(changed.output, /byte order mark differs\. The YAML header differs\. The body differs from both/);
+  assert.match(changed.output, /byte order mark differs\. Only line endings differ in the YAML header\./);
+  assert.match(changed.output, /Only line endings differ from the approved body\./);
   const incomplete = run([...files, draft.replace("\n---\n", "\n")], saved);
   checkSaved(incomplete, 1);
   assert.doesNotMatch(incomplete.output, /body matches the approved edit/);
@@ -433,4 +434,37 @@ test("the three included rebuild examples use the same approved edit", () => {
   checkSaved(reverted, 1);
   assert.match(reverted.output, /YAML header differs\. The body matches the original\./);
   checkSaved(run([...files, rebuilt], [...latest, ...flags]), 0);
+});
+
+test("LF and CRLF still require review when the approved wording survived", () => {
+  const convert = (text) => text.replaceAll("\n", "\r\n");
+  for (const [source, edit, output] of [
+    [base, draft, convert(draft)],
+    [convert(base), convert(draft), draft],
+  ]) {
+    const result = run([source, edit, current, output], ["--one-word", ...saved, "--summary"]);
+    checkSaved(result, 1);
+    assert.match(result.output, /Only line endings differ in the YAML header\./);
+    assert.match(result.output, /Only line endings differ from the approved body\./);
+  }
+});
+
+test("a new header and line endings can accompany either version of the body", () => {
+  for (const [word, version] of [["Monday", "approved"], ["Friday", "original"]]) {
+    const rebuilt = current.replace("Friday", word).replaceAll("\n", "\r\n");
+    const result = run([base, draft, current, rebuilt], ["--one-word", ...saved, "--summary"]);
+    checkSaved(result, 1);
+    assert.match(result.output, /YAML header differs\./);
+    assert.ok(result.output.includes("Only line endings differ from the " + version + " body."));
+  }
+});
+
+test("line ending hints never excuse an extra word, missing newline or extra space", () => {
+  for (const changed of [draft.trimEnd(), draft.replace("Monday", "Tuesday"), draft + " "]) {
+    const rebuilt = changed.replaceAll("\n", "\r\n");
+    const result = run([base, draft, current, rebuilt], ["--one-word", ...saved, "--summary"]);
+    checkSaved(result, 1);
+    assert.match(result.output, /The body differs from both/);
+    assert.doesNotMatch(result.output, /line endings differ from the|Tuesday/);
+  }
 });

@@ -480,6 +480,11 @@ node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --one-word --sa
   check the source the generator reads, correct it there and rebuild.
   A missing file or a link to an input file stops the check (exit 2).
 
+If your build converts LF to CRLF or back, the report can still tell you
+which wording survived. “Only line endings differ from the approved body”
+means the edit survived. “Only line endings differ from the original body”
+means it was lost. Check the YAML header separately. Both cases keep exit 1.
+
 **Try a rebuild with the included files.** The meeting moved from 16:30 to
 17:00. Your edit changes “Update the schedule” to “Confirm the schedule”.
 Which change made it into the [rebuilt plan](samples/REBUILT.md)?
