@@ -54,6 +54,25 @@ jobs:
       - name: Verify the original demo and prepare its notices
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: node scripts/prepare-pages.mjs
+      - name: Check out the MIT React editor
+        if: github.repository == 'veniameen/gotipe-react-markdown-example'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: veniameen/gotipe
+          ref: b377a3dd68239a802425350b653c5570e1b992f6
+          sparse-checkout: examples/vite-react
+          path: .react-source
+          persist-credentials: false
+      - name: Build and verify the React file editor
+        if: github.repository == 'veniameen/gotipe-react-markdown-example'
+        run: |
+          cp .github/ready-editor/package-lock.json .react-source/examples/vite-react/
+          (
+            cd .react-source/examples/vite-react
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm run build -- --base=./
+          )
+          node .github/ready-editor/package.mjs
       - name: Upload static demo
         if: github.repository == 'veniameen/gotipe-react-markdown-example' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4

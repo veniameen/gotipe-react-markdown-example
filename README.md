@@ -1,5 +1,12 @@
 # React Markdown editor with GoTipe and Vite
 
+[**Open a local file in React**](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown)
+in a desktop browser. No install or sign-in required. Press **Ctrl+O** and choose a trusted
+UTF-8 `.md` file up to 1 MiB. Change a word or tick a task. **Ctrl+S** downloads a separate
+copy. Reopen `note-copy.md` with **Ctrl+O** and compare it with the original. Use **⌘** instead
+of Ctrl on a Mac. The editor works locally and skips external images. A link you follow can
+open another site. [Run the same starter locally](https://github.com/veniameen/gotipe/tree/main/examples/vite-react#open-a-markdown-file).
+
 [**Edit two notes in your browser**](https://veniameen.github.io/gotipe-react-markdown-example/).
 Type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
 return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings.
