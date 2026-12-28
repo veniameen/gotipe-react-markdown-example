@@ -516,3 +516,48 @@ test("the first-use example finds exactly one extra second after a rebuild", () 
   assert.match(matching.output, /Saved bytes match the expected output\. The edit was not verified\./);
   assert.doesNotMatch(matching.output, /PASS one word|PASS saved file|REVIEW saved file|Sam|updated|18:00|\d/);
 });
+
+test("a skipped draft can still reveal which header and body survived the build", () => {
+  const source = "---\nupdated: 2026-12-27T18:00:00Z\n---\n\nShip Friday.\n";
+  const edit = source.replace("Friday", "Monday");
+  const changed = edit.replace("18:00:00Z", "18:00:01Z");
+  for (const [file, header, text] of [
+    [edit, "matches the original", "matches the draft"],
+    [changed, "matches the draft", "matches the draft"],
+    [changed.replace("Monday", "Friday"), "matches the draft", "matches the original"],
+    [source, "matches the original", "matches the original"],
+    [changed.replace("01Z", "02Z").replace("Monday", "Tuesday"), "differs from both", "differs from both"],
+  ]) {
+    const result = run([source, changed, current, file], ["--one-word", ...saved, "--summary"]);
+    checkSaved(result, 2);
+    assert.match(result.output, /SKIP edit\. The YAML header already differs in the draft\. The body also changed\./);
+    assert.ok(result.output.includes("The saved YAML header " + header), result.output);
+    assert.ok(result.output.includes("The saved body " + text), result.output);
+    assert.match(result.output, /The edit was not verified\./);
+    assert.doesNotMatch(result.output, /--saved|approved|PASS one word|PASS reopen|REVIEW saved|updated|Tuesday|\d/);
+  }
+});
+
+test("a skipped header comparison keeps BOM and line endings separate from content", () => {
+  const changed = newer + draft.slice(initial.length);
+  const output = "\ufeff" + draft.replaceAll("\n", "\r\n");
+  const result = run([base, changed, current, output], [...saved, "--summary"]);
+  checkSaved(result, 2);
+  assert.match(result.output, /byte order mark differs/);
+  assert.match(result.output, /Only line endings differ between the saved YAML header and the original\./);
+  assert.match(result.output, /Only line endings differ between the saved body and the draft\./);
+  assert.doesNotMatch(result.output, /--saved|approved|matches the draft|matches the original/);
+  const same = run([base, current, current, base], saved);
+  checkSaved(same, 2);
+  assert.match(same.output, /The saved body matches both the original and the draft\./);
+});
+
+test("avoid guessing which parts survived a skipped edit with an ambiguous saved header", () => {
+  const changed = newer + draft.slice(initial.length);
+  for (const file of ["", body, "---\nkey: [broken\n---\n" + body, "---\nkey: hidden\n" + body]) {
+    const result = run([base, changed, current, file], ["--one-word", ...saved, "--summary"]);
+    checkSaved(result, 2);
+    assert.match(result.output, /Saved bytes differ from the expected output\. The edit was not verified\./);
+    assert.doesNotMatch(result.output, /--saved|approved|saved YAML header|saved body|broken|hidden/);
+  }
+});

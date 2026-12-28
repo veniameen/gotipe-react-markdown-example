@@ -56,16 +56,36 @@ function simpleHeader(frontMatter) {
   return keys.size > 0;
 }
 
-export function draftHeaderHint(snapshot, draft) {
+// A skipped replay has no approved version. Describe the saved bytes against
+// each input independently, even if a build kept the draft body but reverted its header.
+function savedPart(label, original, draft, actual) {
+  if (actual === original && actual === draft) return `The saved ${label} matches both the original and the draft.`;
+  if (actual === original) return `The saved ${label} matches the original.`;
+  if (actual === draft) return `The saved ${label} matches the draft.`;
+  if (onlyLineEndingsDiffer(actual, original)) return `Only line endings differ between the saved ${label} and the original.`;
+  if (onlyLineEndingsDiffer(actual, draft)) return `Only line endings differ between the saved ${label} and the draft.`;
+  return `The saved ${label} differs from both the original and the draft.`;
+}
+
+export function draftHeaderHint(snapshot, draft, persisted) {
   const { text, bom, frontMatter } = snapshot;
   if (!frontMatter || draft.startsWith(bom + frontMatter) || !simpleHeader(frontMatter)) return;
   const edited = parts(draft);
   if (!simpleHeader(edited.frontMatter)) return;
   const body = text.slice(bom.length + frontMatter.length);
-  const where = "The YAML header already differs in the draft. ";
-  return where + (body === edited.body
-    ? "The body is unchanged."
-    : "The body also changed. Try the body edit alone on a fresh copy. Use --saved to check the rebuilt file.");
+  const hints = ["The YAML header already differs in the draft.",
+    body === edited.body ? "The body is unchanged." : "The body also changed."];
+  if (persisted === undefined) {
+    if (body !== edited.body) hints.push("Try the body edit alone on a fresh copy. Use --saved to check the rebuilt file.");
+  } else {
+    const saved = parts(persisted);
+    if (bom !== saved.bom) hints.push("The byte order mark differs in the saved file.");
+    if (simpleHeader(saved.frontMatter)) {
+      hints.push(savedPart("YAML header", frontMatter, edited.frontMatter, saved.frontMatter));
+      hints.push(savedPart("body", body, edited.body, saved.body));
+    }
+  }
+  return hints.join(" ");
 }
 
 function bodyDifference(source, approved, actual) {

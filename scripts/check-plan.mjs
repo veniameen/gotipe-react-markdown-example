@@ -296,9 +296,9 @@ function plannedEdit(parsed, draft, index) {
   return { target, from: offset + from, to: offset + to, text, oneWord, spansWords };
 }
 
-// Only diagnose the two inputs after replay was declined. Never normalize
+// Only diagnose the inputs after replay was declined. Never normalize
 // a file to make an edit eligible or include its text in the message.
-function skippedEditHint(parsed, draft, changedAt) {
+function skippedEditHint(parsed, draft, changedAt, persisted) {
   const source = parsed.snapshot.text;
   if (source === draft) {
     return "The files are identical. Use --roundtrip to check a save without edits.";
@@ -334,7 +334,7 @@ function skippedEditHint(parsed, draft, changedAt) {
     const name = { "\r\n": "CRLF", "\n": "LF", "\r": "CR" }[firstEndingChange];
     return `Keep the original line endings. The first changed one was ${name}.`;
   }
-  const header = draftHeaderHint(parsed.snapshot, draft);
+  const header = draftHeaderHint(parsed.snapshot, draft, persisted);
   if (header) return header;
   if (!parsed.doc.blocks.length) {
     return "Keep the original header and blank lines. Append a single plain line without formatting.";
@@ -447,7 +447,7 @@ async function check(source, options = {}, onSkip) {
     if (replay && (!edit || mismatch || (toggle && edit.target.kind !== "checkbox"))) {
       const hint = mismatch || (toggle
         ? (readOnlyListAt(parsed, changedAt) ? "This list is read-only in GoTipe. " : "") + taskHint(parsed, toggle, summary, intent)
-        : skippedEditHint(parsed, reference, changedAt));
+        : skippedEditHint(parsed, reference, changedAt, options.persisted));
       const message = hint ?? copyHint(source, reference, changedAt, summary);
       if (summary) console.log("SKIP edit.", message);
       else console.error("SKIP edit.", message);

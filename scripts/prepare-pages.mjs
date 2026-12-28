@@ -58,9 +58,15 @@ const editor = "https://veniameen.github.io/gotipe-vue-headless-example/";
 const separate = 'target="_blank" rel="noopener noreferrer"';
 const offline = `<a href="${editor}#offline" ${separate}>Get the offline editor</a>`;
 assert.equal(html.split(offline).length, 2);
-assert.equal(html.split(`href="${thread}" ${separate}`).length, 2);
 const planReply = "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i";
-assert.equal(html.split(`href="${planReply}" ${separate}`).length, 2);
+const wordReply = "https://bsky.app/profile/veniameen.bsky.social/post/3n5p3hp744s2t";
+const parts = html.split('<h2 id="check-a-rebuild">');
+assert.equal(parts.length, 2);
+for (const [part, reply, other] of [[parts[0], planReply, wordReply], [parts[1], wordReply, planReply]]) {
+  for (const url of [thread, reply]) assert.equal(part.split(`href="${url}" ${separate}`).length, 2, url);
+  assert(!part.includes(other));
+  assert(part.includes("Reports are public."));
+}
 for (const url of [thread, planReply]) assert(readme.split("\n## ")[0].includes(`(${url})`));
 
 // Keep the project template portable. Only this public demo has a fixed URL and card.

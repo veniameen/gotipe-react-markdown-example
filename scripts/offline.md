@@ -492,6 +492,25 @@ up to 1 MiB each. Quote paths that contain spaces. Use the first command
 if you only have two files. Check the diff to confirm *which* word changed.
 A single change to the wrong word can pass.
 
+**What if the build restores the original timestamp?** Swap the last two
+sample files. Now the agent changed both the day and the timestamp, and the
+build kept Monday but put the timestamp back.
+
+```sh
+node scripts/check-plan.mjs samples/BEFORE.md --expect samples/BUILD.md --one-word --saved samples/DRAFT.md --summary
+```
+
+Look for “The saved YAML header matches the original. The saved body matches the draft.”
+The command still exits with code 2. A matching body cannot verify an edit that
+also changed the header in the draft.
+
+**Where did the first unexpected change appear?** If you want to share the
+result, sign in to [GitHub](https://github.com/veniameen/gotipe/issues/2) or
+[the one-word post on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n5p3hp744s2t).
+One sentence is enough. Say whether you tried a sample or your own file and
+what changed in the draft or the build. Reports are public.
+Leave out file names, paths, document text and terminal output.
+
 ## Did the edit survive a rebuild?
 
 You changed “Ship Friday” to “Ship Monday” in a generated plan. The preview

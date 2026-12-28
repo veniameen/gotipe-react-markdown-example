@@ -118,7 +118,22 @@ test("the public React page and both guides run the same offline timestamp compa
   assert.ok(section.includes('href="' + zip + '.sha256"'));
   assert.match(section, /Node\.js 22, 24 or 26/);
   assert.match(section, /REVIEW saved file/);
-  assert.ok(section.includes('href="#feedback"'));
+  const thread = "https://github.com/veniameen/gotipe/issues/2";
+  const word = "https://bsky.app/profile/veniameen.bsky.social/post/3n5p3hp744s2t";
+  const plan = "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i";
+  const separate = ' target="_blank" rel="noopener noreferrer"';
+  for (const url of [thread, word]) {
+    const link = 'href="' + url + '"' + separate;
+    assert.equal(section.split(link).length, 2, url);
+  }
+  assert.ok(!section.includes('href="#feedback"') && !section.includes(plan));
+  function checkNotice(text) {
+    assert.match(text, /sample or your own file/);
+    assert.match(text, /sign in/i);
+    assert.match(text, /Reports are public[.]/);
+    assert.match(text, /file names, paths, document text and terminal output/);
+  }
+  checkNotice(section.replace(/\s+/g, " "));
   assert.ok(demo.includes('id="feedback"') && demo.includes("a sample or your own file"));
   const pair = "node scripts/check-plan.mjs samples/BEFORE.md --expect samples/DRAFT.md --one-word";
   const expected = [pair + " --summary", pair + " --saved samples/BUILD.md --summary"];
@@ -129,7 +144,13 @@ test("the public React page and both guides run the same offline timestamp compa
     assert.ok(example, file);
     const early = pair.replace("samples/DRAFT.md", "samples/BUILD.md") + " --summary";
     const commands = [...example.matchAll(/```sh\n([^\n]+)\n```/g)].map(m => m[1]);
-    assert.deepEqual(commands, [...expected, early]);
+    const restored = pair.replace("samples/DRAFT.md", "samples/BUILD.md") + " --saved samples/DRAFT.md --summary";
+    assert.deepEqual(commands, [...expected, early, restored]);
+    for (const url of [thread, word]) assert.equal(example.split("](" + url + ")").length, 2, file);
+    assert.ok(!example.includes(plan), file);
+    assert.match(example, /saved YAML header matches the original/i);
+    assert.match(example, /saved body matches the draft/i);
+    checkNotice(example.replace(/\s+/g, " "));
     assert.ok(example.includes("The YAML header already differs in the draft."));
     for (const name of ["BEFORE", "DRAFT", "BUILD"]) assert.ok(example.includes("](samples/" + name + ".md)"));
     assert.match(example, /REVIEW saved file/);
