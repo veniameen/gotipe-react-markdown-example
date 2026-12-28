@@ -252,6 +252,22 @@ test("a regenerated file can lose the edit even when the editor reopened it", ()
   assert.match(result.output, /PASS reopen/);
 });
 
+test("one second in the YAML distinguishes a draft edit from a later rebuild", () => {
+  const before = "---\nupdated: 2026-12-27T18:00:00Z\n---\n" + body;
+  const approved = before.replace("Friday", "Monday");
+  const rebuilt = approved.replace("18:00:00Z", "18:00:01Z");
+  const flags = ["--one-word", ...saved, "--summary"];
+  checkSaved(run([before, approved, current, approved], flags), 0);
+  const outputChanged = run([before, approved, current, rebuilt], flags);
+  checkSaved(outputChanged, 1);
+  assert.match(outputChanged.output, /PASS reopen/);
+  assert.doesNotMatch(outputChanged.output, /updated:|18:00|Friday|Monday/);
+
+  const draftChanged = run([before, rebuilt], ["--one-word", "--summary"]);
+  assert.equal(draftChanged.status, 2, draftChanged.output);
+  assert.match(draftChanged.output, /SKIP edit/);
+});
+
 test("saved output must match every byte including line endings and the byte order mark", () => {
   for (const text of [draft.trimEnd(), draft.replaceAll("\n", "\r\n"), "\ufeff" + draft, draft + "Unplanned.\n"]) {
     const result = run([base, draft, current, text], [...saved, "--summary"]);

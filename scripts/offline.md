@@ -152,8 +152,15 @@ UTF-8 files up to 1 MiB each. Replace both quoted paths with your own.
 node scripts/check-plan.mjs "../CURRENT.md" --expect "../EXPECTED.md" --one-word
 ```
 
-This replays the edit in memory and leaves both files untouched. If your app
-saves or rebuilds the plan, [compare its output with the approved draft](#did-the-edit-survive-a-rebuild).
+This replays the edit in memory and leaves both files untouched.
+
+**Why did the diff change after a rebuild?** Suppose the draft moves Friday
+to Monday. The build also advances the YAML timestamp by one second.
+The two-file check can pass because it never saw the build output.
+Keep the approved draft. Add `--saved "../REBUILT.md"` after `--one-word`
+to [compare the rebuilt file](#did-the-edit-survive-a-rebuild). That extra
+second gives `REVIEW saved file` (exit 1). If the timestamp already changed
+in the draft alongside the deadline, expect `SKIP edit` (exit 2).
 
 One word here means one existing run of letters and numbers, including
 combining marks, in plain text. A hyphen separates runs. A script without
