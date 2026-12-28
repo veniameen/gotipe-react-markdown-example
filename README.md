@@ -9,7 +9,7 @@ survive. Use sample text only. Reload to reset.
 - **Have a file picker in your app?** [Save a separate copy with one checkbox changed](#check-a-task-in-a-browser-app) and verify it after reopening.
 - **Two tasks have the same label?** [Check which box the agent ticked after the YAML changed](#did-the-agent-check-the-right-box).
 - **Still typing when Save returns?** [Keep the newer draft](#keep-typing-during-a-save) or [check a conflict with an agent](#save-after-an-agent-edits-the-same-plan).
-- **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app).
+- **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app) and [check a change beside bold text](#check-one-edit-inside-a-formatted-paragraph).
 - **Starting a project?** [Run the Vite example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
 - **Have your own file?** [Edit a copy offline](#check-your-own-markdown-plan) in a desktop browser or [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd) with Node.js.
 
@@ -83,6 +83,23 @@ the file, [review both versions](#isolate-one-edit-in-a-preview) and
 Your app handles writing to disk. After a write finishes, reopen a disposable
 copy and [check the saved bytes](https://github.com/veniameen/gotipe/tree/main/examples/markdown-file#did-your-app-save-the-edit).
 See [the limits of source preservation](https://gotipe.com/docs/conversion/markdown/#limits).
+
+### Check one edit inside a formatted paragraph
+
+Use the Markdown source `__Send__ Friday. ` with a space after the period.
+Replace **Friday** with **Sunday** in the editor. Check that `onSave` receives
+`__Send__ Sunday. ` with the original underscores and trailing space. When
+two tasks share a label, tick the second one and check which line changed.
+
+The component tries a single replacement at the source position of the edited
+word or checkbox. It keeps that spelling only if parsing the result reproduces
+the whole document, including nested block IDs, marks and attributes. Edits
+that cross formatting boundaries can still rewrite the surrounding block.
+
+With `@gotipe/core@0.1.6`, Firefox can change the formatting or a neighboring
+space when an input method replaces a selected word. Compare the saved string
+before replacing your original. In the example above, typing the replacement
+one letter at a time kept the original spacing.
 
 ### Undo changes the Markdown source
 
