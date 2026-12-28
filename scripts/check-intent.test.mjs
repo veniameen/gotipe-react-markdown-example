@@ -106,10 +106,20 @@ test("extra edits and invalid task requests never qualify", () => {
   assert.match(run(plan, done, ["--latest", copy, "--check", "4"], 2, { pipe: true }), /Usage:/);
 });
 
-test("requesting the right direction cannot excuse a change to a neighboring row", () => {
+test("checking a duplicate label leaves the neighboring capital X alone", () => {
   const src = "- [X] hidden\n- [ ] hidden\n";
   assert.match(run(src, undefined, ["--check", "1"], 2), /already checked/);
   assert.match(run(src, undefined, ["--uncheck", "1"], 0), /PASS checkbox unchecked on line 1/);
+  const expected = src.replace("[ ]", "[x]");
+  const checked = run(src, undefined, ["--check", "2"], 0, { summary: true });
+  assert.match(checked, /PASS checkbox checked\nPASS reopen and save again/);
+  assert.match(run(src, expected, ["--check", "2"], 0), /PASS checkbox checked on line 2\nPASS reopen/);
+  const altered = expected.replace("[X]", "[x]");
+  assert.match(run(src, altered, ["--check", "2"], 2), /SKIP edit\./);
+});
+
+test("requesting the right direction cannot excuse rewriting a neighboring capital X", () => {
+  const src = "- [X] [hidden][ref]\n- [ ] hidden\n\n[ref]: https://example.com\n";
   const review = run(src, undefined, ["--check", "2"], 1, { summary: true });
   assert.match(review, /REVIEW checkbox checked first unexpected difference on another line/);
 });

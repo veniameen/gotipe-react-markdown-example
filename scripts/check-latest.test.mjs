@@ -318,8 +318,25 @@ test("saved file is a single final option for replay only", () => {
   checkSaved(run(files, [...saved, "--summary"], { expect: false }), 2);
 });
 
-test("saved bytes are reported separately when a word edit moves the bold markers around a link", () => {
+test("a word edit keeps bold outside an adjacent link when the saved copy agrees", () => {
   const opening = initial + "\n**[guide](./private.md)**\nShip Friday.\n";
+  const expected = opening.replace("Friday", "Monday");
+  const moved = expected.replace("**[guide](./private.md)**", "[**guide**](./private.md)");
+  for (const [file, code] of [[expected, 0], [moved, 1], [opening, 1], [expected.trimEnd(), 1]]) {
+    const { output, status } = run([opening, expected, current, file], ["--one-word", ...saved, "--summary"]);
+    assert.equal(status, code, output);
+    assert.match(output, /PASS one word\nPASS reopen and save again/);
+    assert.match(output, code === 0 ? /PASS saved file/ : /REVIEW saved file/);
+    assert.doesNotMatch(output, /guide|private\.md/);
+  }
+  const standalone = run([opening, expected], ["--one-word", "--summary"]);
+  assert.equal(standalone.status, 0, standalone.output);
+  assert.match(standalone.output, /PASS one word\nPASS reopen and save again/);
+  assert.doesNotMatch(standalone.output, /Saved bytes|PASS saved file/);
+});
+
+test("saved bytes are still reported separately when a wiki embed changes on save", () => {
+  const opening = initial + "\nShip Friday. ![[map]]\n";
   const expected = opening.replace("Friday", "Monday");
   const flags = ["--one-word", ...saved, "--summary"];
   for (const [file, verdict] of [[expected, "match"], [opening, "differ from"], [expected.trimEnd(), "differ from"]]) {
@@ -467,4 +484,29 @@ test("line ending hints never excuse an extra word, missing newline or extra spa
     assert.match(result.output, /The body differs from both/);
     assert.doesNotMatch(result.output, /line endings differ from the|Tuesday/);
   }
+});
+
+test("the first-use example finds exactly one extra second after a rebuild", () => {
+  const sample = name => readFileSync(new URL("../samples/" + name + ".md", import.meta.url), "utf8");
+  const original = sample("BEFORE");
+  const approved = sample("DRAFT");
+  const output = sample("BUILD");
+  assert.notEqual(approved, original);
+  assert.notEqual(output, approved);
+  assert.equal(approved, original.replace("Friday", "Monday"));
+  assert.equal(output, approved.replace("18:00:00Z", "18:00:01Z"));
+  const pair = run([original, approved], ["--one-word", "--summary"]);
+  assert.equal(pair.status, 0, pair.output);
+  assert.match(pair.output, /PASS one word\nPASS reopen and save again/);
+  assert.doesNotMatch(pair.output, /saved file|YAML/);
+  const flags = ["--one-word", ...saved, "--summary"];
+  const three = run([original, approved, current, output], flags);
+  checkSaved(three, 1);
+  assert.match(three.output, /REVIEW saved file\. The YAML header differs\. The body matches the approved edit\./);
+  assert.doesNotMatch(three.output, /Sam|updated|18:00|\d/);
+  checkSaved(run([original, approved, current, approved], flags), 0);
+  const early = run([original, output], ["--one-word", "--summary"]);
+  assert.equal(early.status, 2, early.output);
+  assert.match(early.output, /SKIP edit/);
+  assert.doesNotMatch(early.output, /PASS one word|PASS reopen|Sam|18:00/);
 });

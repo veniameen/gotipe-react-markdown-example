@@ -58,8 +58,14 @@ test("source offsets pick the correct duplicate even under a second level of tas
   assert.match(tryEdit(plan, plan.replaceAll("[ ]", "[x]"), 2), /SKIP/);
 });
 
-test("normalizing the indentation must be reported on a real toggle and replay", () => {
+test("a four-space subtask keeps the original indentation on toggle and replay", () => {
   const plan = "- [ ] Ship\n    - [ ] Verify\n";
+  assert.match(tryEdit(plan, 2, 0), /PASS checkbox toggle on line 2/);
+  assert.match(tryEdit(plan, plan.replace("[ ] Verify", "[x] Verify"), 0, true), /PASS checkbox toggle/);
+});
+
+test("a reference link in the parent can still cause an indentation change", () => {
+  const plan = "- [ ] [Ship][ref]\n    - [ ] Verify\n\n[ref]: https://example.com";
   assert.match(tryEdit(plan, 2, 1), /REVIEW checkbox toggle/);
   assert.match(tryEdit(plan, plan.replace("[ ] Verify", "[x] Verify"), 1, true), /REVIEW checkbox toggle/);
 });

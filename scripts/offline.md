@@ -30,6 +30,7 @@ Keep documents, file names, paths and private text out of your reply.
 Use Node.js 22, 24 or 26 in this extracted folder. The checker already contains the
 GoTipe editor and Markdown parser. You can disconnect before you run it.
 No npm install, browser or account is required.
+Did an agent change your draft? [Check the draft and the build separately](#catch-an-extra-second-after-a-rebuild).
 Starting with a blank note? [Check the first line](#check-the-first-line-of-a-new-note).
 Only changing a status? [Check one word in your draft](#check-one-word-in-your-draft).
 Already edited a tracked file? [Check the change against Git](#check-a-change-against-git).
@@ -254,26 +255,22 @@ The checker shows up to five nearby tasks in file order. If the number is past
 the end of the file, it starts at the top. It never picks a different task for
 you. Add `--summary` to hide positions.
 
-**Why did line 1 change when I checked line 2?** You can reproduce this
-with the [two indented tasks](samples/INDENTED.md). Both lines start with
-two spaces. The first task is already checked.
+**Will the other task keep its indentation?** In [the two indented tasks](samples/INDENTED.md),
+both bullets start with two spaces. Only the first task is checked.
 
 ```sh
 node scripts/check-plan.mjs samples/INDENTED.md --roundtrip
 node scripts/check-plan.mjs samples/INDENTED.md --toggle 2
 ```
 
-With `@gotipe/markdown` 0.1.3, the unchanged file passes both saves. The
-second command reports **REVIEW** on line 1 and exits with code 1. Editing
-the second task also removes spaces before the first bullet in memory.
-The checker flags this change in indentation. In a label like `Check [x]`,
-the saved copy may add a backslash before the opening bracket. The hint
-describes the first difference only. Add `--summary` to hide the hint,
-byte offset and line number.
+With `@gotipe/markdown` 0.1.4 both commands pass. The second reports
+`PASS checkbox toggle on line 2` and reopens the result in memory. The spaces
+before both bullets survive. Neither command writes to disk.
 
-Neither command writes to disk. If your app needs an exact diff, keep
-the original until you can verify the edit. The [source fix](https://github.com/veniameen/gotipe/commit/75ff799d418e857e16eb3e3391494abf1925b273)
-landed after 0.1.3.
+In 0.1.3 the second command [lost the indentation](https://github.com/veniameen/gotipe/commit/75ff799d418e857e16eb3e3391494abf1925b273)
+on line 1. A list with a reference link such as `[Ship][ref]` and a separate
+`[ref]: guide.md` definition can still trigger **REVIEW**. Keep the original
+and inspect the diff before saving.
 
 **Can I check a subtask without checking its parent?** In [the release plan](samples/SUBTASKS.md),
 line 5 says “Follow the download link”. Its parent on line 3 is still open.
@@ -347,13 +344,11 @@ including the link, against your edited copy.
 destinations, formatted words or multiline list items give **SKIP** and
 remain unverified.
 
-**Why did the link change when I edited the date?** With Markdown 0.1.3,
-a save can turn `**[the plan](./plan.md)**` into `[**the plan**](./plan.md)`
-in the same paragraph. Both look alike on screen. Run the check again without
-`--summary`. If the first difference matches this pattern, the checker points
-out the moved markers. It still returns **REVIEW**. Keep the original if you
-need an exact edit. The [source fix](https://github.com/veniameen/gotipe/commit/99f29c1f6319c972b762b2376097a2cef79fe8bb)
-is not included in 0.1.3.
+**What happens to bold links?** When you change a nearby date, Markdown
+0.1.4 [keeps the original markers](https://github.com/veniameen/gotipe/commit/99f29c1f6319c972b762b2376097a2cef79fe8bb)
+in the simple case `**[the plan](./plan.md)**`. Version 0.1.3 could save it as
+`[**the plan**](./plan.md)`. Both look alike. If the file also uses reference
+links, inspect the diff. Run without `--summary` to see the first difference.
 
 ## Try the two included files
 
@@ -457,6 +452,34 @@ For a paragraph in the original file, run `node scripts/check-plan.mjs "../PLAN.
 to try one insertion in a paragraph. If the plan has only a task list, the
 checker suggests a checkbox check. Use `node scripts/check-plan.mjs "../PLAN.md" --roundtrip`
 for two saves without typing. Neither check replays the change in your copy.
+
+## Catch an extra second after a rebuild
+
+Use Node.js 22, 24 or 26.
+The checker runs offline. It reads the files and leaves them untouched.
+
+The agent changed Friday to Monday. The build picked up that edit and
+advanced the YAML timestamp from `18:00:00Z` to `18:00:01Z`.
+Compare [the original](samples/BEFORE.md) and [the draft](samples/DRAFT.md).
+
+```sh
+node scripts/check-plan.mjs samples/BEFORE.md --expect samples/DRAFT.md --one-word --summary
+```
+
+All three checks pass. Now include [the file the build wrote](samples/BUILD.md).
+
+```sh
+node scripts/check-plan.mjs samples/BEFORE.md --expect samples/DRAFT.md --one-word --saved samples/BUILD.md --summary
+```
+
+Expect `REVIEW saved file` and exit 1. The body matches. The header differs.
+If the extra second had already been in the draft alongside the new weekday,
+you would get `SKIP edit` and exit 2 instead.
+
+For your own Markdown, replace the three paths with separate UTF-8 files
+up to 1 MiB each. Quote paths that contain spaces. Use the first command
+if you only have two files. Check the diff to confirm *which* word changed.
+A single change to the wrong word can pass.
 
 ## Did the edit survive a rebuild?
 

@@ -65,8 +65,27 @@ test("quotes, fences and mixed lists do not offer a copy", async () => {
   }
 });
 
-test("a rewritten indentation on another line withholds the edited file", async () => {
-  const plan = await openTaskPlan(new Blob([sample("INDENTED")]));
+test("checking an indented row preserves CRLF, the wiki label and the neighboring capital X", async () => {
+  const source = sample("INDENTED");
+  const expected = "  - [X] Read [[guide]]\r\n  - [x] Write the summary\r\n";
+  const plan = await openTaskPlan(new Blob([source]));
+  const result = await plan.setChecked(2, true);
+  assert.equal(result.status, "ready");
+  assert.deepEqual(await bytes(result.copy), Buffer.from(expected));
+  assert.equal(await result.matches(new Blob([expected])), true);
+  for (const altered of [expected.trimStart(), expected.replace("[X]", "[x]")]) {
+    assert.equal(await result.matches(new Blob([altered])), false);
+  }
+  const reopened = await openTaskPlan(result.copy);
+  const undone = await reopened.setChecked(2, false);
+  assert.equal(undone.status, "ready");
+  assert.deepEqual(await bytes(undone.copy), source);
+});
+
+test("losing indentation on a row with a reference link withholds the edited file", async () => {
+  const source = "  - [x] [Read guide][ref]\n  - [ ] Write the summary\n\n[ref]: guide.md\n";
+  const plan = await openTaskPlan(new Blob([source]));
+  assert.deepEqual(plan.tasks, [{ line: 1, checked: true }, { line: 2, checked: false }]);
   assert.deepEqual(await plan.setChecked(2, true), { status: "review", stage: "edit" });
 });
 

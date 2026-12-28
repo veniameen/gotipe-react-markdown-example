@@ -89,8 +89,14 @@ test("the second line alone can supply a plain word in a non-English plan", () =
   check(source, ["--summary"], source.replace("Срок", "Сроки"));
 });
 
-test("an eligible word can still expose a formatting change on save", () => {
+test("the suggested wording edit preserves underscore emphasis", () => {
   const text = "__confidential__ on Friday.";
+  assert.match(check(text, ["--summary"]), /--expect/);
+  check(text, ["--summary"], text.replace("Friday", "Monday"));
+});
+
+test("an eligible word beside a reference link can still expose a formatting change on save", () => {
+  const text = "__confidential__ [see][guide] on Friday.\n\n[guide]: guide.md\n";
   assert.match(check(text, ["--summary"]), /--expect/);
   const review = check(text, ["--summary"], text.replace("Friday", "Monday"), 1);
   assert.match(review, /REVIEW paragraph wording.*on the same line/);
@@ -125,5 +131,11 @@ test("do not infer bracket changes from unrelated edits or override stronger hin
     assert.doesNotMatch(hint, /bracket|backslash/);
   }
   check(text, ["--summary"], text.replace("Next", "Last"));
-  assert.match(check(text, ["--summary"], text.replace("Friday", "Monday"), 1), /REVIEW paragraph wording/);
+  check(text, ["--summary"], text.replace("Friday", "Monday"));
+});
+
+test("review an unexpected bracket escape when the file contains a link definition", () => {
+  const text = "[16:30] Friday.\n\n[other]: other.md\n";
+  const review = check(text, ["--summary"], text.replace("Friday", "Monday"), 1);
+  assert.match(review, /REVIEW paragraph wording first unexpected difference on the same line/);
 });

@@ -111,7 +111,7 @@ const checklists = ["CHECKLIST", "LAUNCH", "MEETING", "SUBTASKS"].map((name) =>
 
 // Also recognize exercises copied into another samples directory.
 function isSample(file) {
-  return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|FRIDAY|MONDAY|MONDAY-JO|PLAN|EDITED|LATEST|REBUILT|RELEASE|CHECKED|UPDATED|GUIDE)\.md$/i.test(resolve(file));
+  return /(?:^|[\\/])samples[\\/](CHECKLIST|LAUNCH|MEETING|INDENTED|SUBTASKS|FRIDAY|MONDAY|MONDAY-JO|BEFORE|DRAFT|BUILD|PLAN|EDITED|LATEST|REBUILT|RELEASE|CHECKED|UPDATED|GUIDE)\.md$/i.test(resolve(file));
 }
 
 function usesSample([file, option, copy, flag, latest]) {

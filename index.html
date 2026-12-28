@@ -19,6 +19,7 @@
       In a.md look for Draft A1, title: Alpha, __Keep this__ and \r\n.
       In b.md look for Draft B2, title: Beta, __Keep that__ and \n.
     </p>
+    <p>Have an agent’s draft already? <a href="#check-a-rebuild">Check it against the saved file</a>.</p>
     <div id="root"></div>
     <p>
       <strong>Have your own Markdown checklist?</strong>
@@ -27,11 +28,11 @@
       and save a separate copy with Ctrl+S or Cmd+S. Select the copy in the same tab.
       Look for <strong>One byte changed</strong>. Is the line number right?
     </p>
-    <p>
-      Did the right task change? To share the result, sign in to
+    <p id="feedback">
+      Did you try a sample or your own file? To share the result, sign in to
       <a href="https://github.com/veniameen/gotipe/issues/2" target="_blank" rel="noopener noreferrer">reply in the GitHub thread</a>
       or <a href="https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i" target="_blank" rel="noopener noreferrer">reply on Bluesky</a>.
-      One sentence about what you tried and what happened is enough.
+      Say what you wanted to keep and what changed after reopening or rebuilding. One sentence is enough.
       Reports are public. Leave out file names, paths, document text, credentials and personal details.
     </p>
     <p>
@@ -39,6 +40,24 @@
       <a href="https://gotipe.com/docs/frameworks/react/#check-your-own-markdown-plan" target="_blank" rel="noopener noreferrer">Check a plan with Node.js</a> ·
       <a href="https://github.com/veniameen/gotipe/issues/new?template=example_result.yml&amp;title=React%20Vite%20Markdown%20round%20trip" target="_blank" rel="noopener noreferrer">Report a sample result</a> ·
       <a href="https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&amp;title=React%20Markdown%20file%20saving" target="_blank" rel="noopener noreferrer">Get help saving files in React</a>
+    </p>
+    <h2 id="check-a-rebuild">Did the build change anything else?</h2>
+    <p>
+      An agent moved a deadline from Friday to Monday. The build also changed a timestamp by one second.
+      <a href="https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip" download>Download the offline checker (ZIP)</a>
+      (<a href="https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256">SHA-256</a>).
+      Extract it and open a terminal in <code>gotipe-markdown-check</code>. Use Node.js 22, 24 or 26.
+    </p>
+    <p>Check the draft first. All three steps should pass.</p>
+    <pre><code>node scripts/check-plan.mjs samples/BEFORE.md --expect samples/DRAFT.md --one-word --summary</code></pre>
+    <p>Now include the rebuilt file.</p>
+    <pre><code>node scripts/check-plan.mjs samples/BEFORE.md --expect samples/DRAFT.md --one-word --saved samples/BUILD.md --summary</code></pre>
+    <p>
+      Expect <strong>REVIEW saved file</strong> and exit 1. The body matches, but the YAML header changed.
+      To check your own edit, replace the sample paths with paths to your copies. The checker reads them
+      locally and leaves them untouched. Check the diff to see which word changed.
+      <a href="https://github.com/veniameen/gotipe-react-markdown-example#catch-an-extra-second-after-a-rebuild">See the file requirements</a>.
+      <a href="#feedback">Share the outcome without your files</a>.
     </p>
     <script type="module" src="/src/main.tsx"></script>
   </body>

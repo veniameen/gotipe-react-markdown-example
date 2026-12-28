@@ -6,6 +6,7 @@ return to **a.md**. Look for **Draft A1** and **Draft B2** in the saved strings.
 Both YAML titles, the double underscores and the different line endings should
 survive. Use sample text only. Reload to reset.
 
+- **Already have an agent’s draft?** [Find the extra second in a rebuilt file](#catch-an-extra-second-after-a-rebuild). Then compare your own copies offline.
 - **Have a file picker in your app?** [Save a separate copy with one checkbox changed](#check-a-task-in-a-browser-app) and verify it after reopening.
 - **Two tasks have the same label?** [Check which box the agent ticked after the YAML changed](#did-the-agent-check-the-right-box).
 - **Still typing when Save returns?** [Keep the newer draft](#keep-typing-during-a-save) or [check a conflict with an agent](#save-after-an-agent-edits-the-same-plan).
@@ -43,7 +44,7 @@ your components alias. In the example below, change the import to
 the three packages. Keep the import as written.
 
 ```sh
-npm install @gotipe/core@0.1.6 @gotipe/markdown@0.1.3 @gotipe/react@0.1.5
+npm install @gotipe/core@0.1.7 @gotipe/markdown@0.1.4 @gotipe/react@0.1.7
 ```
 
 Save this as `Notes.tsx` next to the component. Render
@@ -98,10 +99,11 @@ word or checkbox. It keeps that spelling only if parsing the result reproduces
 the whole document, including nested block IDs, marks and attributes. Edits
 that cross formatting boundaries can still rewrite the surrounding block.
 
-With `@gotipe/core@0.1.6`, Firefox can change the formatting or a neighboring
-space when an input method replaces a selected word. Compare the saved string
-before replacing your original. In the example above, typing the replacement
-one letter at a time kept the original spacing.
+With `@gotipe/core@0.1.6`, replacing a selection through an input method in
+Firefox could change formatting or a neighboring space. The
+[0.1.7 fix](https://github.com/veniameen/gotipe/blob/v0.1.9/packages/core/CHANGELOG.md)
+preserves adjacent spaces and the first selected character's formatting.
+Compare the saved string before replacing your original.
 
 ### Undo changes the Markdown source
 
@@ -482,26 +484,22 @@ The checker shows up to five nearby tasks in file order. If the number is past
 the end of the file, it starts at the top. It never picks a different task for
 you. Add `--summary` to hide positions.
 
-**Why did line 1 change when I checked line 2?** You can reproduce this
-with the [two indented tasks](samples/INDENTED.md). Both lines start with
-two spaces. The first task is already checked.
+**Will the other task keep its indentation?** In [the two indented tasks](samples/INDENTED.md),
+both bullets start with two spaces. Only the first task is checked.
 
 ```sh
 node scripts/check-plan.mjs samples/INDENTED.md --roundtrip
 node scripts/check-plan.mjs samples/INDENTED.md --toggle 2
 ```
 
-With `@gotipe/markdown` 0.1.3, the unchanged file passes both saves. The
-second command reports **REVIEW** on line 1 and exits with code 1. Editing
-the second task also removes spaces before the first bullet in memory.
-The checker flags this change in indentation. In a label like `Check [x]`,
-the saved copy may add a backslash before the opening bracket. The hint
-describes the first difference only. Add `--summary` to hide the hint,
-byte offset and line number.
+With `@gotipe/markdown` 0.1.4 both commands pass. The second reports
+`PASS checkbox toggle on line 2` and reopens the result in memory. The spaces
+before both bullets survive. Neither command writes to disk.
 
-Neither command writes to disk. If your app needs an exact diff, keep
-the original until you can verify the edit. The [source fix](https://github.com/veniameen/gotipe/commit/75ff799d418e857e16eb3e3391494abf1925b273)
-landed after 0.1.3.
+In 0.1.3 the second command [lost the indentation](https://github.com/veniameen/gotipe/commit/75ff799d418e857e16eb3e3391494abf1925b273)
+on line 1. A list with a reference link such as `[Ship][ref]` and a separate
+`[ref]: guide.md` definition can still trigger **REVIEW**. Keep the original
+and inspect the diff before saving.
 
 **Can I check a subtask without checking its parent?** In [the release plan](samples/SUBTASKS.md),
 line 5 says “Follow the download link”. Its parent on line 3 is still open.
@@ -580,13 +578,11 @@ including the link, against your edited copy.
 destinations, formatted words or multiline list items give **SKIP** and
 remain unverified.
 
-**Why did the link change when I edited the date?** With Markdown 0.1.3,
-a save can turn `**[the plan](./plan.md)**` into `[**the plan**](./plan.md)`
-in the same paragraph. Both look alike on screen. Run the check again without
-`--summary`. If the first difference matches this pattern, the checker points
-out the moved markers. It still returns **REVIEW**. Keep the original if you
-need an exact edit. The [source fix](https://github.com/veniameen/gotipe/commit/99f29c1f6319c972b762b2376097a2cef79fe8bb)
-is not included in 0.1.3.
+**What happens to bold links?** When you change a nearby date, Markdown
+0.1.4 [keeps the original markers](https://github.com/veniameen/gotipe/commit/99f29c1f6319c972b762b2376097a2cef79fe8bb)
+in the simple case `**[the plan](./plan.md)**`. Version 0.1.3 could save it as
+`[**the plan**](./plan.md)`. Both look alike. If the file also uses reference
+links, inspect the diff. Run without `--summary` to see the first difference.
 
 [Ask for help on GitHub](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=Markdown%20instructions)
 or [reply on Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
@@ -872,6 +868,35 @@ Several changes within the same plain text count as one
 replacement from the first difference to the last. A pass covers that replacement
 only. A mismatch beside `__bold__` can mean the installed writer changed the
 underscores to stars.
+
+### Catch an extra second after a rebuild
+
+[Download the checker ZIP](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip) ([SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256)).
+Extract it and open a terminal in `gotipe-markdown-check`. Use Node.js 22, 24 or 26.
+The checker runs offline. It reads the files and leaves them untouched.
+
+The agent changed Friday to Monday. The build picked up that edit and
+advanced the YAML timestamp from `18:00:00Z` to `18:00:01Z`.
+Compare [the original](samples/BEFORE.md) and [the draft](samples/DRAFT.md).
+
+```sh
+node scripts/check-plan.mjs samples/BEFORE.md --expect samples/DRAFT.md --one-word --summary
+```
+
+All three checks pass. Now include [the file the build wrote](samples/BUILD.md).
+
+```sh
+node scripts/check-plan.mjs samples/BEFORE.md --expect samples/DRAFT.md --one-word --saved samples/BUILD.md --summary
+```
+
+Expect `REVIEW saved file` and exit 1. The body matches. The header differs.
+If the extra second had already been in the draft alongside the new weekday,
+you would get `SKIP edit` and exit 2 instead.
+
+For your own Markdown, replace the three paths with separate UTF-8 files
+up to 1 MiB each. Quote paths that contain spaces. Use the first command
+if you only have two files. Check the diff to confirm *which* word changed.
+A single change to the wrong word can pass.
 
 ### Did the edit survive a rebuild?
 

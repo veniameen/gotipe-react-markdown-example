@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { stripVTControlCharacters } from "node:util";
 
 const script = fileURLToPath(new URL("./check-plan.mjs", import.meta.url));
 
@@ -19,6 +18,20 @@ function run(...args) {
   const output = child.stdout + child.stderr;
   assert.doesNotMatch(output, /confidential|private-note|\[\[map\]\]/);
   return { status: child.status, output };
+}
+
+function verified(result, edit, summary = false) {
+  const title = summary ? "GoTipe Markdown [sample / own file]\n" : "";
+  const output = title + "PASS open and save\nPASS " + edit + "\nPASS reopen and save again\n";
+  assert.deepEqual(result, { status: 0, output });
+}
+
+// The writer can preserve an inline link but a reference can still require a full rewrite.
+function withReference(source, line = 1) {
+  const eol = source.includes("\r\n") ? "\r\n" : "\n";
+  const lines = source.split(eol);
+  lines[line - 1] += " [see][private-note]";
+  return [...lines, "", "[private-note]: private-note.md"].join(eol);
 }
 
 function checkFile(source, ...args) {
@@ -179,12 +192,7 @@ test("keeps help links out of samples, errors, incomplete checks, summaries and 
 });
 
 test("checks no-op, one scoped edit and reopen on the built-in release plan", () => {
-  const result = run();
-  assert.equal(result.status, 0);
-  assert.equal(
-    result.output,
-    "PASS open and save\nPASS one insertion on line 10\nPASS reopen and save again\n",
-  );
+  verified(run(), "one insertion on line 10");
 });
 
 test("replays the sample handoff without changing the YAML, table or CRLF", () => {
@@ -201,8 +209,7 @@ test("replays the sample handoff without changing the YAML, table or CRLF", () =
     [run(plan), "one insertion"],
     [run(plan, "--expect", copy), "your edit"],
   ]) {
-    assert.equal(result.status, 0);
-    assert.equal(result.output, `PASS open and save\nPASS ${edit} on line 8\nPASS reopen and save again\n`);
+    verified(result, edit + " on line 8");
   }
   assert.equal(readFileSync(plan, "utf8"), before);
   assert.equal(readFileSync(copy, "utf8"), after);
@@ -299,21 +306,18 @@ test("suggests the exact line of a formatted paragraph, then checks it only by r
   assert.equal(first.status, 2);
   assert.match(first.output, /SKIP edit\..*line 3/);
   assert.doesNotMatch(first.output, /insertion|plan\.md/);
-  const retry = checkFile(text, "3");
-  assert.equal(retry.status, 0);
-  assert.match(retry.output, /PASS one insertion on line 3\nPASS reopen/);
+  verified(checkFile(text, "3"), "one insertion on line 3");
   assert.equal(checkFile(text, "1").status, 2);
 });
 
-test("keeps the plain default and flags changes to formatting on an explicit line", () => {
+test("keeps the plain default and checks formatting on an explicit line", () => {
   const text = "Keep __confidential__\n\nPlain sentence.\n";
-  const first = checkFile(text);
-  assert.equal(first.status, 0);
-  assert.match(first.output, /PASS one insertion on line 3/);
-  const retry = checkFile(text, "1");
+  verified(checkFile(text), "one insertion on line 3");
+  verified(checkFile(text, "1"), "one insertion on line 1");
+  const retry = checkFile(withReference(text), "1");
   assert.equal(retry.status, 1);
-  assert.match(retry.output, /REVIEW one insertion on line 1/);
-  assert.doesNotMatch(retry.output, /PASS reopen/);
+  assert.match(retry.output, /REVIEW one insertion on line 1 first unexpected difference at byte 15 on line 1/);
+  assert.doesNotMatch(retry.output, /guide|PASS reopen/);
 });
 
 test("does not offer or edit text inside markup, a list, a fence or a multiline paragraph", () => {
@@ -361,12 +365,7 @@ function replay(before, after, ...options) {
 test("replays the requested Friday edit beside a link, leaving the other Friday intact", () => {
   const title = "\ufeff---\r\ncode: 0042\r\n---\r\n\r\nShip Friday.\r\n\r\n";
   const plan = title + "Ship Friday. Read [this](./confidential.md).\r\n\r\n- [ ] Check **0042**";
-  const result = replay(plan, plan.replace("Friday. Read", "Monday. Read"));
-  assert.equal(result.status, 0);
-  assert.equal(
-    result.output,
-    "PASS open and save\nPASS your edit on line 7\nPASS reopen and save again\n",
-  );
+  verified(replay(plan, plan.replace("Friday. Read", "Monday. Read")), "your edit on line 7");
 });
 
 test("supports a replacement, insertion or removal in the first plain run", () => {
@@ -377,14 +376,14 @@ test("supports a replacement, insertion or removal in the first plain run", () =
     ["Ship today.", "Ship."],
     ["Ship", "Ship now"],
   ]) {
-    const result = replay(before, after);
-    assert.equal(result.status, 0);
-    assert.match(result.output, /PASS your edit on line 1\nPASS reopen/);
+    verified(replay(before, after), "your edit on line 1");
   }
 });
 
 test("reports extra source changes made by the installed Markdown writer", () => {
-  for (const before of ["Ship Friday. __confidential__", "Ship Friday. ![[map]]", "  Ship Friday."]) {
+  const plain = "Ship Friday. __confidential__";
+  verified(replay(plain, plain.replace("Friday", "Monday")), "your edit on line 1");
+  for (const before of [withReference(plain), "Ship Friday. ![[map]]", "  Ship Friday."]) {
     const result = replay(before, before.replace("Friday", "Monday"));
     assert.equal(result.status, 1);
     assert.match(result.output, /REVIEW your edit on line 1 first unexpected difference at byte/);
@@ -403,9 +402,7 @@ test("replays one plain segment in a wrapped paragraph without moving a line bre
     ["Plan\nCheck it.", "Plan\nCheck it again.", 2],
   ]) {
     const result = replay(before, after);
-    assert.equal(result.status, 0, result.output);
-    assert.equal(result.output,
-      "PASS open and save\nPASS your edit on line " + line + "\nPASS reopen and save again\n");
+    verified(result, "your edit on line " + line);
   }
 });
 
@@ -414,14 +411,14 @@ test("keeps BOM, YAML, CRLF and graphemes when a later line changes", () => {
   for (const draft of [before.replace("🐲", "🐶"), before.replace("\u0301", "\u0300"),
     before.replace("План", "Задача")]) {
     const result = replay(before, draft, "--summary");
-    assert.equal(result.status, 0, result.output);
-    assert.equal(result.output, "GoTipe Markdown [sample / own file]\nPASS open and save\n" +
-      "PASS paragraph wording\nPASS reopen and save again\n");
+    verified(result, "paragraph wording", true);
   }
 });
 
 test("reports a rewrite of a different line in the same paragraph", () => {
-  const original = "Do __this__ first.\nShip Friday.\nKeep this.";
+  const plain = "Do __this__ first.\nShip Friday.\nKeep this.";
+  verified(replay(plain, plain.replace("Friday", "Monday"), "--summary"), "paragraph wording", true);
+  const original = withReference(plain);
   const result = replay(original, original.replace("Friday", "Monday"), "--summary");
   assert.equal(result.status, 1, result.output);
   assert.match(result.output, /REVIEW paragraph wording first unexpected difference on another line/);
@@ -566,9 +563,7 @@ test("replays plain list text after a link or code without moving a repeated lab
     const row = "[Friday](./confidential) after `npm test` on Friday.\r\n";
     const prefix = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n" + first + row + second;
     const result = replay(prefix + row, prefix + row.replace("on Friday.", "on Monday."));
-    assert.equal(result.status, 0, result.output);
-    assert.equal(result.output,
-      "PASS open and save\nPASS your edit on line 6\nPASS reopen and save again\n");
+    verified(result, "your edit on line 6");
   }
 });
 
@@ -615,8 +610,10 @@ test("supports a task label with Unicode, including an insertion at the line end
   assert.equal(checkFile(source, "3").status, 2);
 });
 
-test("reports the pinned writer changing adjacent bold markers on the first list save", () => {
-  const before = "- Ask __Sam__ <@11111111-1111-4111-8111-111111111111>\n- Next";
+test("preserves bold beside a mention and reports a list rewrite with a reference", () => {
+  const plain = "- Ask __Sam__ <@11111111-1111-4111-8111-111111111111>\n- Next";
+  verified(replay(plain, plain.replace("Ask", "Tell")), "your edit on line 1");
+  const before = withReference(plain);
   const result = replay(before, before.replace("Ask", "Tell"));
   assert.equal(result.status, 1, result.output);
   assert.match(result.output, /REVIEW your edit on line 1 first unexpected difference at byte 8 on line 1/);
@@ -631,9 +628,7 @@ test("replays one checkbox change in either direction at the selected source row
     ["* [X] Read\n", "* [ ] Read\n", 1],
   ]) {
     const result = replay(before, after);
-    assert.equal(result.status, 0, result.output);
-    assert.equal(result.output,
-      "PASS open and save\nPASS your edit on line " + line + "\nPASS reopen and save again\n");
+    verified(result, "your edit on line " + line);
   }
   const head = "\ufeff---\r\nid: 0042\r\n---\r\n\r\n";
   const label = " **План** 👩‍💻 Cafe\u0301 [guide](./confidential.md)";
@@ -645,7 +640,9 @@ test("replays one checkbox change in either direction at the selected source row
 });
 
 test("reviews incidental writer changes even when the checkbox itself is correct", () => {
-  const before = "- [ ] __confidential__\n";
+  const plain = "- [ ] __confidential__\n";
+  verified(replay(plain, plain.replace("[ ]", "[x]")), "your edit on line 1");
+  const before = withReference(plain);
   const result = replay(before, before.replace("[ ]", "[x]"));
   assert.equal(result.status, 1, result.output);
   assert.match(result.output, /REVIEW your edit on line 1 first unexpected difference at byte 7/);
@@ -769,25 +766,23 @@ test("offers a local summary without asserting who used the file or printing any
     [before.replace("[ ]", "[x]"), "checkbox toggle"],
     [before.replace("confidential", "new text"), "list item wording"],
   ]) {
-    const result = replay(before, after, "--summary");
-    assert.equal(result.status, 0);
-    assert.equal(result.output, "GoTipe Markdown [sample / own file]\nPASS open and save\n" +
-      "PASS " + name + "\nPASS reopen and save again\n");
+    verified(replay(before, after, "--summary"), name, true);
   }
   assert.match(replay("First.", "Second.", "--summary").output, /PASS paragraph wording/);
   assert.match(run("--help").output, /--summary/);
 });
 
 test("a summary separates an unexpected change next to the edit from one on another line", () => {
-  for (const [before, location] of [
-    ["- [ ] __confidential__\n", "same line"],
-    ["- [ ] Important\n- [X] Done\n", "another line"],
+  for (const [plain, line, location] of [
+    ["- [ ] __confidential__\n", 1, "the same line"],
+    ["- [ ] Important\n- [X] Done\n", 2, "another line"],
   ]) {
-    const result = replay(before, before.replace("[ ]", "[x]"), "--summary");
-    assert.equal(result.status, 1, result.output);
-    assert.match(result.output, /REVIEW checkbox toggle/);
-    assert.ok(result.output.includes(location));
-    assert.doesNotMatch(result.output, /Important|Done|\d|PASS reopen|https?:/);
+    const toggle = (text) => replay(text, text.replace("[ ]", "[x]"), "--summary");
+    verified(toggle(plain), "checkbox toggle", true);
+    assert.deepEqual(toggle(withReference(plain, line)), {
+      status: 1, output: "GoTipe Markdown [sample / own file]\nPASS open and save\n" +
+        "REVIEW checkbox toggle first unexpected difference on " + location + "\n",
+    });
   }
   const skipped = replay("confidential", "confidential", "--summary");
   assert.equal(skipped.status, 2);
@@ -802,10 +797,7 @@ test("summarizes an insertion separately from two unchanged saves on one file", 
   const plain = header + "План e\u0301 📝 confidential";
   const formatted = header + "Read [the plan](./confidential.md).";
   for (const result of [checkFile(plain, "--summary"), checkFile(formatted, "5", "--summary")]) {
-    assert.deepEqual(result, {
-      status: 0,
-      output: first + "PASS paragraph insertion (one file)\n" + last,
-    });
+    verified(result, "paragraph insertion (one file)", true);
   }
   assert.deepEqual(checkFile(formatted, "--roundtrip", "--summary"), {
     status: 0,
@@ -856,9 +848,7 @@ test("toggles one selected checkbox without a second file, in both directions", 
   const repeated = header + "- [ ]" + label + "\r\n- [ ]" + label;
   for (const [source, line] of [[repeated, "6"], ["- [x] Read\n", "1"], ["* [X] Read", "1"]]) {
     const result = checkFile(source, "--toggle", line);
-    assert.equal(result.status, 0, result.output);
-    assert.equal(result.output,
-      "PASS open and save\nPASS checkbox toggle on line " + line + "\nPASS reopen and save again\n");
+    verified(result, "checkbox toggle on line " + line);
     const summary = checkFile(source, "--toggle", line, "--summary");
     assert.equal(summary.status, 0, summary.output);
     assert.match(summary.output, /PASS checkbox toggle \(one file\)\nPASS reopen/);
@@ -882,7 +872,8 @@ test("never substitutes another task or text for a requested toggle", () => {
 
 test("surfaces changed markup and rejects invalid toggle arguments before file access", () => {
   const source = "- [ ] __confidential__\n";
-  const result = checkFile(source, "--toggle", "1");
+  verified(checkFile(source, "--toggle", "1"), "checkbox toggle on line 1");
+  const result = checkFile(withReference(source), "--toggle", "1");
   assert.equal(result.status, 1, result.output);
   assert.match(result.output, /REVIEW checkbox toggle on line 1 .*byte 7/);
   for (const extra of [[], ["0"], ["-1"], ["1.5"], ["1e2"], ["9007199254740992"], ["1", "x"]]) {
@@ -1006,10 +997,13 @@ test("a read-only list and a separate valid task give distinct advice", () => {
   assert.equal(checkFile(plan, "--toggle", "6").status, 0);
 });
 
-test("explains the pinned writer moving bold inside a link without quoting the file", () => {
+test("keeps an unchanged bold link and explains a fallback rewrite without quoting the file", () => {
   for (const eol of ["\n", "\r\n"]) {
-    const prefix = "See 🧭 ";
-    const before = prefix + "**[план 🧭](./confidential.md?day=1)**." + eol + "Ship Friday.";
+    const plain = "See 🧭 **[план 🧭](./confidential.md?day=1)**." + eol + "Ship Friday.";
+    const edit = plain.replace("Friday", "Monday");
+    verified(replay(plain, edit), "your edit on line 2");
+    verified(replay(plain, edit, "--summary"), "paragraph wording", true);
+    const before = withReference(plain);
     const after = before.replace("Friday", "Monday");
     const result = replay(before, after);
     assert.equal(result.status, 1, result.output);
@@ -1037,7 +1031,7 @@ test("avoids a link hint when the label, destination or first difference does no
   }
 });
 
-test("an indented sample separates an unchanged save from a checkbox edit", () => {
+test("both saves of the indented sample preserve its CRLF, uppercase marker and private labels", () => {
   const file = fileURLToPath(new URL("../samples/INDENTED.md", import.meta.url));
   const original = Buffer.from("  - [X] Read [[guide]]\r\n  - [ ] Write the summary\r\n");
   assert.deepEqual(readFileSync(file), original);
@@ -1045,16 +1039,12 @@ test("an indented sample separates an unchanged save from a checkbox edit", () =
   assert.equal(saved.status, 0);
   assert.equal(saved.stdout, "PASS open and save\nPASS reopen and save again\n");
   assert.equal(saved.stderr, "");
-
-  const edit = terminal([file, "--toggle", "2"]);
-  assert.equal(edit.status, 1);
-  const message = stripVTControlCharacters(edit.stdout + edit.stderr);
-  assert.match(message, /REVIEW checkbox toggle on line 2 first unexpected difference at byte 1 on line 1/);
-  assert.doesNotMatch(message, /https?:|PASS reopen|optional public reply/i);
-  const summary = terminal([file, "--toggle", "2", "--summary"]);
-  assert.equal(summary.status, 1);
-  assert.match(summary.stdout, /REVIEW checkbox toggle \(one file\) first unexpected difference on another line/);
-  assert.doesNotMatch(summary.stdout + summary.stderr, /https?:|INDENTED|\[\[guide\]\]|byte \d|line \d/);
+  for (const flags of [[], ["--summary"]]) {
+    const { status, stdout, stderr } = terminal([file, "--toggle", "2", ...flags]);
+    assert.equal(stderr, "");
+    const label = flags.length ? "checkbox toggle (one file)" : "checkbox toggle on line 2";
+    verified({ status, output: stdout }, label, flags.length > 0);
+  }
   assert.deepEqual(readFileSync(file), original);
 });
 
@@ -1101,9 +1091,7 @@ test("uses the changed word after a link with or without a line break", () => {
   for (const [separator, line] of [[" ", 1], ["\n", 2], ["\r\n", 2]]) {
     const before = "Review [the plan](./plan.md) before the meeting" + separator + "on Friday and bring the checklist.";
     const result = replay(before, before.replace("Friday", "Monday"));
-    assert.equal(result.status, 0, result.output);
-    assert.equal(result.output,
-      "PASS open and save\nPASS your edit on line " + line + "\nPASS reopen and save again\n");
+    verified(result, "your edit on line " + line);
   }
 });
 
@@ -1119,9 +1107,7 @@ test("maps plain text after formatted content using the editor offset", () => {
     ["План [👩‍💻](./confidential) Cafe\u0301.", "План [👩‍💻](./confidential) Cafe\u0300."],
   ]) {
     const result = replay(title + before + "\r\n", title + after + "\r\n", "--summary");
-    assert.equal(result.status, 0, result.output);
-    assert.equal(result.output, "GoTipe Markdown [sample / own file]\nPASS open and save\n" +
-      "PASS paragraph wording\nPASS reopen and save again\n");
+    verified(result, "paragraph wording", true);
   }
 });
 
@@ -1149,14 +1135,20 @@ test("reports a changed prefix when the requested date follows a link", () => {
 
 test("explains indentation changes on a sibling or nested task without disclosing either label", () => {
   for (const eol of ["\n", "\r\n"]) {
-    const source = ["\ufeff---", "id: 0042", "---", "", "- [ ] confidential", "    - [ ] Привет 📝 e\u0301"].join(eol);
+    const plain = ["\ufeff---", "id: 0042", "---", "", "- [ ] confidential", "    - [ ] Привет 📝 e\u0301"].join(eol);
+    verified(checkFile(plain, "--toggle", "6"), "checkbox toggle on line 6");
+    verified(replay(plain, plain.replace("[ ] Привет", "[x] Привет"), "--check", "6"), "checkbox checked on line 6");
+    const source = withReference(plain, 6);
     const draft = source.replace("[ ] Привет", "[x] Привет");
     for (const result of [checkFile(source, "--toggle", "6"), replay(source, draft, "--check", "6")]) {
       assert.equal(result.status, 1, result.output);
       assert.match(result.output, /on line 6\nThe indentation before a task marker changed\./);
       assert.doesNotMatch(result.output, /bracket|0042|Привет|📝|PASS reopen/);
     }
-    const sibling = "  - [X] Read [[map]]" + eol + "  - [ ] confidential" + eol;
+    const rows = "  - [X] Read [[map]]" + eol + "  - [ ] confidential" + eol;
+    verified(checkFile(rows, "--toggle", "2"), "checkbox toggle on line 2");
+    verified(checkFile(rows, "--toggle", "2", "--summary"), "checkbox toggle (one file)", true);
+    const sibling = withReference(rows);
     assert.match(checkFile(sibling, "--toggle", "2").output,
       /first unexpected difference at byte 1 on line 1\nThe indentation before a task marker changed\./);
     assert.deepEqual(checkFile(sibling, "--toggle", "2", "--summary"), {
@@ -1168,7 +1160,11 @@ test("explains indentation changes on a sibling or nested task without disclosin
 });
 
 test("identifies an escaped bracket in the task text using the first differing byte", () => {
-  const source = "- [ ] Привет 📝 e\u0301 [x] confidential";
+  const plain = "- [ ] Привет 📝 e\u0301 [x] confidential";
+  verified(checkFile(plain, "--toggle", "1"), "checkbox toggle on line 1");
+  verified(checkFile(plain, "--toggle", "1", "--summary"), "checkbox toggle (one file)", true);
+  verified(replay(plain, plain.replace("[ ]", "[x]")), "your edit on line 1");
+  const source = withReference(plain);
   const draft = source.replace("[ ]", "[x]");
   for (const result of [checkFile(source, "--toggle", "1"), replay(source, draft)]) {
     assert.equal(result.status, 1, result.output);

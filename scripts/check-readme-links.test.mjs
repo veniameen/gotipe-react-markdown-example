@@ -104,3 +104,32 @@ test("the first screen and both downloads offer a public reply without a GitHub 
     assert.match(start, /sign in/i);
   }
 });
+
+test("the public React page and both guides run the same offline timestamp comparison", async () => {
+  const read = path => readFile(new URL(path, import.meta.url), "utf8");
+  const demo = await read("../index.html");
+  const jump = 'href="#check-a-rebuild"';
+  assert.equal(demo.split(jump).length, 2);
+  assert.ok(demo.indexOf(jump) < demo.indexOf('id="root"'));
+  const [, section] = demo.split('id="check-a-rebuild"');
+  assert.ok(section);
+  const zip = "https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip";
+  assert.ok(section.includes('href="' + zip + '" download'));
+  assert.ok(section.includes('href="' + zip + '.sha256"'));
+  assert.match(section, /Node\.js 22, 24 or 26/);
+  assert.match(section, /REVIEW saved file/);
+  assert.ok(section.includes('href="#feedback"'));
+  assert.ok(demo.includes('id="feedback"') && demo.includes("a sample or your own file"));
+  const pair = "node scripts/check-plan.mjs samples/BEFORE.md --expect samples/DRAFT.md --one-word";
+  const expected = [pair + " --summary", pair + " --saved samples/BUILD.md --summary"];
+  assert.deepEqual([...section.matchAll(/<pre><code>([^<]+)<\/code><\/pre>/g)].map(m => m[1]), expected);
+  for (const file of ["../README.md", "./offline.md"]) {
+    const guide = await read(file);
+    const example = guide.split(/^#{2,3} Catch an extra second after a rebuild$/m)[1]?.split(/^#{2,3} /m)[0];
+    assert.ok(example, file);
+    assert.deepEqual([...example.matchAll(/```sh\n([^\n]+)\n```/g)].map(m => m[1]), expected);
+    for (const name of ["BEFORE", "DRAFT", "BUILD"]) assert.ok(example.includes("](samples/" + name + ".md)"));
+    assert.match(example, /REVIEW saved file/);
+    assert.match(example, /SKIP edit/);
+  }
+});
