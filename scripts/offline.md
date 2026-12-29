@@ -16,6 +16,11 @@ read `- [ ] Ship __Friday__ now`. Check the reported line and the double
 underscores. Before switching files, undo the edit and save again. The copy
 should match the opening file.
 
+For a timestamp next to a bold word, try `[03:12] Due __Friday__ at noon.`
+Select just `Friday` in the editor and replace it with `月曜日`. Reopen the copy
+and look for `[03:12] Due __月曜日__ at noon.` in the Markdown. If your copy
+lost the formatting, check that you opened the latest `Open.html` in this ZIP.
+
 Reloading discards the draft. The original file stays on disk. This editor
 uses the [Vue example](https://github.com/veniameen/gotipe-vue-headless-example/tree/f6a8a4a5643e70496bdc9449dd3ed07ac4f980dc)
 and includes its license notices.
