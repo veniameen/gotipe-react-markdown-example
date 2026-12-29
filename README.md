@@ -5,7 +5,10 @@ in a desktop browser. No install or sign-in required. Press **Ctrl+O** and choos
 UTF-8 `.md` file up to 1 MiB. Change a word or tick a task. **Ctrl+S** downloads a separate
 copy. Reopen `note-copy.md` with **Ctrl+O** and compare it with the original. Use **⌘** instead
 of Ctrl on a Mac. The editor works locally and skips external images. A link you follow can
-open another site. [Run the same starter locally](https://github.com/veniameen/gotipe/tree/main/examples/vite-react#open-a-markdown-file).
+open another site.
+
+To run this editor on your machine, [get the file editor starter](#run-the-file-editor-locally).
+Cloned this repository or clicked **Use this template**? [Run the two-note demo](#run-it-locally).
 
 **Try a one-word edit.** Save `[03:12] Due __Friday__ at noon.` in a Markdown
 file. Open it in React and replace **Friday** with **Monday**. In the copy,
@@ -26,7 +29,7 @@ survive. Use sample text only. Reload to reset.
 - **Two tasks have the same label?** [Check which box the agent ticked after the YAML changed](#did-the-agent-check-the-right-box).
 - **Still typing when Save returns?** [Keep the newer draft](#keep-typing-during-a-save) or [check a conflict with an agent](#save-after-an-agent-edits-the-same-plan).
 - **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app) and [check a change beside bold text](#check-one-edit-inside-a-formatted-paragraph).
-- **Starting a project?** [Run the Vite example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
+- **Starting a project?** [Run the two-note example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
 - **Have your own file?** [Edit a copy offline](#check-your-own-markdown-plan) in a desktop browser or [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd) with Node.js.
 
 **Tried your own file?** Sign in to [reply on GitHub](https://github.com/veniameen/gotipe/issues/2)
@@ -159,7 +162,27 @@ If the check fails, compare [the current component](src/MarkdownFile.tsx)
 with yours and keep your own save logic. If the callback was already correct,
 [check the bytes your app wrote](https://github.com/veniameen/gotipe/tree/main/examples/markdown-file#did-your-app-save-the-edit).
 
+## Run the file editor locally
+
+[Download the Vite file editor (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/starters/gotipe-vite-react.zip)
+([SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/starters/gotipe-vite-react.zip.sha256)).
+Extract the archive. Open a terminal in the folder containing `gotipe-vite-react`
+and run these commands with Node.js 24 and npm.
+
+```sh
+cd gotipe-vite-react
+npm install
+npm run markdown
+```
+
+Look for **Release plan** and **Ship Friday.** If the browser stays closed, append
+`?markdown` to the local URL Vite prints. Press **Ctrl+O** (**⌘O** on a Mac)
+to open your file. See the [file editor source and shortcuts](https://github.com/veniameen/gotipe/tree/main/examples/vite-react#open-a-markdown-file).
+
 ## Run it locally
+
+This repository runs the two-note demo. For **Ctrl+O** and **Ctrl+S**,
+use the [file editor starter](#run-the-file-editor-locally).
 
 [Download the Vite project with autosave and tests](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip)
 and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip.sha256).

@@ -160,3 +160,23 @@ test("the public React page and both guides run the same offline timestamp compa
     assert.match(example, /SKIP edit/);
   }
 });
+
+test("the file editor and the two-note template have separate local setup paths", async () => {
+  const guide = await readFile(new URL("../README.md", import.meta.url), "utf8");
+  const intro = guide.split(/^## /m)[0];
+  const base = "https://veniameen.github.io/gotipe-react-markdown-example/";
+  const routes = [
+    ["Run the file editor locally", "starters/gotipe-vite-react.zip", "cd gotipe-vite-react\nnpm install\nnpm run markdown"],
+    ["Run it locally", "gotipe-react-autosave.zip", "npm ci --ignore-scripts\nnpm run dev"],
+  ];
+  for (const [heading, archive, commands] of routes) {
+    const anchor = heading.toLowerCase().replaceAll(" ", "-");
+    assert.ok(intro.includes("](#" + anchor + ")"), anchor);
+    const section = guide.split("\n## " + heading + "\n")[1]?.split(/^## /m)[0];
+    assert.ok(section, heading);
+    for (const suffix of ["", ".sha256"]) {
+      assert.ok(section.includes("](" + base + archive + suffix + ")"), archive + suffix);
+    }
+    assert.equal(section.match(/```sh\n([\s\S]*?)\n```/)?.[1], commands, heading);
+  }
+});
