@@ -1,6 +1,6 @@
 import { isUtf8 } from "node:buffer";
 import { readFileSync, statSync } from "node:fs";
-import { plannedWordMatches } from "./plain-text.mjs";
+import { resolveWordPlan } from "./plain-text.mjs";
 import { parseMarkdown } from "@gotipe/markdown";
 
 export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --check line | --uncheck line | --expect edited.md [--latest current.md] [--one-word | --word-plan change.txt | --check line | --uncheck line] [--saved result.md]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--one-word | --word-plan change.txt | --check line | --uncheck line] [--saved result.md] [--summary]";
@@ -111,6 +111,10 @@ function checkInputsForLatest(source, draft, latest, intent) {
     // Labels can repeat, and a new header can put a different task on that row.
     const headerShift = lineBreaks(current.frontMatter) - lineBreaks(base.frontMatter);
     replay.intent = { ...intent, headerShift };
+    if (intent.word) {
+      const offset = intent.word.offset + current.frontMatter.length - base.frontMatter.length;
+      replay.intent.word = { ...intent.word, offset };
+    }
   }
   return replay;
 }
@@ -180,14 +184,16 @@ export async function readInputs(args) {
   if (replay) {
     const draft = readPlan(value);
     if (draft === undefined) return;
+    let word;
     if (planned) {
       const instruction = readPlan(row, [], "word plan");
       if (instruction === undefined) return;
-      if (!plannedWordMatches(source, draft, instruction)) {
+      word = resolveWordPlan(source, draft, instruction);
+      if (!word) {
         return skip("Check the word plan against the original and the draft. Specify the original line, a unique word on it and its replacement.");
       }
     }
-    const intent = oneWord ? { oneWord, planned } : task ? { line: Number(row), checked: action === "--check" } : undefined;
+    const intent = oneWord ? { oneWord, word } : task ? { line: Number(row), checked: action === "--check" } : undefined;
     let inputs = { source, draft, intent };
     if (latest) {
       const current = readPlan(extra);

@@ -254,6 +254,7 @@ export function showHelp() {
     'node scripts/check-plan.mjs "../PLAN.md" --toggle 4',
     "For an empty file or YAML header, add the first plain line in a copy. Keep blank lines and end with a newline.",
     "For existing text, change one plain word in a paragraph, even after a link. Keep the link intact.",
+    "With --word-plan, the named word can also be bold or italic. Keep its markers unchanged.",
     "Toggle one task or subtask. Keep wording edits to a single-line top-level list item.",
     "Keep everything else, including line endings, then compare both files.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',

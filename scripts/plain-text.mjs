@@ -33,7 +33,7 @@ function words(text) {
 
 // Resolve the instruction against the original before replaying a newer header.
 // A repeated word on this line would leave two valid answers, so decline both.
-export function plannedWordMatches(original, draft, instruction) {
+export function resolveWordPlan(original, draft, instruction) {
   const match = /^\uFEFF?([1-9]\d*)[ \t]+(\S+)[ \t]+(\S+)(?:\r\n?|\n)?$/u.exec(instruction);
   if (!match) return false;
   const [, row, from, to] = match;
@@ -58,7 +58,8 @@ export function plannedWordMatches(original, draft, instruction) {
     offset = start + word.index;
   }
   if (offset === undefined) return false;
-  return draft === original.slice(0, offset) + to + original.slice(offset + from.length);
+  if (draft !== original.slice(0, offset) + to + original.slice(offset + from.length)) return false;
+  return { offset, before: from, after: to };
 }
 
 // The first differing UTF-16 position can fall just after a word that grew
@@ -114,4 +115,38 @@ export function hasParagraphWord({ doc, snapshot }, start) {
     }
   }
   return false;
+}
+
+// Select a single span. Use UTF-16 offsets, widening the selection if a shared
+// prefix or suffix ends in the middle of an emoji or combining sequence.
+export function replacement(before, after) {
+  let from = 0;
+  while (from < before.length && before[from] === after[from]) from++;
+  let to = before.length;
+  let end = after.length;
+  while (to > from && end > from && before[to - 1] === after[end - 1]) {
+    to--;
+    end--;
+  }
+
+  const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  const a = segmenter.segment(before);
+  const b = segmenter.segment(after);
+  function start(parts, offset) {
+    return parts.containing(offset)?.index ?? offset;
+  }
+  function extra(parts, offset) {
+    const group = parts.containing(offset);
+    if (!group || group.index === offset) return 0;
+    return group.index + group.segment.length - offset;
+  }
+  from = Math.min(start(a, from), start(b, from));
+  // One side may group the common suffix differently, e.g. a flag emoji.
+  for (;;) {
+    const more = Math.max(extra(a, to), extra(b, end));
+    if (!more) break;
+    to += more;
+    end += more;
+  }
+  return { from, to, text: after.slice(from, end) };
 }

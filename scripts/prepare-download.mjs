@@ -46,6 +46,7 @@ const files = [
   "scripts/terminal-hints.mjs",
   "scripts/check-task-lines.test.mjs",
   "scripts/plain-text.mjs",
+  "scripts/emphasis.mjs",
   "scripts/list-rows.mjs",
   "scripts/check-intent.test.mjs",
   "scripts/check-stdin.test.mjs",

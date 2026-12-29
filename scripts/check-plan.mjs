@@ -1,7 +1,8 @@
 import { checkboxHint, draftHeaderHint, showSavedDifference, showComparisonPractice, showHelp, showSkippedEditHelp, showNextStep, showTaskLines } from "./terminal-hints.mjs";
 import { listRows } from "./list-rows.mjs";
 import { checklistExample, isTaskAction, firstDifferentByte, lineBreaks, readInputs, intentMismatch } from "./plan-input.mjs";
-import { changedOneWord, firstParagraph, hasParagraphWord, plainTarget } from "./plain-text.mjs";
+import { emphasisEdit, replaceEmphasis, emphasisCopy } from "./emphasis.mjs";
+import { changedOneWord, firstParagraph, hasParagraphWord, plainTarget, replacement } from "./plain-text.mjs";
 import { defineExtension } from "@gotipe/core";
 import { FullPreset } from "@gotipe/core/presets";
 import { createHeadlessEditor } from "@gotipe/core/server";
@@ -268,12 +269,13 @@ function firstDifference(source, draft) {
 }
 
 // The expected copy is a byte-level reference. Only the original goes into the editor.
-function plannedEdit(parsed, draft, index) {
+function plannedEdit(parsed, draft, index, word) {
   const source = parsed.snapshot.text;
   if (index === source.length && index === draft.length) return;
   const line = lineAt(source, index);
   const desired = parseMarkdown(draft);
   const target = replayTarget(parsed, index, line);
+  if (!target && word) return emphasisEdit(parsed, desired, word, line);
   const next = replayTarget(desired, index, line);
   if (!target || !next || target.kind !== next.kind) return;
   if (target.start !== next.start || target.offset !== next.offset) return;
@@ -360,43 +362,10 @@ function copyHint(source, draft, index, summary) {
   return where + "Try one plain word in a single-line top-level item or paragraph line, or toggle one task checkbox.";
 }
 
-// Select a single span. Use UTF-16 offsets, widening the selection if a shared
-// prefix or suffix ends in the middle of an emoji or combining sequence.
-function replacement(before, after) {
-  let from = 0;
-  while (from < before.length && before[from] === after[from]) from++;
-  let to = before.length;
-  let end = after.length;
-  while (to > from && end > from && before[to - 1] === after[end - 1]) {
-    to--;
-    end--;
-  }
-
-  const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-  const a = segmenter.segment(before);
-  const b = segmenter.segment(after);
-  function start(parts, offset) {
-    return parts.containing(offset)?.index ?? offset;
-  }
-  function extra(parts, offset) {
-    const group = parts.containing(offset);
-    if (!group || group.index === offset) return 0;
-    return group.index + group.segment.length - offset;
-  }
-  from = Math.min(start(a, from), start(b, from));
-  // One side may group the common suffix differently, e.g. a flag emoji.
-  for (;;) {
-    const more = Math.max(extra(a, to), extra(b, end));
-    if (!more) break;
-    to += more;
-    end += more;
-  }
-  return { from, to, text: after.slice(from, end) };
-}
-
 const insertion = "Reviewed ";
 
 function applyEdit(editor, { target, checked, from = 0, to = 0, text = insertion }) {
+  if (target.marks) return replaceEmphasis(editor, target, text);
   const { blockId } = target;
   if (target.kind === "checkbox") {
     return editor.chain().setBlockAttrs(blockId, { checked }).run();
@@ -440,7 +409,7 @@ async function check(source, options = {}, onSkip) {
     if (!replay) edit = paragraph(parsed.doc, parsed.snapshot, requested);
     else if (reference !== undefined) {
       edit = parsed.doc.blocks.length
-        ? plannedEdit(parsed, reference, changedAt)
+        ? plannedEdit(parsed, reference, changedAt, intent?.word)
         : firstParagraph(parsed.snapshot, parseMarkdown(reference), initial.blocks[0]);
     }
     const mismatch = intent && edit ? intentMismatch(edit, intent, summary) : undefined;
@@ -504,18 +473,19 @@ async function check(source, options = {}, onSkip) {
       else console.error("REVIEW editor declined the edit");
       return 1;
     }
-    const saved = serializeMarkdown(editor.getJSON(), opened.snapshot);
+    const serialized = serializeMarkdown(editor.getJSON(), opened.snapshot).text;
+    const saved = target.marks ? emphasisCopy(parsed.snapshot, edit, serialized) : serialized;
     const expected = reference ?? (source.slice(0, start) + insertion + source.slice(start));
     const label = toggle || target.kind === "first" ? editLabel(target) : replay ? "your edit" : "one insertion";
     const brief = !replay ? "paragraph insertion (one file)"
       : toggle ? "checkbox toggle (one file)" : editLabel(target);
-    const action = intent?.planned ? "planned word" : intent?.oneWord ? "one word"
+    const action = target.marks ? "planned word with emphasis" : intent?.word ? "planned word" : intent?.oneWord ? "one word"
       : intent ? (intent.checked ? "checkbox checked" : "checkbox unchecked") : undefined;
     const origin = intent?.headerShift ? ` (original line ${line - intent.headerShift})` : "";
     const stage = summary ? (action ?? brief) : `${action ?? label} on line ${line}${origin}`;
-    if (!compare(stage, expected, saved.text, summary, line, target.kind)) return 1;
+    if (!compare(stage, expected, saved, summary, line, target.kind)) return 1;
 
-    const result = checkReopen(editor, saved.text, expected, summary);
+    const result = checkReopen(editor, saved, expected, summary);
     if (!summary && result === 0 && edit.spansWords) {
       console.error("The change spans words. Check the diff or add --one-word to require a single word replacement.");
     }

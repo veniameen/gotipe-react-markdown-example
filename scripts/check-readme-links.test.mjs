@@ -76,6 +76,7 @@ test("the one-word permalink starts with a runnable example and leads to a priva
       "node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY.md --one-word",
       "node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY-JO.md --one-word",
       "node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY.md --word-plan samples/CHANGE.txt",
+      'node scripts/check-plan.mjs "../ORIGINAL.md" --expect "../note-copy.md" --word-plan samples/CHANGE.txt --saved "../REOPENED.md" --summary',
       'node scripts/check-plan.mjs "../CURRENT.md" --expect "../EXPECTED.md" --one-word',
     ]);
     assert.ok(instructions.includes("PASS planned word on line 1") && instructions.includes("](samples/CHANGE.txt)"));

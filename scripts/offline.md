@@ -22,7 +22,7 @@ and look for `[03:12] Due __月曜日__ at noon.` in the Markdown. If your copy
 lost the formatting, check that you opened the latest `Open.html` in this ZIP.
 
 Reloading discards the draft. The original file stays on disk. This editor
-uses the [Vue example](https://github.com/veniameen/gotipe-vue-headless-example/tree/f6a8a4a5643e70496bdc9449dd3ed07ac4f980dc)
+uses the [Vue example](https://github.com/veniameen/gotipe-vue-headless-example/tree/222b1c168eecca207deb5cd137914ac7f360e375)
 and includes its license notices.
 
 If you want help, sign in to [GitHub](https://github.com/veniameen/gotipe/issues/2)
@@ -171,6 +171,27 @@ separate from the agent's output. Replace `--one-word` with
 `--word-plan "../CHANGE.txt"` in the commands below. With `--latest`, use the
 line number from the original even if the new header is longer. Add `--saved`
 to compare a build too. Review the instruction and diff before accepting the edit.
+
+**Is the deadline bold?** Leave the underscores in place. If the first line
+says `[03:12] Due __Friday__ at noon.`, the same `1 Friday Monday` instruction
+checks the replacement inside the bold text. Keep a second copy of the file
+after reopening and saving it. From the extracted checker folder, run
+
+```sh
+node scripts/check-plan.mjs "../ORIGINAL.md" --expect "../note-copy.md" --word-plan samples/CHANGE.txt --saved "../REOPENED.md" --summary
+```
+
+Look for `PASS planned word with emphasis`, `PASS reopen and save again`
+and `PASS saved file`. The middle check reopens the replay in memory.
+The last check compares the actual second copy against the expected bytes.
+Replace the paths with yours. For a different line or word, use your own
+instruction file.
+
+This check accepts one whole word in bold or italic in a paragraph, heading or
+a single-line top-level list item. The replay keeps the original markers when
+the source edit and the editor's saved Markdown parse to the same document.
+A changed link, new brackets or different markers need a separate review.
+Keep using plain text for `--one-word` without an instruction.
 
 **Try your own file.** Keep the original and the agent's draft as separate
 UTF-8 files up to 1 MiB each. Replace both quoted paths with your own.
@@ -366,8 +387,8 @@ Run the same `--expect` command on each pair. Look for `PASS paragraph wording`
 and `PASS reopen and save again`. The checker compares the entire file,
 including the link, against your edited copy.
 **REVIEW** can flag an unexpected change on another line. Edits to link
-destinations, formatted words or multiline list items give **SKIP** and
-remain unverified.
+destinations, formatted words or multiline list items give **SKIP** with
+this command. To check a word in bold or italic, use `--word-plan`.
 
 **What happens to bold links?** When you change a nearby date, Markdown
 0.1.4 [keeps the original markers](https://github.com/veniameen/gotipe/commit/99f29c1f6319c972b762b2376097a2cef79fe8bb)

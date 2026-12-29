@@ -12,7 +12,8 @@ file. Open it in React and replace **Friday** with **Monday**. In the copy,
 look for `[03:12] Due __Monday__ at noon.` with both brackets and the double
 underscores intact. The starter checks a single text change against the full
 draft. More complex edits can reformat a paragraph. Review the diff before
-replacing the original. You can also [check a copy offline](#check-your-own-markdown-plan).
+replacing the original. You can [check the saved word offline](#check-one-word-in-your-draft)
+with a separate instruction and a second copy.
 
 [**Edit two notes in your browser**](https://veniameen.github.io/gotipe-react-markdown-example/).
 Type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then
@@ -589,8 +590,8 @@ Run the same `--expect` command on each pair. Look for `PASS paragraph wording`
 and `PASS reopen and save again`. The checker compares the entire file,
 including the link, against your edited copy.
 **REVIEW** can flag an unexpected change on another line. Edits to link
-destinations, formatted words or multiline list items give **SKIP** and
-remain unverified.
+destinations, formatted words or multiline list items give **SKIP** with
+this command. To check a word in bold or italic, use `--word-plan`.
 
 **What happens to bold links?** When you change a nearby date, Markdown
 0.1.4 [keeps the original markers](https://github.com/veniameen/gotipe/commit/99f29c1f6319c972b762b2376097a2cef79fe8bb)
@@ -762,6 +763,27 @@ separate from the agent's output. Replace `--one-word` with
 `--word-plan "../CHANGE.txt"` in the commands below. With `--latest`, use the
 line number from the original even if the new header is longer. Add `--saved`
 to compare a build too. Review the instruction and diff before accepting the edit.
+
+**Is the deadline bold?** Leave the underscores in place. If the first line
+says `[03:12] Due __Friday__ at noon.`, the same `1 Friday Monday` instruction
+checks the replacement inside the bold text. Keep a second copy of the file
+after reopening and saving it. From the extracted checker folder, run
+
+```sh
+node scripts/check-plan.mjs "../ORIGINAL.md" --expect "../note-copy.md" --word-plan samples/CHANGE.txt --saved "../REOPENED.md" --summary
+```
+
+Look for `PASS planned word with emphasis`, `PASS reopen and save again`
+and `PASS saved file`. The middle check reopens the replay in memory.
+The last check compares the actual second copy against the expected bytes.
+Replace the paths with yours. For a different line or word, use your own
+instruction file.
+
+This check accepts one whole word in bold or italic in a paragraph, heading or
+a single-line top-level list item. The replay keeps the original markers when
+the source edit and the editor's saved Markdown parse to the same document.
+A changed link, new brackets or different markers need a separate review.
+Keep using plain text for `--one-word` without an instruction.
 
 **Try your own file.** Keep the original and the agent's draft as separate
 UTF-8 files up to 1 MiB each. Replace both quoted paths with your own.

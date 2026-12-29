@@ -319,3 +319,72 @@ test("reject malformed or missing word plans and conflicting actions", () => {
     assert.match(run("Friday", "Monday", flags, 2), /Usage:/);
   }
 });
+
+test("replay an approved word in emphasis, reopen the exact spelling and check the independent save", () => {
+  for (const [body, expected, task] of [
+    ["[03:12] Due __Friday__ now.", "[03:12] Due __Monday__ now.", "Friday Monday"],
+    ["Ship *Friday*.", "Ship *Monday*.", "Friday Monday"],
+    ["- [ ] **Friday** [guide](./secret)", "- [ ] **Monday** [guide](./secret)", "Friday Monday"],
+    ["* 📝 __в Январе__.", "* 📝 __в Феврале__.", "Январе Феврале"],
+    ["1. **cafe\u0301**.", "1. **café**.", "cafe\u0301 café"],
+    ["A ***day***.", "A ***days***.", "day days"],
+    ["__days__ at noon", "__day__ at noon", "days day"],
+    ["Choose [Map<Key,Value>](./map) on __Friday__.", "Choose [Map<Key,Value>](./map) on __Monday__.", "Friday Monday"],
+  ]) {
+    const wrap = (s) => "\ufeff---\r\nid: 0042\r\n---\r\n\r\n" + s + "\r\n\r\nFriday\r\n";
+    const source = wrap(body);
+    const draft = wrap(expected);
+    assert.match(checkWordPlan(source, draft, "5 " + task, 0, { saved: draft }),
+      /PASS planned word with emphasis\nPASS reopen and save again\nPASS saved file/);
+  }
+});
+
+test("a planned word in emphasis still requires identical bytes outside the change", () => {
+  const src = "[03:12] Due __Friday__ [doc](./secret).\n";
+  const draft = src.replace("Friday", "Monday");
+  const task = "1 Friday Monday";
+  for (const other of [draft.replaceAll("__", "**"), draft.replace("secret", "public"), draft.replace("[03", "\\[03"), draft.trimEnd()]) {
+    assert.match(checkWordPlan(src, other, task, 2, { saved: other }), /SKIP/);
+    const out = checkWordPlan(src, draft, task, 1, { saved: other });
+    assert.match(out, /REVIEW saved file/);
+    assert.doesNotMatch(out, /PASS saved file/);
+  }
+  assert.match(run(src, draft, [], 2), /SKIP/);
+  assert.match(run(src, draft, ["--one-word"], 2), /SKIP/);
+});
+
+test("do not replay a link, code, ambiguous, partial or nested word as a planned emphasis edit", () => {
+  for (const body of [
+    "[**Friday**](./secret)", "[label](./Friday)", "Use `__Friday__`.", "~~Friday~~",
+    "See __Friday__ [doc](./Friday).", "foo**Friday**bar", "__Friday__**a**",
+    "~~~\n__Friday__\n~~~", "- [ ] Parent\n  - [ ] __Friday__", "- __Friday__\n  other text",
+    "---\nname: __Friday__\n---\n\nBody.",
+  ]) {
+    const row = body.slice(0, body.indexOf("Friday")).split("\n").length;
+    const draft = body.replace("Friday", "Monday");
+    assert.match(checkWordPlan(body, draft, row + " Friday Monday", 2, { saved: draft }), /SKIP/);
+  }
+});
+
+test("use the original line for emphasized words after a newer YAML header", () => {
+  const src = "\ufeff---\nid: 007\n---\n\n__Friday__\n";
+  const draft = src.replace("Friday", "Monday");
+  const latest = src.replace("id: 007", "id: 008\nwhen: Friday");
+  const saved = latest.replace("__Friday__", "__Monday__");
+  const task = "5 Friday Monday";
+  assert.match(checkWordPlan(src, draft, task, 0, { saved, latest, verbose: true }),
+    /PASS planned word with emphasis on line 6 \(original line 5\)/);
+  assert.match(checkWordPlan(src, draft, task, 1, { saved: draft, latest }), /REVIEW saved file/);
+});
+
+test("a planned emphasis change preserves both heading styles and the surrounding file", () => {
+  for (const header of ["Title __Friday__\r\n================", "## Title *Friday* ##"]) {
+    const src = header + "\r\n\r\nBody with a [link](./secret).\r\n";
+    const draft = src.replace("Friday", "Monday");
+    const plan = "1 Friday Monday";
+    assert.match(checkWordPlan(src, draft, plan, 0, { saved: draft }), /PASS planned word with emphasis/);
+    const wrongLevel = draft.startsWith("#") ? draft.slice(1) : draft.replaceAll("=", "-");
+    assert.match(checkWordPlan(src, wrongLevel, plan, 2, { saved: wrongLevel }), /SKIP/);
+    assert.match(checkWordPlan(src, draft, plan, 1, { saved: wrongLevel }), /REVIEW saved file/);
+  }
+});

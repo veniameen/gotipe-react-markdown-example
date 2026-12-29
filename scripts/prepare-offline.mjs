@@ -33,6 +33,7 @@ async function bundle() {
     resolve("scripts/plan-input.mjs"),
     resolve("scripts/terminal-hints.mjs"),
     resolve("scripts/plain-text.mjs"),
+    resolve("scripts/emphasis.mjs"),
     resolve("scripts/list-rows.mjs"),
   ]);
   for (const id of Object.keys(chunk.modules)) {
