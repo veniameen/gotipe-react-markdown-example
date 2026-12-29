@@ -59,8 +59,10 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: veniameen/gotipe
-          ref: adfb36b11c15b41dc540d6f7efbcda90c2224b8e
-          sparse-checkout: examples/vite-react
+          ref: 0fcb69e5987a54575dfc9384a1b6a0fa15edc10f
+          sparse-checkout: |
+            examples/vite-react
+            examples/nextjs
           path: .react-source
           persist-credentials: false
       - name: Build and verify the React file editor
@@ -73,6 +75,13 @@ jobs:
             npm run build -- --base=./
           )
           node .github/ready-editor/package.mjs
+      - name: Package MIT starters and verify both downloads
+        if: github.repository == 'veniameen/gotipe-react-markdown-example'
+        run: |
+          node .github/ready-editor/starters.mjs
+          cd dist/starters
+          sha256sum --check *.zip.sha256
+          for archive in *.zip; do unzip -tq "$archive"; done
       - name: Upload static demo
         if: github.repository == 'veniameen/gotipe-react-markdown-example' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
