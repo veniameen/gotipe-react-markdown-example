@@ -7,11 +7,12 @@ copy. Reopen `note-copy.md` with **Ctrl+O** and compare it with the original. Us
 of Ctrl on a Mac. The editor works locally and skips external images. A link you follow can
 open another site. [Run the same starter locally](https://github.com/veniameen/gotipe/tree/main/examples/vite-react#open-a-markdown-file).
 
-**Need a one-word diff?** The React editor can rewrite Markdown in the paragraph
-you edit. For example, replacing `Friday` in `[03:12] Due __Friday__ at noon.`
-can escape the brackets and change the underscores to asterisks. When the exact
-spelling matters, [open the offline editor](#check-your-own-markdown-plan)
-and check the saved copy before replacing your file.
+**Try a one-word edit.** Save `[03:12] Due __Friday__ at noon.` in a Markdown
+file. Open it in React and replace **Friday** with **Monday**. In the copy,
+look for `[03:12] Due __Monday__ at noon.` with both brackets and the double
+underscores intact. The starter checks a single text change against the full
+draft. More complex edits can reformat a paragraph. Review the diff before
+replacing the original. You can also [check a copy offline](#check-your-own-markdown-plan).
 
 [**Edit two notes in your browser**](https://veniameen.github.io/gotipe-react-markdown-example/).
 Type `1` after **Draft A**. Switch to **b.md**, type `2` after **Draft B**, then

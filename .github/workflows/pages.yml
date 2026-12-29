@@ -59,7 +59,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: veniameen/gotipe
-          ref: b377a3dd68239a802425350b653c5570e1b992f6
+          ref: adfb36b11c15b41dc540d6f7efbcda90c2224b8e
           sparse-checkout: examples/vite-react
           path: .react-source
           persist-credentials: false
