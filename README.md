@@ -43,7 +43,8 @@ Reports are public. Omit document text, file names, paths, credentials and perso
 ## Use MarkdownFile in your React app
 
 For a React 18+ TypeScript app targeting ES2022 or later, choose one way to add
-the component. Keep the [MIT notice](LICENSE-MIT).
+the component. Both methods include the [MIT notice](LICENSE-MIT) in the file.
+Keep it when you copy the component.
 
 **With shadcn/ui**, preview the GitHub item from your app's root.
 If you already installed it and [a blank note loses its first edit](#the-first-word-disappears-in-an-empty-file), check your copy before reinstalling.
@@ -65,11 +66,14 @@ the three packages. Keep the import as written.
 npm install @gotipe/core@0.1.7 @gotipe/markdown@0.1.4 @gotipe/react@0.1.7
 ```
 
-Save this as `Notes.tsx` next to the component. Render
-`<Notes activeId="a.md" />` in your app. Change the prop to `"b.md"` and back
-without unmounting `Notes`.
+Save this as `Notes.tsx` next to the component. In the Next.js App Router,
+keep `"use client"` at the top of **Notes.tsx**. This is where the drafts live
+and the save callback is created. A Server Component can render
+`<Notes activeId="a.md" />` and pass just the file ID.
 
 ```tsx
+"use client";
+
 import { useState } from "react";
 import { MarkdownFile } from "./MarkdownFile";
 
@@ -91,8 +95,40 @@ export function Notes({ activeId }: { activeId: string }) {
 }
 ```
 
-Try the two edits above. Switching files starts a new undo history.
-Reloading the page discards these in-memory drafts.
+<details>
+<summary>Try both files in the Next.js App Router</summary>
+
+In a Next.js 16 app, put `Notes.tsx` next to the file component.
+Add a page at `app/switch/page.tsx`. Adjust the import to point to
+`Notes.tsx` in your project. This example keeps it in `app/`.
+
+```tsx
+import Link from "next/link";
+import { Notes } from "../Notes";
+
+type Props = { searchParams: Promise<{ file?: string }> };
+
+export default async function SwitchPage({ searchParams }: Props) {
+  const { file } = await searchParams;
+  return (
+    <main>
+      <Link href="/switch?file=a">a.md</Link>{" "}
+      <Link href="/switch?file=b">b.md</Link>
+      <Notes activeId={file === "b" ? "b.md" : "a.md"} />
+    </main>
+  );
+}
+```
+
+Open `/switch` and use the links to move between drafts. The URL carries
+only the choice of file. Both drafts stay in the mounted client component.
+
+</details>
+
+Type `1` after **Draft A**. In the parent, switch `activeId` to `"b.md"`,
+type `2` after **Draft B**, then switch back. You should see **Draft A1**.
+Keep `Notes` mounted throughout. Giving it a new React key or reloading
+the page discards both drafts. Each file switch starts a new undo history.
 
 For your own files, wait for the selected file to load before mounting
 `MarkdownFile`. Pass an empty string for a new file. Keep its ID stable while typing.

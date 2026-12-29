@@ -4,13 +4,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        This issue is public. Omit private text, file names, paths, credentials and personal details.
+        This issue is public. Leave out files, document text, file names, paths, credentials and personal details.
         Use an invented example if needed. One sentence is enough.
   - type: dropdown
     id: context
     attributes:
       label: What did you try?
       options:
+        - My own file in the browser editor
         - An edit in my own app
         - My own file in the offline checker
         - A sample or an unchanged template

@@ -180,3 +180,19 @@ test("the file editor and the two-note template have separate local setup paths"
     assert.equal(section.match(/```sh\n([\s\S]*?)\n```/)?.[1], commands, heading);
   }
 });
+
+test("the Notes example owns its state and save callback on the client", async () => {
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
+  const section = readme.split("## Use MarkdownFile in your React app\n")[1]?.split("\n### ")[0];
+  const notes = section?.match(/```tsx\n([\s\S]*?)\n```/)?.[1];
+  assert.ok(notes?.startsWith('"use client";\n'), "Notes.tsx must work under a Next.js server page");
+  assert.match(notes, /import \{ MarkdownFile \} from "\.\/MarkdownFile";/);
+  assert.match(notes, /export function Notes\(/);
+});
+
+test("the standalone file keeps its client directive and the complete project notice", async () => {
+  const source = await readFile(new URL("../src/MarkdownFile.tsx", import.meta.url), "utf8");
+  const license = await readFile(new URL("../LICENSE-MIT", import.meta.url), "utf8");
+  assert.ok(source.startsWith('"use client";\n\n/*!\n' + license.trimEnd() + '\n*/\n'));
+  assert.equal(source.split(license.trimEnd()).length, 2);
+});

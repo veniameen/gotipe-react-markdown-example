@@ -61,6 +61,7 @@ jobs:
           repository: veniameen/gotipe
           ref: 4e9611e67e50b8a116af2c253a6261dd313c3f8b
           sparse-checkout: |
+            examples/markdown-file
             examples/vite-react
             examples/nextjs
           path: .react-source
@@ -68,6 +69,7 @@ jobs:
       - name: Build and verify the React file editor
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: |
+          cmp src/MarkdownFile.tsx .react-source/examples/markdown-file/markdown-file.tsx
           cp .github/ready-editor/package-lock.json .react-source/examples/vite-react/
           (
             cd .react-source/examples/vite-react
