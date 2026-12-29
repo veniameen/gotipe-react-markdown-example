@@ -1,29 +1,30 @@
 import { isUtf8 } from "node:buffer";
 import { readFileSync, statSync } from "node:fs";
+import { plannedWordMatches } from "./plain-text.mjs";
 import { parseMarkdown } from "@gotipe/markdown";
 
-export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --check line | --uncheck line | --expect edited.md [--latest current.md] [--one-word | --check line | --uncheck line] [--saved result.md]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--one-word | --check line | --uncheck line] [--saved result.md] [--summary]";
+export const usage = "Usage: node scripts/check-plan.mjs [file.md [line-number | --task-lines | --roundtrip | --toggle line | --check line | --uncheck line | --expect edited.md [--latest current.md] [--one-word | --word-plan change.txt | --check line | --uncheck line] [--saved result.md]] [--summary]]\n       node scripts/check-plan.mjs --stdin --expect edited.md [--one-word | --word-plan change.txt | --check line | --uncheck line] [--saved result.md] [--summary]";
 export const comparisonExample = "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md";
 export const checklistExample = "node scripts/check-plan.mjs samples/CHECKLIST.md --toggle 4";
 
 const maxBytes = 1024 * 1024;
 
-function decodePlan(bytes) {
+function decodePlan(bytes, kind = "Markdown") {
   if (bytes.length > maxBytes) {
-    console.error("Choose Markdown up to 1 MiB.");
+    console.error(`Choose ${kind} up to 1 MiB.`);
     return;
   }
   if (!isUtf8(bytes) || bytes.includes(0)) {
-    console.error("Choose UTF-8 Markdown without NUL bytes.");
+    console.error(`Choose UTF-8 ${kind} without NUL bytes.`);
     return;
   }
   return bytes.toString();
 }
 
-function readPlan(file, separateFrom = []) {
+function readPlan(file, separateFrom = [], kind = "Markdown") {
   const stat = statSync(file, { bigint: true });
   if (!stat.isFile() || stat.size > maxBytes) {
-    console.error("Choose a regular Markdown file up to 1 MiB.");
+    console.error(`Choose a regular ${kind} file up to 1 MiB.`);
     return;
   }
   for (const input of separateFrom) {
@@ -33,7 +34,7 @@ function readPlan(file, separateFrom = []) {
       return;
     }
   }
-  return decodePlan(readFileSync(file));
+  return decodePlan(readFileSync(file), kind);
 }
 
 async function readOriginal() {
@@ -139,7 +140,7 @@ export function intentMismatch(edit, intent, summary) {
 
 export async function readInputs(args) {
   const isPath = (s) => Boolean(s) && ![
-    "-h", "--help", "--summary", "--saved", "--task-lines", "--expect", "--toggle", "--roundtrip", "--latest", "--stdin", "--one-word", "--check", "--uncheck",
+    "-h", "--help", "--summary", "--saved", "--task-lines", "--expect", "--toggle", "--roundtrip", "--latest", "--stdin", "--one-word", "--word-plan", "--check", "--uncheck",
   ].includes(s);
   const savedIndex = args.indexOf("--saved");
   const saved = savedIndex >= 0;
@@ -158,7 +159,8 @@ export async function readInputs(args) {
   const offset = latest ? 5 : 3;
   const [action, row] = args.slice(offset);
   const task = args.length === offset + 2 && (action === "--check" || action === "--uncheck") && validLine(row);
-  const oneWord = args.length === offset + 1 && action === "--one-word";
+  const planned = args.length === offset + 2 && action === "--word-plan" && isPath(row);
+  const oneWord = planned || (args.length === offset + 1 && action === "--one-word");
   const replay = option === "--expect" && isPath(value) && (args.length === offset || task || oneWord);
   const oneTask = isTaskAction(option) && validLine(value) && args.length === 3;
   const piped = file === "--stdin" && replay && !latest;
@@ -178,7 +180,14 @@ export async function readInputs(args) {
   if (replay) {
     const draft = readPlan(value);
     if (draft === undefined) return;
-    const intent = oneWord ? { oneWord } : task ? { line: Number(row), checked: action === "--check" } : undefined;
+    if (planned) {
+      const instruction = readPlan(row, [], "word plan");
+      if (instruction === undefined) return;
+      if (!plannedWordMatches(source, draft, instruction)) {
+        return skip("Check the word plan against the original and the draft. Specify the original line, a unique word on it and its replacement.");
+      }
+    }
+    const intent = oneWord ? { oneWord, planned } : task ? { line: Number(row), checked: action === "--check" } : undefined;
     let inputs = { source, draft, intent };
     if (latest) {
       const current = readPlan(extra);
@@ -188,6 +197,7 @@ export async function readInputs(args) {
     }
     if (!saved) return inputs;
     const copies = [value];
+    if (planned) copies.push(row);
     if (!piped) copies.push(file);
     if (latest) copies.push(extra);
     const persisted = readPlan(output, copies);

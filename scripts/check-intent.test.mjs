@@ -229,3 +229,93 @@ test("a missing file suggests a runnable example with the same edit constraint",
   assert.match(practice([...missing, "--saved", file], 2), /--saved.*separate/);
   assert.doesNotMatch(practice([file, "--expect", copy, "--latest", copy, "--uncheck", "4"], 2), /samples\//);
 });
+
+test("the downloaded plan names the requested edit and never prints either word", () => {
+  const args = ["samples/FRIDAY.md", "--expect", "samples/MONDAY.md", "--word-plan", "samples/CHANGE.txt"];
+  assert.match(practice(args, 0), /PASS planned word on line 1\nPASS reopen/);
+  args[2] = "samples/MONDAY-JO.md";
+  assert.match(practice(args, 2), /^SKIP edit\./);
+});
+
+function checkWordPlan(original, draft, instruction, status, { latest, saved, pipe, verbose } = {}) {
+  const cwd = mkdtempSync(join(tmpdir(), "gotipe-word-plan-"));
+  const files = new Map([[copy, draft]]);
+  const args = [checker, pipe ? "--stdin" : file, "--expect", copy];
+  if (!pipe) files.set(file, original);
+  if (latest !== undefined) {
+    files.set("private latest.md", latest);
+    args.push("--latest", "private latest.md");
+  }
+  if (instruction !== undefined) files.set("private change.txt", instruction);
+  args.push("--word-plan", "private change.txt");
+  if (saved !== undefined) {
+    files.set("private build.md", saved);
+    args.push("--saved", "private build.md");
+  }
+  if (!verbose) args.push("--summary");
+  try {
+    for (const [name, data] of files) writeFileSync(join(cwd, name), data);
+    const child = spawnSync(process.execPath, args, { cwd, encoding: "utf8", input: pipe ? original : "", timeout: 10000 });
+    assert.ifError(child.error);
+    const output = child.stdout + child.stderr;
+    assert.equal(child.status, status, output);
+    assert.doesNotMatch(output, /private|Friday|Monday|\bSam\b|secret|Январ|Феврал|📝|секрет|https?:/i);
+    if (!verbose) assert.doesNotMatch(output, /(?:line|byte) \d|\.md|scripts\//i);
+    if (status === 2) assert.doesNotMatch(output, /PASS planned|PASS reopen|PASS saved/);
+    assert.deepEqual(readdirSync(cwd).sort(), [...files.keys()].sort());
+    for (const [name, data] of files) assert.deepEqual(readFileSync(join(cwd, name)), Buffer.from(data));
+    return output;
+  } finally {
+    rmSync(cwd, { force: true, recursive: true });
+  }
+}
+
+test("a matching build cannot hide the wrong word, line or direction", () => {
+  const src = "Ship Friday with Sam.\r\n\r\nShip Friday with Sam.\r\n";
+  const right = src.replace("Friday", "Monday");
+  const task = "1 Friday Monday";
+  const other = src.replace("Sam", "Jo");
+  assert.match(run(src, other, ["--one-word"], 0), /PASS one word/);
+  for (const draft of [other, src.replace(/Friday with Sam\.\r\n$/, "Monday with Sam.\r\n"),
+    right.replace("Monday", "Tuesday"), right.replaceAll("\r", ""), right + " ", src]) {
+    assert.match(checkWordPlan(src, draft, task, 2, { saved: draft }), /^SKIP edit\./);
+  }
+  assert.match(checkWordPlan(right, src, task, 2), /SKIP/);
+  assert.match(checkWordPlan(src, right, task, 0, { saved: right, pipe: true }), /PASS planned word\nPASS reopen.*\nPASS saved file/);
+  assert.match(checkWordPlan(src, right, task, 1, { saved: other }), /REVIEW saved file/);
+});
+
+test("use the original line before a YAML-only change, including the BOM and blank lines", () => {
+  const src = "\uFEFF---\r\nslug: 0042\r\n---\r\n\r\n📝 секрет Январь.\r\n";
+  const task = "\uFEFF5 Январь Февраль\r\n";
+  const draft = src.replace("Январь", "Февраль");
+  const latest = src.replace("slug:", "secret: true\r\nslug:");
+  const saved = latest.replace("Январь", "Февраль");
+  assert.match(checkWordPlan(src, draft, task, 0, { latest, saved, verbose: true }),
+    /PASS planned word on line 6 \(original line 5\)\nPASS reopen.*\nPASS saved file/);
+  assert.match(checkWordPlan(src, draft, task.replace("5", "6"), 2, { latest, saved }), /SKIP/);
+  assert.match(checkWordPlan(src, draft, task, 1, { latest, saved: draft }), /REVIEW saved file/);
+});
+
+test("match exact Unicode tokens once on the selected line and retain GoTipe's edit rules", () => {
+  const a = "Friday2 Friday e\u0301.\n";
+  const b = "Friday2 Monday e\u0301.\n";
+  assert.match(checkWordPlan(a, b, "1 Friday Monday\n", 0), /PASS planned word/);
+  assert.match(checkWordPlan(a, a.replace("e\u0301", "é"), "1 e\u0301 é", 0), /PASS planned word/);
+  for (const src of ["Friday Friday", "Friday2", "Friday\u0301", "xFriday", "friday", "~~~\nFriday\n~~~"]) {
+    const row = src.startsWith("~~~") ? 2 : 1;
+    assert.match(checkWordPlan(src, src.replace(/friday/i, "Monday"), row + " Friday Monday", 2), /SKIP/);
+  }
+});
+
+test("reject malformed or missing word plans and conflicting actions", () => {
+  for (const instruction of [undefined, "", "0 Friday Monday", "1.5 Friday Monday", "9007199254740992 Friday Monday",
+    "1 Friday Monday\n\n", "1 Friday Monday secret", "1 Friday Monday\n1 Friday Monday", "1 Friday Friday",
+    "1 Friday Mon-day", "1 Friday Monday\0", Buffer.from([255])]) {
+    checkWordPlan("Friday", "Monday", instruction, 2);
+  }
+  for (const flags of [["--word-plan"], ["--word-plan", "--one-word"], ["--one-word", "--word-plan", file],
+    ["--check", "1", "--word-plan", file], ["--word-plan", file, "--uncheck", "1"]]) {
+    assert.match(run("Friday", "Monday", flags, 2), /Usage:/);
+  }
+});

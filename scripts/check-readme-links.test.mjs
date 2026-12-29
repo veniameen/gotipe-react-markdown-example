@@ -75,8 +75,10 @@ test("the one-word permalink starts with a runnable example and leads to a priva
     assert.deepEqual(commands, [
       "node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY.md --one-word",
       "node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY-JO.md --one-word",
+      "node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY.md --word-plan samples/CHANGE.txt",
       'node scripts/check-plan.mjs "../CURRENT.md" --expect "../EXPECTED.md" --one-word',
     ]);
+    assert.ok(instructions.includes("PASS planned word on line 1") && instructions.includes("](samples/CHANGE.txt)"));
     assert.ok(instructions.includes("PASS one word on line 1") && instructions.includes("SKIP edit"));
     assert.ok(instructions.includes("](#did-the-edit-survive-a-rebuild)") && guide.includes(" Did the edit survive a rebuild?"));
     assert.ok(instructions.includes("](https://github.com/veniameen/gotipe/issues/2)") && instructions.includes("public"));

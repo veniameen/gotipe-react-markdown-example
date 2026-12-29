@@ -24,6 +24,7 @@ const files = [
   "samples/SUBTASKS.md",
   "samples/guide.md",
   "samples/FRIDAY.md",
+  "samples/CHANGE.txt",
   "samples/MONDAY.md",
   "samples/MONDAY-JO.md",
   "samples/BEFORE.md",

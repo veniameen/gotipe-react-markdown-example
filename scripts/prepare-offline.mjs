@@ -61,6 +61,7 @@ export async function prepareOffline() {
     ["samples/INDENTED.md", await readFile("samples/INDENTED.md", "utf8")],
     ["samples/SUBTASKS.md", await readFile("samples/SUBTASKS.md", "utf8")],
     ["samples/guide.md", await readFile("samples/guide.md", "utf8")],
+    ["samples/CHANGE.txt", await readFile("samples/CHANGE.txt", "utf8")],
     ["samples/FRIDAY.md", await readFile("samples/FRIDAY.md", "utf8")],
     ["samples/MONDAY.md", await readFile("samples/MONDAY.md", "utf8")],
     ["samples/MONDAY-JO.md", await readFile("samples/MONDAY-JO.md", "utf8")],

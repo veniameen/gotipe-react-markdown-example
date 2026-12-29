@@ -736,6 +736,26 @@ Expect `SKIP edit` and exit 2. A plain `--expect` comparison can accept both
 changes. With `--one-word`, changing **only the name** would also pass.
 Check the diff to see which word changed.
 
+**Did the agent move the deadline?** Write down the change before you ask.
+The [sample instruction](samples/CHANGE.txt) contains one line, `1 Friday Monday`.
+The first field is the line in the original file, counting from 1 and including
+the YAML header and blank lines. Then come the old word and its replacement.
+
+```sh
+node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY.md --word-plan samples/CHANGE.txt
+```
+
+Look for `PASS planned word on line 1`. A draft that changes only Sam to Jo now
+gets `SKIP edit` (exit 2). The old word must occur exactly once on that line,
+with the same spelling and case. A second Friday on another line is fine.
+GoTipe still has to replay the edit and reopen the result.
+
+For your own file, write the instruction in a local UTF-8 text file. Keep it
+separate from the agent's output. Replace `--one-word` with
+`--word-plan "../CHANGE.txt"` in the commands below. With `--latest`, use the
+line number from the original even if the new header is longer. Add `--saved`
+to compare a build too. Review the instruction and diff before accepting the edit.
+
 **Try your own file.** Keep the original and the agent's draft as separate
 UTF-8 files up to 1 MiB each. Replace both quoted paths with your own.
 

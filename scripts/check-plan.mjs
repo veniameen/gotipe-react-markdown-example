@@ -509,7 +509,7 @@ async function check(source, options = {}, onSkip) {
     const label = toggle || target.kind === "first" ? editLabel(target) : replay ? "your edit" : "one insertion";
     const brief = !replay ? "paragraph insertion (one file)"
       : toggle ? "checkbox toggle (one file)" : editLabel(target);
-    const action = intent?.oneWord ? "one word"
+    const action = intent?.planned ? "planned word" : intent?.oneWord ? "one word"
       : intent ? (intent.checked ? "checkbox checked" : "checkbox unchecked") : undefined;
     const origin = intent?.headerShift ? ` (original line ${line - intent.headerShift})` : "";
     const stage = summary ? (action ?? brief) : `${action ?? label} on line ${line}${origin}`;

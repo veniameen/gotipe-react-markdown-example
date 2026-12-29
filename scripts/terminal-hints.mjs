@@ -20,6 +20,8 @@ export function showComparisonPractice(args) {
     example = base + "RELEASE.md --expect samples/CHECKED.md" + header + " --check 9";
   } else if (action === "--uncheck") {
     example = base + "CHECKED.md --expect samples/RELEASE.md --uncheck 9";
+  } else if (action === "--word-plan") {
+    example = base + "FRIDAY.md --expect samples/MONDAY.md --word-plan samples/CHANGE.txt";
   } else if (latest) {
     example += " --latest samples/LATEST.md";
     if (action === "--one-word") example += " --one-word";
@@ -207,7 +209,7 @@ export function showNextStep(args, status) {
   }
   console.error(question);
   console.error("Optional public reply on GitHub or Bluesky (sign-in required).\nOmit file names, paths, private text and credentials.");
-  const destinations = args.includes("--one-word") ? [feedbackThread, wordThread] : helpLinks;
+  const destinations = args.includes("--one-word") || args.includes("--word-plan") ? [feedbackThread, wordThread] : helpLinks;
   console.error(destinations.join("\n"));
 }
 
@@ -257,6 +259,8 @@ export function showHelp() {
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md"',
     "For a single word replacement, check your diff, then add --one-word.",
     "node scripts/check-plan.mjs samples/PLAN.md --expect samples/EDITED.md --one-word",
+    "To check the exact change, write the original line number, old word and new word in a separate file.",
+    "node scripts/check-plan.mjs samples/FRIDAY.md --expect samples/MONDAY.md --word-plan samples/CHANGE.txt",
     "Keep spaces and punctuation intact. Confirm which word changed in your copy.",
     "Require the edit to check a particular task. Count from 1 in the original file.",
     'node scripts/check-plan.mjs "../PLAN.md" --expect "../EDITED.md" --check 4',

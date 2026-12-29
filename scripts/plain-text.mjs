@@ -27,10 +27,44 @@ export function plainTarget(snapshot, range, block, part, line) {
   if (target) return { ...target, line };
 }
 
+function words(text) {
+  return text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu);
+}
+
+// Resolve the instruction against the original before replaying a newer header.
+// A repeated word on this line would leave two valid answers, so decline both.
+export function plannedWordMatches(original, draft, instruction) {
+  const match = /^\uFEFF?([1-9]\d*)[ \t]+(\S+)[ \t]+(\S+)(?:\r\n?|\n)?$/u.exec(instruction);
+  if (!match) return false;
+  const [, row, from, to] = match;
+  const line = Number(row);
+  if (!Number.isSafeInteger(line) || from === to) return false;
+  if (![from, to].every((word) => words(word).next().value?.[0] === word)) return false;
+
+  let start = 0;
+  let current = 1;
+  for (const br of original.matchAll(/\r\n?|\n/g)) {
+    if (current === line) break;
+    start = br.index + br[0].length;
+    current++;
+  }
+  if (current !== line) return false;
+  const tail = original.slice(start);
+  const end = tail.search(/[\r\n]/);
+  let offset;
+  for (const word of words(end < 0 ? tail : tail.slice(0, end))) {
+    if (word[0] !== from) continue;
+    if (offset !== undefined) return false;
+    offset = start + word.index;
+  }
+  if (offset === undefined) return false;
+  return draft === original.slice(0, offset) + to + original.slice(offset + from.length);
+}
+
 // The first differing UTF-16 position can fall just after a word that grew
 // or shrank. Compare both whole tokens, including any shared prefix or suffix.
 function wordAt(text, position) {
-  for (const match of text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu)) {
+  for (const match of words(text)) {
     if (match.index > position) break;
     const end = match.index + match[0].length;
     if (end >= position) return { start: match.index, end };
