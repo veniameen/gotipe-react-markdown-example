@@ -13,7 +13,9 @@ Cloned this repository or clicked **Use this template**? [Run the two-note demo]
 **Try a one-word edit.** Save `[03:12] Due __Friday__ at noon.` in a Markdown
 file. Open it in React and replace **Friday** with **Monday**. In the copy,
 look for `[03:12] Due __Monday__ at noon.` with both brackets and the double
-underscores intact. The starter checks a single text change against the full
+underscores intact. Undo the edit in the same tab, save another copy and
+compare it with the original. Look for `__Friday__` and the unescaped timestamp.
+The starter checks a single text change against the full
 draft. More complex edits can reformat a paragraph. Review the diff before
 replacing the original. You can [check the saved word offline](#check-one-word-in-your-draft)
 with a separate instruction and a second copy.
