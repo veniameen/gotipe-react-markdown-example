@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { lstat, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { base as pagesBase, pageMetadata } from "../.github/pages/metadata.mjs";
 import { prepareDownload } from "./prepare-download.mjs";
 import { prepareOffline } from "./prepare-offline.mjs";
 import { prepareTaskCopy } from "./prepare-task-copy.mjs";
@@ -70,14 +71,9 @@ for (const [part, reply, other] of [[parts[0], planReply, wordReply], [parts[1],
 for (const url of [thread, planReply]) assert(readme.split("\n## ")[0].includes(`(${url})`));
 
 // Keep the project template portable. Only this public demo has a fixed URL and card.
-const pageTitle = "Two Markdown notes in React · GoTipe";
-const description = "Try a React Markdown editor in your browser. Edit two notes and check the saved YAML front matter, bold text and CRLF or LF line endings.";
-const canonical = "https://veniameen.github.io" + base;
-const image = "https://gotipe.com/brand/social-preview.png";
-const imageAlt = "GoTipe homepage with the headline “Your editor. Your engine. Your rules.”";
-assert.equal(html.split("<title>" + pageTitle + "</title>").length, 2);
+assert.equal(new URL(pagesBase).pathname, base);
 assert.equal(html.split("  </head>").length, 2);
-assert.doesNotMatch(html, /<(?:link|meta)\b[^>]+(?:rel="canonical"|name="description"|property="og:|name="twitter:)/i);
+const metadata = await pageMetadata("notes", html);
 // Both demos share an origin on Pages. Other hosts open the download instructions
 // because browsers can ignore the download attribute on a cross-origin HTML link.
 const hosted = html
@@ -87,26 +83,7 @@ const hosted = html
   ].join(" "))
   .replace(title, "React%20Markdown%20on%20GitHub%20Pages")
   .replace(guide + section, guide + tags + section)
-  .replace("  </head>", [
-    '    <meta name="description" content="' + description + '" />',
-    '    <link rel="canonical" href="' + canonical + '" />',
-    '    <meta property="og:type" content="website" />',
-    '    <meta property="og:site_name" content="GoTipe" />',
-    '    <meta property="og:title" content="' + pageTitle + '" />',
-    '    <meta property="og:description" content="' + description + '" />',
-    '    <meta property="og:url" content="' + canonical + '" />',
-    '    <meta property="og:image" content="' + image + '" />',
-    '    <meta property="og:image:alt" content="' + imageAlt + '" />',
-    '    <meta property="og:image:width" content="1200" />',
-    '    <meta property="og:image:height" content="630" />',
-    '    <meta name="twitter:card" content="summary_large_image" />',
-    '    <meta name="twitter:title" content="' + pageTitle + '" />',
-    '    <meta name="twitter:description" content="' + description + '" />',
-    '    <meta name="twitter:image" content="' + image + '" />',
-    '    <meta name="twitter:image:alt" content="' + imageAlt + '" />',
-    '    <link rel="license" href="licenses.txt" />',
-    "  </head>",
-  ].join("\n"));
+  .replace("  </head>", "    " + metadata + "\n  </head>");
 await writeFile("dist/licenses.txt", notices.join("\n\n"), { flag: "wx" });
 await writeFile(index, hosted);
 await prepareDownload();

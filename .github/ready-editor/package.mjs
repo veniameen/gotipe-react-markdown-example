@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { copyFile, lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { editor as address, pageMetadata } from "../pages/metadata.mjs";
 import { constants } from "node:fs";
 
 const source = ".react-source/examples/vite-react";
 const target = "dist/editor";
-const address = "https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown";
 const read = (file) => readFile(file, "utf8");
 const plain = async (path) => {
   const stat = await lstat(path);
@@ -59,18 +59,16 @@ const policy = [
   "img-src data: blob:", "font-src 'self'", "connect-src 'none'", "base-uri 'none'",
   "object-src 'none'", "form-action 'none'", "frame-src 'none'",
 ].join("; ");
+const titled = html.replace("<title>GoTipe editor</title>", "<title>Edit a Markdown file in React · GoTipe</title>");
 const meta = [
   '<meta http-equiv="Content-Security-Policy" content="' + policy + '">',
   '<meta name="referrer" content="no-referrer">',
-  '<meta name="description" content="Open an existing Markdown file in the GoTipe React editor. Change a word, save a separate copy and reopen it in the browser.">',
-  '<link rel="canonical" href="' + address + '">',
-  '<link rel="license" href="./licenses.txt">',
+  await pageMetadata("editor", titled),
 ].join("\n    ");
 const charset = '<meta charset="UTF-8" />';
 assert.equal(html.split(charset).length, 2);
 assert(html.indexOf(charset) < html.indexOf("<script"));
-const document = html.replace(charset, charset + "\n    " + meta)
-  .replace("<title>GoTipe editor</title>", "<title>Edit a Markdown file in React · GoTipe</title>");
+const document = titled.replace(charset, charset + "\n    " + meta);
 await mkdir(target);
 await mkdir(join(target, "assets"));
 for (const name of assets) {

@@ -1,0 +1,21 @@
+# GoTipe React Markdown editor
+
+> Try a local Markdown file in a desktop browser without installing anything or signing in. The editor and React examples are free under MIT, including for commercial projects.
+
+## Check an edit
+
+- [Open the file editor](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown). Keep the query string. Press Ctrl+O and choose a trusted UTF-8 .md file up to 1 MiB. On a Mac use Command in place of Ctrl.
+- Change one word or tick a task. Ctrl+S downloads a separate copy. Reopen note-copy.md with Ctrl+O. Compare it with the original before replacing anything. Larger edits can reformat a paragraph.
+- The editor processes the file locally and skips external images. A link you follow can open another site.
+
+## React examples
+
+- [Try two notes](https://veniameen.github.io/gotipe-react-markdown-example/). Type 1 after Draft A, switch to b.md, type 2 after Draft B and return to a.md. Check both saved strings for Draft A1 and Draft B2, YAML titles and distinct CRLF and LF endings. Use sample text only. Reload to reset.
+- [Add MarkdownFile to a React app](https://github.com/veniameen/gotipe-react-markdown-example#use-markdownfile-in-your-react-app)
+- [Try tab autosave](https://github.com/veniameen/gotipe-react-markdown-example#try-a-markdown-editor-with-autosave)
+- [Check one changed word offline](https://github.com/veniameen/gotipe-react-markdown-example#check-one-word-in-your-draft)
+
+## Project
+
+- [MIT license](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/LICENSE-MIT), [editor notices](https://veniameen.github.io/gotipe-react-markdown-example/editor/licenses.txt) and [two-note example notices](https://veniameen.github.io/gotipe-react-markdown-example/licenses.txt)
+- [Report an outcome or problem on GitHub](https://github.com/veniameen/gotipe/issues/2). Replies are public. Describe what changed after reopening. Omit documents, names, paths, credentials and personal details.
