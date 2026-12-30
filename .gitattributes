@@ -1,2 +1,3 @@
 # Keep the original line endings of both the CRLF plans and the LF checklist.
 samples/*.md -text whitespace=cr-at-eol
+.github/pages/release.md -text whitespace=cr-at-eol

@@ -7,6 +7,14 @@ copy. Reopen `note-copy.md` with **Ctrl+O** and compare it with the original. Us
 of Ctrl on a Mac. The editor works locally and skips external images. A link you follow can
 open another site.
 
+[Watch the 32-second demo](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.mp4) · [Transcript](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.vtt) · [Save the sample file](https://veniameen.github.io/gotipe-react-markdown-example/release.md)
+
+**Which “Check the links” did you mean?** Open `release.md` and tick only the
+task under **Mobile**. Save a copy and reopen it. **Website** should still be
+unchecked. On line 14, a single `x` replaces a space. Both link targets, the
+YAML header and the line endings stay intact in this example. The links are
+sample text. The video shows the editor with added shortcut labels and a diff.
+
 To run this editor on your machine, [get the file editor starter](#run-the-file-editor-locally).
 Cloned this repository or clicked **Use this template**? [Run the two-note demo](#run-it-locally).
 

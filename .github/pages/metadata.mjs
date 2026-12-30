@@ -29,9 +29,18 @@ async function publish(name) {
   if (name.endsWith(".png")) {
     assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
     assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
-  } else {
+  } else if (name === "llms.txt") {
     const guide = bytes.toString();
     for (const page of Object.values(pages)) assert(guide.includes("(" + page.url + ")"));
+  } else if (name === "one-byte.mp4") {
+    assert.equal(bytes.toString("ascii", 4, 8), "ftyp");
+    assert(bytes.indexOf("moov") > 0 && bytes.indexOf("moov") < bytes.indexOf("mdat"));
+  } else if (name === "one-byte.vtt") {
+    assert(bytes.toString().startsWith("WEBVTT"));
+  } else {
+    assert.equal(name, "release.md");
+    assert.equal(bytes.length, 165);
+    assert.equal(bytes.toString().split("\r\n")[13], "- [ ] Check the [links](./links.md)");
   }
   await writeFile("dist/" + name, bytes, { flag: "wx" });
 }
@@ -40,7 +49,10 @@ export async function pageMetadata(name, html) {
   const { url, title, description, alt, help } = pages[name];
   assert.equal(html.split("<title>" + title + "</title>").length, 2);
   assert.doesNotMatch(html, /<(?:link|meta)\b[^>]+(?:rel="canonical"|name="description"|property="og:|name="twitter:)/i);
-  if (name === "notes") await publish("llms.txt");
+  if (name === "notes") {
+    await publish("llms.txt");
+    for (const file of ["one-byte.mp4", "one-byte.vtt", "release.md"]) await publish(file);
+  }
   await publish(name + ".png");
   const social = { title, description, image: base + name + ".png", "image:alt": alt };
   const og = {

@@ -1,0 +1,33 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.320
+The GoTipe React demo opens a Markdown checklist.
+Two tasks have the same label and link.
+
+00:00:03.320 --> 00:00:07.500
+Open release.md with Command+O on Mac
+or Ctrl+O on Windows.
+
+00:00:07.500 --> 00:00:12.200
+Check “Check the links” under Mobile.
+Leave the Website task unchecked.
+
+00:00:12.200 --> 00:00:16.280
+Press Command+S or Ctrl+S to download
+note-copy.md. Keep the original.
+
+00:00:16.280 --> 00:00:20.500
+Reopen note-copy.md with Command+O or Ctrl+O.
+Only the Mobile task is checked.
+
+00:00:20.500 --> 00:00:23.000
+One byte changed on line 14.
+A lowercase x replaced the space in the box.
+
+00:00:23.000 --> 00:00:27.000
+The Website task, links, YAML
+and line endings stayed intact.
+
+00:00:27.000 --> 00:00:32.000
+Try your own Markdown file.
+github.com/veniameen/gotipe
