@@ -26,6 +26,20 @@ jobs:
           node-version: '24.12.0'
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the editable Markdown samples and the JS and WASM offsets
+        run: |
+          node --test .github/pages/markdown.test.mjs
+          cd offsets
+          sha256sum --check GoTipe-Rust-UTF16.zip.sha256
+          unzip -q GoTipe-Rust-UTF16.zip -d "$RUNNER_TEMP"
+          for file in *.rs *.mjs *.json README.md LICENSE-MIT; do
+            cmp "$file" "$RUNNER_TEMP/gotipe-offset-check/$file"
+          done
+          cd "$RUNNER_TEMP/gotipe-offset-check"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          node trace-wasm.mjs
+          node no-wasm-control.mjs
       - name: Build a standalone copy
         if: github.repository != 'veniameen/gotipe-react-markdown-example'
         run: npm run build

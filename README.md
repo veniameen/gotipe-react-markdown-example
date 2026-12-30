@@ -180,6 +180,15 @@ Replace **Friday** with **Sunday** in the editor. Check that `onSave` receives
 `__Send__ Sunday. ` with the original underscores and trailing space. When
 two tasks share a label, tick the second one and check which line changed.
 
+[Which Plan did you select?](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Fselection.json)
+The second **Plan** starts at position 13 in the editor and 18 in the Markdown.
+Set `second` to `false` on line 1 and run again. The carets move from the link
+label to the bold word. The filename stays outside both selections.
+
+For a Rust integration, [try the same edit in JS and WASM](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/offsets).
+The first character is a rocket emoji. Counting its four UTF-8 bytes as a
+position splits the time zone in two. Both editors accept that edit.
+
 The component tries a single replacement at the source position of the edited
 word or checkbox. It keeps that spelling only if parsing the result reproduces
 the whole document, including nested block IDs, marks and attributes. Edits
@@ -192,6 +201,11 @@ preserves adjacent spaces and the first selected character's formatting.
 Compare the saved string before replacing your original.
 
 ### Undo changes the Markdown source
+
+[Does an untouched file survive a round trip?](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Fsnapshot.json)
+Run the 24-byte example in LiveCodes. Set `keepSnapshot` to `false` and run again.
+The heading changes syntax, CRLF becomes LF, and a final newline appears.
+Both LiveCodes examples use public sample text. Keep your own files local.
 
 Open a disposable note with `Plan __today__` and no final newline. Select all,
 delete, undo and compare the string from `onSave` with the original. Older

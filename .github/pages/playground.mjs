@@ -47,6 +47,21 @@ export async function publishPlayground(base, directory = "dist") {
   };
   await publish("livecodes.json", config);
 
+  const { packages: app } = JSON.parse(await read("../../package-lock.json"));
+  const markdown = pinned(app, "@gotipe/markdown");
+  for (const [file, title] of [
+    ["selection", "Which Plan did you select?"],
+    ["snapshot", "Did an untouched file change?"],
+  ]) {
+    await publish(`${file}.json`, {
+      title: `GoTipe · ${title}`,
+      activeEditor: "script",
+      script: { language: "javascript", content: await read(`${file}.js`) },
+      imports: { "@gotipe/markdown": `https://esm.sh/${markdown}` },
+      tools: { status: "full", active: "console" },
+    });
+  }
+
   const { packages: agent } = JSON.parse(await read("../../agent-edit/package-lock.json"));
   const suggestions = pinned(agent, "@gotipe/suggestions");
   const core = pinned(agent, "@gotipe/core");

@@ -1,0 +1,12 @@
+{
+  "name": "gotipe-offset-check",
+  "private": true,
+  "scripts": {
+    "test": "node offsets.mjs"
+  },
+  "dependencies": {
+    "@gotipe/core": "0.1.7",
+    "@gotipe/markdown": "0.1.4",
+    "@gotipe/wasm": "0.1.3"
+  }
+}
