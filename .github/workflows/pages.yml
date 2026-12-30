@@ -70,13 +70,25 @@ jobs:
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: |
           cmp src/MarkdownFile.tsx .react-source/examples/markdown-file/markdown-file.tsx
-          cp .github/ready-editor/package-lock.json .react-source/examples/vite-react/
+          # Keep the downloadable starter untouched, including its two entry modes.
+          cp -R .react-source/examples/vite-react .react-source/hosted
+          cp .github/ready-editor/package-lock.json .react-source/hosted/
+          cp .github/ready-editor/file-entry.tsx .react-source/hosted/src/main.tsx
           (
-            cd .react-source/examples/vite-react
+            cd .react-source/hosted
             npm ci --ignore-scripts --no-audit --no-fund
             npm run build -- --base=./
           )
           node .github/ready-editor/package.mjs
+      - name: Open, save and reopen Markdown on every hosted editor link
+        if: github.repository == 'veniameen/gotipe-react-markdown-example'
+        run: |
+          (
+            cd .github/ready-editor/browser
+            npm ci --ignore-scripts --no-audit --no-fund
+            ./node_modules/.bin/playwright-core install --only-shell chromium
+          )
+          node --test .github/ready-editor/browser/file-mode.test.mjs
       - name: Package MIT starters and verify both downloads
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: |

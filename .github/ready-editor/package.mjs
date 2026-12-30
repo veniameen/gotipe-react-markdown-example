@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { editor as address, pageMetadata } from "../pages/metadata.mjs";
 import { constants } from "node:fs";
 
-const source = ".react-source/examples/vite-react";
+const source = ".react-source/hosted";
 const target = "dist/editor";
 const read = (file) => readFile(file, "utf8");
 const plain = async (path) => {
@@ -16,7 +16,9 @@ const plain = async (path) => {
 const href = 'href="' + address + '" target="_blank" rel="noopener noreferrer"';
 assert((await read("dist/index.html")).includes(href));
 assert((await read("README.md")).includes("](" + address + ")"));
-assert((await read(join(source, "src/main.tsx"))).includes('has("markdown")'));
+assert((await read(".react-source/examples/vite-react/src/main.tsx")).includes('has("markdown")'));
+assert.equal(await read(join(source, "src/main.tsx")), await read(".github/ready-editor/file-entry.tsx"));
+assert.equal(await read(join(source, "src/markdown-file.tsx")), await read(".react-source/examples/vite-react/src/markdown-file.tsx"));
 assert.equal(await read(join(source, "package-lock.json")), await read(".github/ready-editor/package-lock.json"));
 
 const built = join(source, "dist");
@@ -27,9 +29,9 @@ await plain(join(built, "index.html"));
 const html = await read(join(built, "index.html"));
 const assets = (await readdir(join(built, "assets"))).sort();
 const kinds = assets.map((file) => file.replace(/-[\w-]+\./, ".")).sort();
-assert.deepEqual(kinds, ["core.js", "index.css", "index.js", "ru.js"]);
+assert.deepEqual(kinds, ["index.css", "index.js", "ru.js"]);
 for (const name of assets) {
-  assert.match(name, /^(?:index|core|ru)-[\w-]+\.(?:css|js)$/);
+  assert.match(name, /^(?:index|ru)-[\w-]+\.(?:css|js)$/);
   await plain(join(built, "assets", name));
   if (name.startsWith("index-")) assert(html.includes('"./assets/' + name + '"'));
 }

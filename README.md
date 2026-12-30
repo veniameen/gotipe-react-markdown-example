@@ -7,6 +7,10 @@ copy. Reopen `note-copy.md` with **Ctrl+O** and compare it with the original. Us
 of Ctrl on a Mac. The editor works locally and skips external images. A link you follow can
 open another site.
 
+The [short link](https://veniameen.github.io/gotipe-react-markdown-example/editor/)
+opens the same file editor. In the downloaded Vite starter, use `npm run markdown`
+or visit `/?markdown`. Its home page opens the general block editor.
+
 [Watch the 32-second demo](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.mp4) · [Transcript](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.vtt) · [Save the sample file](https://veniameen.github.io/gotipe-react-markdown-example/release.md)
 
 **Which “Check the links” did you mean?** Open `release.md` and tick only the
