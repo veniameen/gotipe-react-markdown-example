@@ -53,7 +53,7 @@ export async function pageMetadata(name, html) {
   if (name === "notes") {
     await publishPlayground(base);
     await publish("llms.txt");
-    for (const clip of ["one-byte", "keyboard", "rebuild", "route-a", "two-saves", "spec", "anchor"]) {
+    for (const clip of ["one-byte", "keyboard", "rebuild", "route-a", "two-saves", "spec", "anchor", "callback"]) {
       await publish(`${clip}.mp4`);
       await publish(`${clip}.vtt`);
     }

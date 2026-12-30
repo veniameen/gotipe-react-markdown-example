@@ -12,6 +12,7 @@
 - The editor processes the file locally and skips external images. A link you follow can open another site.
 
 - [Edit the React code in LiveCodes](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Flivecodes.json). Use sample text only. Tick the task and inspect the Markdown from PageEditor in Console. Changing the JSX restarts the preview. For a local document, use the separate desktop editor above.
+- [Watch the React callback](https://veniameen.github.io/gotipe-react-markdown-example/callback.mp4) · [Callback transcript](https://veniameen.github.io/gotipe-react-markdown-example/callback.vtt). See the Markdown that `PageEditor` passes to `onChange` when you tick a task. Your application handles saving.
 
 - [Watch a 32-second edit](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.mp4) or [read the transcript](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.vtt). In [release.md](https://veniameen.github.io/gotipe-react-markdown-example/release.md), check only the Mobile task. On line 14 a space becomes x. Website stays unchecked. The one-byte result applies to this example.
 

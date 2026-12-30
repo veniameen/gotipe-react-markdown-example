@@ -18,6 +18,8 @@ Change **Ship Friday.** to **Ship Monday.** in the JSX to run a fresh example.
 LiveCodes loads packages from esm.sh. Use sample text only. For your own file,
 use the separate desktop editor above.
 
+[Watch the React callback](https://veniameen.github.io/gotipe-react-markdown-example/callback.mp4) · [Callback transcript](https://veniameen.github.io/gotipe-react-markdown-example/callback.vtt)
+
 [Watch the 32-second demo](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.mp4) · [Transcript](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.vtt) · [Save the sample file](https://veniameen.github.io/gotipe-react-markdown-example/release.md)
 
 **Which “Check the links” did you mean?** Open `release.md` and tick only the

@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00.000 --> 00:04.000
+What does PageEditor pass to onChange?
+This React handler logs its argument.
+
+00:04.000 --> 00:08.500
+Tick “Review the release notes”.
+Look for [x] in the Console.
+
+00:08.500 --> 00:12.500
+You get the whole plan as Markdown,
+including the heading and “Ship Friday.”
+
+00:12.500 --> 00:16.500
+Clear the checkbox.
+The x becomes a space in the next log.
+
+00:16.500 --> 00:20.500
+Each click logged a Markdown string.
+Your app decides when to save.
+
+00:20.500 --> 00:26.000
+Try it in LiveCodes with sample text.
+GoTipe demo made with AI assistance.
