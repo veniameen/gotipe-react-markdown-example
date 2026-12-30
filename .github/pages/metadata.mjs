@@ -1,9 +1,10 @@
 // Fixed URLs and preview assets belong to the official Pages build only.
 import assert from "node:assert/strict";
 import { lstat, readFile, writeFile } from "node:fs/promises";
+import { publishPlayground } from "./playground.mjs";
 
 export const base = "https://veniameen.github.io/gotipe-react-markdown-example/";
-export const editor = base + "editor/?markdown";
+export const editor = `${base}editor/?markdown`;
 
 const pages = {
   notes: {
@@ -31,7 +32,7 @@ async function publish(name) {
     assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
   } else if (name === "llms.txt") {
     const guide = bytes.toString();
-    for (const page of Object.values(pages)) assert(guide.includes("(" + page.url + ")"));
+    for (const page of Object.values(pages)) assert(guide.includes(`(${page.url})`));
   } else if (name.endsWith(".mp4")) {
     assert.equal(bytes.toString("ascii", 4, 8), "ftyp");
     assert(bytes.indexOf("moov") > 0 && bytes.indexOf("moov") < bytes.indexOf("mdat"));
@@ -42,24 +43,25 @@ async function publish(name) {
     assert.equal(bytes.length, 165);
     assert.equal(bytes.toString().split("\r\n")[13], "- [ ] Check the [links](./links.md)");
   }
-  await writeFile("dist/" + name, bytes, { flag: "wx" });
+  await writeFile(`dist/${name}`, bytes, { flag: "wx" });
 }
 
 export async function pageMetadata(name, html) {
   const { url, title, description, alt, help } = pages[name];
-  assert.equal(html.split("<title>" + title + "</title>").length, 2);
+  assert.equal(html.split(`<title>${title}</title>`).length, 2);
   assert.doesNotMatch(html, /<(?:link|meta)\b[^>]+(?:rel="canonical"|name="description"|property="og:|name="twitter:)/i);
   if (name === "notes") {
+    await publishPlayground(base);
     await publish("llms.txt");
     for (const clip of ["one-byte", "keyboard", "rebuild", "route-a", "two-saves"]) {
-      await publish(clip + ".mp4");
-      await publish(clip + ".vtt");
+      await publish(`${clip}.mp4`);
+      await publish(`${clip}.vtt`);
     }
     await publish("release.md");
     await publish("task-lines.png");
   }
-  await publish(name + ".png");
-  const social = { title, description, image: base + name + ".png", "image:alt": alt };
+  await publish(`${name}.png`);
+  const social = { title, description, image: `${base}${name}.png`, "image:alt": alt };
   const og = {
     type: "website", site_name: "GoTipe", url, ...social,
     "image:type": "image/png", "image:width": "1200", "image:height": "630",
@@ -67,12 +69,12 @@ export async function pageMetadata(name, html) {
   const twitter = { card: "summary_large_image", ...social };
   const tags = (attr, prefix, values) => Object.entries(values).map(([key, content]) => {
     assert.doesNotMatch(content, /[<"&]/);
-    return '<meta ' + attr + '="' + prefix + ':' + key + '" content="' + content + '" />';
+    return `<meta ${attr}="${prefix}:${key}" content="${content}" />`;
   });
   return [
-    '<meta name="description" content="' + description + '" />',
-    '<link rel="canonical" href="' + url + '" />',
-    '<link rel="help" type="text/plain" href="' + help + '" />',
+    `<meta name="description" content="${description}" />`,
+    `<link rel="canonical" href="${url}" />`,
+    `<link rel="help" type="text/plain" href="${help}" />`,
     '<link rel="license" href="licenses.txt" />',
     ...tags("property", "og", og),
     ...tags("name", "twitter", twitter),

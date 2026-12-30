@@ -11,6 +11,13 @@ The [short link](https://veniameen.github.io/gotipe-react-markdown-example/edito
 opens the same file editor. In the downloaded Vite starter, use `npm run markdown`
 or visit `/?markdown`. Its home page opens the general block editor.
 
+**Want to see the React callback?** [Edit the React code in LiveCodes](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Flivecodes.json).
+Tick **Review the release notes** in the preview. Console shows the Markdown
+that `PageEditor` passes to `onChange`, including `- [x] Review the release notes`.
+Change **Ship Friday.** to **Ship Monday.** in the JSX to run a fresh example.
+LiveCodes loads packages from esm.sh. Use sample text only. For your own file,
+use the separate desktop editor above.
+
 [Watch the 32-second demo](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.mp4) · [Transcript](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.vtt) · [Save the sample file](https://veniameen.github.io/gotipe-react-markdown-example/release.md)
 
 **Which “Check the links” did you mean?** Open `release.md` and tick only the
