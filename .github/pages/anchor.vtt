@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00.000 --> 00:04.000
+An agent should mark Mobile ready.
+It finds one “queued” in the file.
+
+00:04.000 --> 00:08.000
+Web joins the queue. GoTipe finds
+two matches and stops the edit.
+
+00:08.000 --> 00:13.000
+Now Mobile is blocked.
+Only Web still says “queued”.
+
+00:13.000 --> 00:17.000
+The text matches, but the edit
+would mark Web ready. Reject it.
+
+00:17.000 --> 00:22.000
+Include the Mobile heading.
+There is no match while it’s blocked.
+
+00:22.000 --> 00:27.000
+In the earlier draft, only Mobile
+changes. Recheck before saving.

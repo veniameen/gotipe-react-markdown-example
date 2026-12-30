@@ -1202,6 +1202,11 @@ the file. Your app should write only if the revision it checked is still current
 
 ### Did the agent check the right box?
 
+An agent can find the only occurrence of `queued` and still change the wrong
+task. [Watch it happen in 27 seconds](https://veniameen.github.io/gotipe-react-markdown-example/anchor.mp4)
+or [replay two suggestions offline](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/agent-edit).
+The next example checks the result of an edit already made.
+
 Both sections of [the release plan](samples/RELEASE.md) say “Check the links”.
 [The draft](samples/CHECKED.md) ticks the Mobile task on line 9.
 [The copy on disk](samples/UPDATED.md) adds a YAML field, moving that task
