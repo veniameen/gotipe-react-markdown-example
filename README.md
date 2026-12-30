@@ -55,11 +55,14 @@ survive. Use sample text only. Reload to reset.
 - **Starting a project?** [Run the two-note example](#run-it-locally) or [try tab autosave](#try-a-markdown-editor-with-autosave).
 - **Have your own file?** [Edit a copy offline](#check-your-own-markdown-plan) in a desktop browser or [check AGENTS.md or SKILL.md](#check-agentsmd-or-skillmd) with Node.js.
 
-**Tried your own file?** Sign in to [reply on GitHub](https://github.com/veniameen/gotipe/issues/2)
+How did the edit go? [Choose one answer in Google Forms](https://docs.google.com/forms/d/e/1FAIpQLSd_CdryJMyw_1_iylJK2gUJvXXh-iW1sQ2OmncSuA1cu9CBGg/viewform).
+The answer goes to the GoTipe team. No sign-in, email address or file required.
+
+To share details publicly, sign in to [reply on GitHub](https://github.com/veniameen/gotipe/issues/2)
 or [Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i).
 One sentence about what changed after reopening or where you got stuck is enough.
 For a question about saving in React, [get help with your own app](https://github.com/veniameen/gotipe/issues/new?template=integration_help.yml&title=React%20Markdown%20file%20saving).
-Reports are public. Omit document text, file names, paths, credentials and personal details.
+GitHub and Bluesky posts are public. Omit document text, file names, paths, credentials and personal details.
 
 [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe)
 
