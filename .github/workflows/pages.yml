@@ -59,7 +59,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: veniameen/gotipe
-          ref: e11c96e0a29517949aac966b626ab21188b7c869
+          ref: 2858d847309975a35ee7f215d2daad72a79daf7d
           sparse-checkout: |
             examples/markdown-file
             examples/vite-react
