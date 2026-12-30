@@ -208,6 +208,23 @@ If the check fails, compare [the current component](src/MarkdownFile.tsx)
 with yours and keep your own save logic. If the callback was already correct,
 [check the bytes your app wrote](https://github.com/veniameen/gotipe/tree/main/examples/markdown-file#did-your-app-save-the-edit).
 
+## Format a word with the keyboard
+
+[Watch the 22-second demo](https://veniameen.github.io/gotipe-react-markdown-example/keyboard.mp4) · [Transcript](https://veniameen.github.io/gotipe-react-markdown-example/keyboard.vtt) · [Open the example](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown)
+
+In a fresh copy of **Release plan**, select **Ship** in **Ship Friday.**
+Press **Tab** until **More formatting options** has focus. In this sample on
+Chrome for Mac, that takes seven presses, including the task checkbox.
+
+Press **Enter** to open the menu and **Enter** again to apply Strikethrough.
+Only **Ship** should be crossed out. **⌘Z** restores the word and keeps it selected.
+
+The clip combines real Chrome captures with added key labels. At 320 CSS pixels
+the six controls fit on one row in both themes. The floating toolbar partly covers
+the heading above the selected word. The [row styles](https://github.com/veniameen/gotipe/blob/e11c96e0a29517949aac966b626ab21188b7c869/packages/theme/src/theme/overlay.css)
+and [width calculation](https://github.com/veniameen/gotipe/blob/e11c96e0a29517949aac966b626ab21188b7c869/packages/block-editor/src/components/formatting/selection-layout.ts)
+show how the example handles limited space.
+
 ## Run the file editor locally
 
 [Download the Vite file editor (ZIP)](https://veniameen.github.io/gotipe-react-markdown-example/starters/gotipe-vite-react.zip)

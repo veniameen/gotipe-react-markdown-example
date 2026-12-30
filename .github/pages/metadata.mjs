@@ -32,10 +32,10 @@ async function publish(name) {
   } else if (name === "llms.txt") {
     const guide = bytes.toString();
     for (const page of Object.values(pages)) assert(guide.includes("(" + page.url + ")"));
-  } else if (name === "one-byte.mp4") {
+  } else if (name.endsWith(".mp4")) {
     assert.equal(bytes.toString("ascii", 4, 8), "ftyp");
     assert(bytes.indexOf("moov") > 0 && bytes.indexOf("moov") < bytes.indexOf("mdat"));
-  } else if (name === "one-byte.vtt") {
+  } else if (name.endsWith(".vtt")) {
     assert(bytes.toString().startsWith("WEBVTT"));
   } else {
     assert.equal(name, "release.md");
@@ -51,7 +51,11 @@ export async function pageMetadata(name, html) {
   assert.doesNotMatch(html, /<(?:link|meta)\b[^>]+(?:rel="canonical"|name="description"|property="og:|name="twitter:)/i);
   if (name === "notes") {
     await publish("llms.txt");
-    for (const file of ["one-byte.mp4", "one-byte.vtt", "release.md"]) await publish(file);
+    for (const clip of ["one-byte", "keyboard"]) {
+      await publish(clip + ".mp4");
+      await publish(clip + ".vtt");
+    }
+    await publish("release.md");
   }
   await publish(name + ".png");
   const social = { title, description, image: base + name + ".png", "image:alt": alt };

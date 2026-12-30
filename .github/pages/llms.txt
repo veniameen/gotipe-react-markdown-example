@@ -10,6 +10,8 @@
 
 - [Watch a 32-second edit](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.mp4) or [read the transcript](https://veniameen.github.io/gotipe-react-markdown-example/one-byte.vtt). In [release.md](https://veniameen.github.io/gotipe-react-markdown-example/release.md), check only the Mobile task. On line 14 a space becomes x. Website stays unchecked. The one-byte result applies to this example.
 
+- [Format one word with the keyboard](https://github.com/veniameen/gotipe-react-markdown-example#format-a-word-with-the-keyboard) or [watch the 22-second demo](https://veniameen.github.io/gotipe-react-markdown-example/keyboard.mp4). The sample uses a 320 px desktop window and a Mac keyboard. [Transcript](https://veniameen.github.io/gotipe-react-markdown-example/keyboard.vtt)
+
 ## React examples
 
 - [Try two notes](https://veniameen.github.io/gotipe-react-markdown-example/). Type 1 after Draft A, switch to b.md, type 2 after Draft B and return to a.md. Check both saved strings for Draft A1 and Draft B2, YAML titles and distinct CRLF and LF endings. Use sample text only. Reload to reset.

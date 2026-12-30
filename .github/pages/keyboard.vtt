@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.700
+In a 320 px desktop window, start at “Ship”.
+Hold Shift and press Right four times.
+
+00:00:03.700 --> 00:00:07.600
+Tab to More. In this sample it takes
+seven presses, including the checkbox.
+
+00:00:07.600 --> 00:00:10.800
+Press Enter to open More.
+Strikethrough has focus.
+
+00:00:10.800 --> 00:00:14.300
+Press Enter again.
+Only “Ship” is crossed out.
+
+00:00:14.300 --> 00:00:17.900
+Command+Z on Mac undoes the change.
+“Ship” stays selected.
+
+00:00:17.900 --> 00:00:22.000
+All six controls fit in one row
+in both light and dark themes.
