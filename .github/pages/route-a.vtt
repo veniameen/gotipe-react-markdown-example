@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+Three Tiptap files say “route A”.
+Only one still links to A.
+
+00:00:04.000 --> 00:00:09.000
+GoTipe reports MATCH for the first copy.
+Both URLs end in /routes/a.
+
+00:00:09.000 --> 00:00:14.000
+The second copy kept the words
+but lost the link. That needs review.
+
+00:00:14.000 --> 00:00:19.000
+The third still says “route A”.
+The URL now ends in /routes/b.
+
+00:00:19.000 --> 00:00:24.000
+Both changes were already in the
+Tiptap exports before GoTipe read them.
+
+00:00:24.000 --> 00:00:27.000
+Unzip the link checker.
+Run node demo.mjs with Node.js 24.
+
+00:00:27.000 --> 00:00:30.000
+Compare your two JSON files locally.
+Keep the files private.

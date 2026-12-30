@@ -22,6 +22,10 @@
 - [Try tab autosave](https://github.com/veniameen/gotipe-react-markdown-example#try-a-markdown-editor-with-autosave)
 - [Check one changed word offline](https://github.com/veniameen/gotipe-react-markdown-example#check-one-word-in-your-draft)
 
+## Migration checks
+
+- [Compare links in Draft.js and Tiptap exports](https://github.com/veniameen/gotipe-draftjs-migration-example#try-the-three-cases). Use both JSON files locally. The checker reads existing exports and does not convert them. [Watch the 30-second example](https://veniameen.github.io/gotipe-react-markdown-example/route-a.mp4) · [English captions](https://veniameen.github.io/gotipe-react-markdown-example/route-a.vtt).
+
 ## Project
 
 - [MIT license](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/LICENSE-MIT), [editor notices](https://veniameen.github.io/gotipe-react-markdown-example/editor/licenses.txt) and [two-note example notices](https://veniameen.github.io/gotipe-react-markdown-example/licenses.txt)
