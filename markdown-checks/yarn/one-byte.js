@@ -1,0 +1,1 @@
+{ const s="Notes\r\n=====\r\n\r\n- [ ] Ship"; const {doc,snapshot}=parseMarkdown(s); const edit=structuredClone(doc); edit.blocks[1].children[0].attrs.checked=true; const t=serializeMarkdown(edit,snapshot).text; const a=Buffer.from(s), b=Buffer.from(t); console.log(a.length,b.length,[...a.keys()].filter(i=>a[i]!==b[i]).map(i=>[i,a[i],b[i]]),JSON.stringify(t)); }

@@ -1,0 +1,3 @@
+# Preserve the original file bytes for the ZIP comparison on all platforms.
+* -text
+calibration-check/*.md whitespace=cr-at-eol

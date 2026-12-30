@@ -75,6 +75,17 @@ change `const mobile = "blocked"` to `const mobile = "queued"`. Console now
 shows `ambiguous` for the word alone and `MATCH` for Mobile with its heading.
 Use sample text only. LiveCodes loads GoTipe from esm.sh. No AI service is called.
 
+### Three Markdown checks
+
+[Download the examples](https://raw.githubusercontent.com/veniameen/gotipe-react-markdown-example/main/markdown-checks/GoTipe-Markdown-checks.zip)
+· [SHA-256](https://raw.githubusercontent.com/veniameen/gotipe-react-markdown-example/main/markdown-checks/GoTipe-Markdown-checks.zip.sha256)
+· [Read the code](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/markdown-checks)
+
+Open the sensor file in the React editor. Change the outlet limit to 6 and
+check that the inlet still says 4. In Node.js, try the same kind of edit
+after a new table moves the target. For a smaller test, run the checkbox
+example in Yarn and inspect the single byte that changed.
+
 ## Use MarkdownFile in your React app
 
 For a React 18+ TypeScript app targeting ES2022 or later, choose one way to add

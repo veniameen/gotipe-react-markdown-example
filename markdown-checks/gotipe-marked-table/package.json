@@ -1,0 +1,16 @@
+{
+  "name": "gotipe-marked-table",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node update.mjs"
+  },
+  "dependencies": {
+    "@gotipe/core": "0.1.7",
+    "@gotipe/markdown": "0.1.4"
+  }
+}
