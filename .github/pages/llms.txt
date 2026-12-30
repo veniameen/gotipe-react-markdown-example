@@ -27,6 +27,7 @@
 
 ## Migration checks
 
+- [Compare links in Slate and Tiptap exports](https://github.com/veniameen/gotipe-draftjs-migration-example/tree/main/slate). Both links say “spec”. Did the second one keep its own address? GoTipe checks one paragraph locally using two existing JSON exports. [Watch the 27-second example](https://veniameen.github.io/gotipe-react-markdown-example/spec.mp4) · [English captions](https://veniameen.github.io/gotipe-react-markdown-example/spec.vtt).
 - [Compare links in Draft.js and Tiptap exports](https://github.com/veniameen/gotipe-draftjs-migration-example#try-the-three-cases). Use both JSON files locally. The checker reads existing exports and does not convert them. [Watch the 30-second example](https://veniameen.github.io/gotipe-react-markdown-example/route-a.mp4) · [English captions](https://veniameen.github.io/gotipe-react-markdown-example/route-a.vtt).
 
 ## Project

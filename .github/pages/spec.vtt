@@ -1,0 +1,25 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+Both links say “spec”. In Slate,
+the second one opens version two.
+
+00:00:04.000 --> 00:00:08.000
+In a Tiptap sample, we set both
+links to the first address.
+
+00:00:08.000 --> 00:00:13.000
+The GoTipe example flags the second
+link at UTF-16 offsets 21 through 24.
+
+00:00:13.000 --> 00:00:17.000
+Restore the second address.
+Now both links match.
+
+00:00:17.000 --> 00:00:22.000
+Bold splits the word into two runs.
+Both halves still point to version two.
+
+00:00:22.000 --> 00:00:27.000
+Try a single paragraph locally in Node 24.
+Bring both JSON exports with the same text.
