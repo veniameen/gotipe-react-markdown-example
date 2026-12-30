@@ -1,0 +1,29 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+You change “Update” to “Confirm”.
+The meeting starts at 16:30.
+
+00:00:04.000 --> 00:00:09.000
+A simulated agent moves it to 17:00.
+The app refuses your stale save.
+
+00:00:09.000 --> 00:00:14.000
+The app keeps your draft separately.
+Reopen and apply the word to 17:00.
+
+00:00:14.000 --> 00:00:19.000
+Before you save, it moves to 18:00.
+The second save hits a conflict too.
+
+00:00:19.000 --> 00:00:24.000
+GoTipe edits the text. The app checks
+the revision in its SQLite update.
+
+00:00:24.000 --> 00:00:27.000
+You approve 18:00 and save.
+Reopen the plan. Both edits survived.
+
+00:00:27.000 --> 00:00:30.000
+Run the test with Node.js 24 in
+the GoTipe React Markdown example.

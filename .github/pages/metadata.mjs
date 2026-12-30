@@ -51,7 +51,7 @@ export async function pageMetadata(name, html) {
   assert.doesNotMatch(html, /<(?:link|meta)\b[^>]+(?:rel="canonical"|name="description"|property="og:|name="twitter:)/i);
   if (name === "notes") {
     await publish("llms.txt");
-    for (const clip of ["one-byte", "keyboard", "rebuild", "route-a"]) {
+    for (const clip of ["one-byte", "keyboard", "rebuild", "route-a", "two-saves"]) {
       await publish(clip + ".mp4");
       await publish(clip + ".vtt");
     }

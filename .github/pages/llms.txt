@@ -20,6 +20,7 @@
 - [Try two notes](https://veniameen.github.io/gotipe-react-markdown-example/). Type 1 after Draft A, switch to b.md, type 2 after Draft B and return to a.md. Check both saved strings for Draft A1 and Draft B2, YAML titles and distinct CRLF and LF endings. Use sample text only. Reload to reset.
 - [Add MarkdownFile to a React app](https://github.com/veniameen/gotipe-react-markdown-example#use-markdownfile-in-your-react-app)
 - [Try tab autosave](https://github.com/veniameen/gotipe-react-markdown-example#try-a-markdown-editor-with-autosave)
+- [Save after an agent edits the same plan](https://github.com/veniameen/gotipe-react-markdown-example#save-after-an-agent-edits-the-same-plan). Run the Node.js 24 test locally. A second SQLite connection simulates the agent. The host checks revisions and keeps the draft separately. [Watch both saves fail in 30 seconds](https://veniameen.github.io/gotipe-react-markdown-example/two-saves.mp4) · [English captions for the save test](https://veniameen.github.io/gotipe-react-markdown-example/two-saves.vtt).
 - [Check one changed word offline](https://github.com/veniameen/gotipe-react-markdown-example#check-one-word-in-your-draft)
 
 ## Migration checks

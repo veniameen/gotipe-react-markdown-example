@@ -1249,6 +1249,12 @@ editor after that review. The browser demo still uses tab memory or session stor
 You reviewed the change to 17:00. Before you click Save, the agent moves the
 meeting again, to 18:00. Saving the reviewed copy would put 17:00 back.
 
+[Watch both saves fail in 30 seconds](https://veniameen.github.io/gotipe-react-markdown-example/two-saves.mp4) · [English captions for the save test](https://veniameen.github.io/gotipe-react-markdown-example/two-saves.vtt)
+
+In this test, a second SQLite connection simulates the agent. GoTipe edits
+the Markdown. The Node.js app checks the revision before replacing the plan.
+The hosted browser editor does not run this database.
+
 [Set up the Vite project](#run-it-locally) with Node.js 24 and run this from its
 root. You only need the install step. The smaller offline checker ZIP has no database.
 
