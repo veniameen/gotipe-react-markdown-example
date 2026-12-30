@@ -12,6 +12,8 @@
 
 - [Format one word with the keyboard](https://github.com/veniameen/gotipe-react-markdown-example#format-a-word-with-the-keyboard) or [watch the 22-second demo](https://veniameen.github.io/gotipe-react-markdown-example/keyboard.mp4). The sample uses a 320 px desktop window and a Mac keyboard. [Transcript](https://veniameen.github.io/gotipe-react-markdown-example/keyboard.vtt)
 
+- [Check a timestamp after a rebuild](https://github.com/veniameen/gotipe-react-markdown-example#catch-an-extra-second-after-a-rebuild). Compare the original, the draft and the generated file with the [offline checker](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip) ([SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256)). A passing draft check alone says nothing about the build output. [Watch the 26-second comparison](https://veniameen.github.io/gotipe-react-markdown-example/rebuild.mp4) · [Captions](https://veniameen.github.io/gotipe-react-markdown-example/rebuild.vtt).
+
 ## React examples
 
 - [Try two notes](https://veniameen.github.io/gotipe-react-markdown-example/). Type 1 after Draft A, switch to b.md, type 2 after Draft B and return to a.md. Check both saved strings for Draft A1 and Draft B2, YAML titles and distinct CRLF and LF endings. Use sample text only. Reload to reset.

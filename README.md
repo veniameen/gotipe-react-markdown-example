@@ -1013,6 +1013,10 @@ underscores to stars.
 
 ### Catch an extra second after a rebuild
 
+The draft passed. Why did the next diff include a timestamp?
+[Watch the 26-second comparison](https://veniameen.github.io/gotipe-react-markdown-example/rebuild.mp4) · [Captions](https://veniameen.github.io/gotipe-react-markdown-example/rebuild.vtt)
+The video shows excerpts from the four sample checks below. Both links open online.
+
 [Download the checker ZIP](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip) ([SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-markdown-check.zip.sha256)).
 Extract it and open a terminal in `gotipe-markdown-check`. Use Node.js 22, 24 or 26.
 The checker runs offline. It reads the files and leaves them untouched.

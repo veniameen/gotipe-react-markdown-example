@@ -1,0 +1,21 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+The agent moved Friday to Monday.
+Why did the timestamp change too?
+
+00:00:04.000 --> 00:00:09.000
+The original and draft show the same time.
+The one-word check passes.
+
+00:00:09.000 --> 00:00:15.000
+Add --saved samples/BUILD.md.
+Monday survived. The time advanced one second.
+
+00:00:15.000 --> 00:00:20.500
+Now try BUILD.md as the draft.
+Both the header and the sentence changed.
+
+00:00:20.500 --> 00:00:26.000
+Even if the build restores the time,
+check the draft. Keep all three files.

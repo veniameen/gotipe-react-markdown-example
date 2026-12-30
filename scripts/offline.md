@@ -501,6 +501,10 @@ for two saves without typing. Neither check replays the change in your copy.
 
 ## Catch an extra second after a rebuild
 
+The draft passed. Why did the next diff include a timestamp?
+[Watch the 26-second comparison](https://veniameen.github.io/gotipe-react-markdown-example/rebuild.mp4) · [Captions](https://veniameen.github.io/gotipe-react-markdown-example/rebuild.vtt)
+The video shows excerpts from the four sample checks below. Both links open online.
+
 Use Node.js 22, 24 or 26.
 The checker runs offline. It reads the files and leaves them untouched.
 
