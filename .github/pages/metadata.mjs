@@ -56,6 +56,7 @@ export async function pageMetadata(name, html) {
       await publish(clip + ".vtt");
     }
     await publish("release.md");
+    await publish("task-lines.png");
   }
   await publish(name + ".png");
   const social = { title, description, image: base + name + ".png", "image:alt": alt };

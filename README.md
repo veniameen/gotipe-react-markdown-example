@@ -1185,6 +1185,11 @@ Look for three `PASS` lines including
 Try `--check 6` instead. That picks the Website task. You should see
 `SKIP edit` even though both labels match.
 
+What about `--check 10`? That line only exists in the newer file. The checker skips
+the edit because it looks up the task in the original.
+[Compare both runs](https://veniameen.github.io/gotipe-react-markdown-example/task-lines.png)
+in a transcript of the sample commands with AI-assisted annotations.
+
 For your own files, choose the task in the **original** and count from line 1,
 including YAML and blank lines. Put the draft after `--expect` and the copy with
 only the YAML change after `--latest`. Use `--uncheck` to verify a cleared box.
