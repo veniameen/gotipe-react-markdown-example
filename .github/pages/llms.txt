@@ -4,6 +4,7 @@
 
 ## Check an edit
 
+- [Compare the two proposals in LiveCodes](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Fagent-edit.json). Use sample text only. In Console, look for `WRONG ROW` on Web and `missing` with the Mobile heading. Change `const mobile = "blocked"` to `const mobile = "queued"` for `ambiguous` and a match on Mobile. No live model or file access.
 - [When a unique match changes the wrong task](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/agent-edit). Reproduce two agent proposals against three Markdown revisions. The Node.js 24 ZIP works offline. [Watch the 27-second example](https://veniameen.github.io/gotipe-react-markdown-example/anchor.mp4) · [English captions](https://veniameen.github.io/gotipe-react-markdown-example/anchor.vtt).
 - [Check a task after the YAML changes](https://github.com/veniameen/gotipe-react-markdown-example#did-the-agent-check-the-right-box). Pass the original line number. The [two CLI runs](https://veniameen.github.io/gotipe-react-markdown-example/task-lines.png) show why line 9 works when the task has moved to line 10.
 - [Open the file editor](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown). The hosted /editor/ path also opens the file editor without the query string. In the downloaded Vite starter, use /?markdown. Press Ctrl+O and choose a trusted UTF-8 .md file up to 1 MiB. On a Mac use Command in place of Ctrl.

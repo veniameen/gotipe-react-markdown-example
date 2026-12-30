@@ -61,6 +61,15 @@ Reports are public. Omit document text, file names, paths, credentials and perso
 
 [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe)
 
+## Which task does the agent change?
+
+[Try both edits in LiveCodes](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Fagent-edit.json).
+Mobile is blocked. A search for `queued` finds just one task and marks **Web**
+ready by mistake. Including the Mobile heading stops the edit. In the example,
+change `const mobile = "blocked"` to `const mobile = "queued"`. Console now
+shows `ambiguous` for the word alone and `MATCH` for Mobile with its heading.
+Use sample text only. LiveCodes loads GoTipe from esm.sh. No AI service is called.
+
 ## Use MarkdownFile in your React app
 
 For a React 18+ TypeScript app targeting ES2022 or later, choose one way to add
@@ -1205,6 +1214,9 @@ the file. Your app should write only if the revision it checked is still current
 An agent can find the only occurrence of `queued` and still change the wrong
 task. [Watch it happen in 27 seconds](https://veniameen.github.io/gotipe-react-markdown-example/anchor.mp4)
 or [replay two suggestions offline](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/agent-edit).
+
+[Run both proposals in the browser](#which-task-does-the-agent-change).
+
 The next example checks the result of an edit already made.
 
 Both sections of [the release plan](samples/RELEASE.md) say “Check the links”.
