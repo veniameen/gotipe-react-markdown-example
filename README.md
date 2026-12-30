@@ -253,6 +253,26 @@ Look for **Release plan** and **Ship Friday.** If the browser stays closed, appe
 `?markdown` to the local URL Vite prints. Press **Ctrl+O** (**⌘O** on a Mac)
 to open your file. See the [file editor source and shortcuts](https://github.com/veniameen/gotipe/tree/main/examples/vite-react#open-a-markdown-file).
 
+### Host the file editor on a static server
+
+Use the [Vite file editor ZIP](#run-the-file-editor-locally) above. After
+`npm install`, open `vite.config.ts` in `gotipe-vite-react`. Add this line
+just below `plugins: [react()],` so Vite includes the dependency notices.
+
+```ts
+  build: { license: { fileName: "NOTICES.md" } },
+```
+
+Run `npm run build`. Copy `LICENSE-MIT` into `dist/` and check that
+`dist/NOTICES.md` exists. Serve the contents of `dist/` at the root of
+a static site. The editor runs in the browser without an application server.
+
+Open `/?markdown` on that site. If you see the welcome document instead of
+**Release plan**, check the query string. On a desktop, open a local task
+list, tick one box and press **Ctrl+S** (**⌘S** on a Mac). Reopen
+`note-copy.md` and check the same box is still ticked. Your original file
+stays on disk unchanged.
+
 ## Run it locally
 
 This repository runs the two-note demo. For **Ctrl+O** and **Ctrl+S**,
