@@ -100,6 +100,9 @@ jobs:
           cp -R .react-source/examples/vite-react .react-source/hosted
           cp .github/ready-editor/package-lock.json .react-source/hosted/
           cp .github/ready-editor/file-entry.tsx .react-source/hosted/src/main.tsx
+          cp .github/ready-editor/file-actions.css .react-source/hosted/src/
+          # Only the hosted copy exposes the starter's file commands to buttons.
+          git -C .react-source apply --no-index --directory=hosted/src ../.github/ready-editor/file-actions.patch
           (
             cd .react-source/hosted
             npm ci --ignore-scripts --no-audit --no-fund

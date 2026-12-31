@@ -1,6 +1,6 @@
 # GoTipe React Markdown editor
 
-> Try a local Markdown file in a desktop browser without installing anything or signing in. The editor and React examples are free under MIT, including for commercial projects.
+> Try a local Markdown file in your browser without installing anything or signing in. The editor and React examples are free under MIT, including for commercial projects.
 
 ## Check an edit
 
@@ -11,8 +11,8 @@
 - [Map a selection to Markdown](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Fselection.json). Change second to false. Check that the selected word moves from the link label to the bold text and skips the filename.
 - [Compare the saved Markdown](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Fsnapshot.json). Without the source snapshot the sample changes from 24 to 19 bytes. Use only sample text in LiveCodes.
 - [Check UTF-16 offsets in JS and Rust/WASM](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/offsets). Run the same transaction with three offsets and compare undo and redo with the original bytes.
-- [Open the file editor](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown). The hosted /editor/ path also opens the file editor without the query string. In the downloaded Vite starter, use /?markdown. Press Ctrl+O and choose a trusted UTF-8 .md file up to 1 MiB. On a Mac use Command in place of Ctrl.
-- Change one word or tick a task. Ctrl+S downloads a separate copy. Reopen note-copy.md with Ctrl+O. Compare it with the original before replacing anything. Larger edits can reformat a paragraph.
+- [Open the file editor](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown). The hosted /editor/ path also opens the file editor without the query string. Use Open .md on the hosted page or press Ctrl+O. In the downloaded Vite starter, use /?markdown and Ctrl+O. Choose a trusted UTF-8 .md file up to 1 MiB. On a Mac use Command in place of Ctrl.
+- Change one word or tick a task. Use Save a copy on the hosted page or press Ctrl+S to download a separate copy. Reopen note-copy.md. Compare it with the original before replacing anything. Larger edits can reformat a paragraph.
 - The editor processes the file locally and skips external images. A link you follow can open another site.
 
 - [Edit the React code in LiveCodes](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Flivecodes.json). Use sample text only. Tick the task and inspect the Markdown from PageEditor in Console. Changing the JSX restarts the preview. For a local document, use the separate desktop editor above.

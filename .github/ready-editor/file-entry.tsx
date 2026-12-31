@@ -5,22 +5,29 @@ import { MarkdownFile } from "./markdown-file";
 import "@gotipe/theme/base.css";
 import "@gotipe/theme/theme.css";
 import "./styles.css";
+import "./file-actions.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <main>
-      <MarkdownFile />
-      <p style={{ textAlign: "center", fontFamily: "var(--gt-font-ui)", fontSize: "var(--gt-ui-small)" }}>
-        How did the edit go?{" "}
-        <a
-          href="https://docs.google.com/forms/d/e/1FAIpQLSd_CdryJMyw_1_iylJK2gUJvXXh-iW1sQ2OmncSuA1cu9CBGg/viewform"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ color: "var(--gt-link)" }}
-        >
-          Answer one question (no sign-in)
-        </a>
-      </p>
+      <MarkdownFile actions={({ open, save }) => (
+        <header className="file-actions">
+          <div role="group" aria-label="Local Markdown file">
+            <button type="button" onClick={open} aria-keyshortcuts="Control+O Meta+O"
+              title="Open a local Markdown file (Ctrl+O or ⌘O)">Open .md</button>
+            <button type="button" onClick={save} aria-keyshortcuts="Control+S Meta+S"
+              title="Download note-copy.md (Ctrl+S or ⌘S)">Save a copy</button>
+          </div>
+          <a
+            href="https://docs.google.com/forms/d/e/1FAIpQLSd_CdryJMyw_1_iylJK2gUJvXXh-iW1sQ2OmncSuA1cu9CBGg/viewform"
+            aria-label="Answer one question (no sign-in)"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Answer one question<span> (no sign-in)</span>
+          </a>
+        </header>
+      )} />
     </main>
   </StrictMode>,
 );

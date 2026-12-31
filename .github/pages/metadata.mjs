@@ -17,7 +17,7 @@ const pages = {
   editor: {
     url: editor,
     title: "Edit a Markdown file in React · GoTipe",
-    description: "Open a local Markdown file with Ctrl+O in the GoTipe React editor. Change a word, save a copy and reopen it. Free under MIT, no install or sign-in.",
+    description: "Open a local Markdown file in the GoTipe React editor. Change a word, save a copy and reopen it. Free under MIT, no install or sign-in.",
     alt: "A release plan in GoTipe with the deadline moved to Monday, a completed task and shortcuts for opening and saving a Markdown file.",
     help: "../llms.txt",
   },

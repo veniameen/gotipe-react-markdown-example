@@ -1,0 +1,30 @@
+diff --git a/markdown-file.tsx b/markdown-file.tsx
+index 246f2fc46390c87f69e0e04f7e09b339967ace83..e3db208cf4d68250d62074c16cbad0b37767bc12 100644
+--- a/markdown-file.tsx
++++ b/markdown-file.tsx
+@@ -127,2 +127,4 @@ const host = { resolveAsset: () => null };
+-export function MarkdownFile() {
++type FileCommands = { open: () => void; save: () => void };
++export function MarkdownFile({ actions }: { actions: (commands: FileCommands) => React.ReactNode }) {
++  const commands = useRef<FileCommands | null>(null);
+   const [file, setFile] = useState({ id: 0, bom: "", markdown: sample });
+@@ -184,3 +186,6 @@ export function MarkdownFile() {
+       if (opening) open();
+-      else download(file.bom + fileCopy(file.markdown, page.current.flush()));
++      else save();
++    }
++    function save() {
++      if (page.current?.editor) download(file.bom + fileCopy(file.markdown, page.current.flush()));
+     }
+@@ -194,2 +199,3 @@ export function MarkdownFile() {
+     }
++    commands.current = { open, save };
+     window.addEventListener("keydown", shortcut);
+@@ -197,2 +203,3 @@ export function MarkdownFile() {
+     return () => {
++      commands.current = null;
+       request++;
+@@ -208,2 +215,3 @@ export function MarkdownFile() {
+     <>
++      {actions({ open: () => commands.current?.open(), save: () => commands.current?.save() })}
+       <input hidden ref={input} type="file" accept=".md" />

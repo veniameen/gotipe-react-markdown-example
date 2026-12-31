@@ -1,5 +1,6 @@
 // Publish only Vite's output from the pinned React starter, never its checkout.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { copyFile, lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { editor as address, pageMetadata } from "../pages/metadata.mjs";
@@ -18,7 +19,14 @@ assert((await read("dist/index.html")).includes(href));
 assert((await read("README.md")).includes("](" + address + ")"));
 assert((await read(".react-source/examples/vite-react/src/main.tsx")).includes('has("markdown")'));
 assert.equal(await read(join(source, "src/main.tsx")), await read(".github/ready-editor/file-entry.tsx"));
-assert.equal(await read(join(source, "src/markdown-file.tsx")), await read(".react-source/examples/vite-react/src/markdown-file.tsx"));
+assert.equal(await read(join(source, "src/file-actions.css")), await read(".github/ready-editor/file-actions.css"));
+// Verify both sides of the hosted-only change, including the unmodified starter.
+const patch = await read(".github/ready-editor/file-actions.patch");
+const ids = patch.match(/^index ([a-f0-9]{40})[.][.]([a-f0-9]{40}) 100644$/m);
+assert.ok(ids, "Expected full Git object IDs for the file commands");
+const blob = (file) => execFileSync("git", ["hash-object", "--no-filters", file], { encoding: "utf8" }).trim();
+assert.equal(blob(".react-source/examples/vite-react/src/markdown-file.tsx"), ids[1]);
+assert.equal(blob(join(source, "src/markdown-file.tsx")), ids[2]);
 assert.equal(await read(join(source, "package-lock.json")), await read(".github/ready-editor/package-lock.json"));
 
 const built = join(source, "dist");

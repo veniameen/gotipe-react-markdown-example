@@ -8,13 +8,13 @@ const base = "https://example.test/gotipe-react-markdown-example/editor/";
 const source = "\uFEFF---\r\nkind: draft\r\n---\r\n\r\n## Сайт\r\n- [ ] Review [links](./plan.md)\r\n\r\n## Mobile 🧭\r\n- [ ] Review [links](./plan.md)\r\n";
 const expected = source.replace("🧭\r\n- [ ]", "🧭\r\n- [x]");
 
-async function openFile(page, buffer) {
-  const [picker] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Control+o")]);
+async function openFile(page, buffer, activate = () => page.keyboard.press("Control+o")) {
+  const [picker] = await Promise.all([page.waitForEvent("filechooser"), activate()]);
   await picker.setFiles({ name: "plan.md", mimeType: "text/markdown", buffer });
 }
 
-async function saveCopy(page) {
-  const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Control+s")]);
+async function saveCopy(page, activate = () => page.keyboard.press("Control+s")) {
+  const [download] = await Promise.all([page.waitForEvent("download"), activate()]);
   assert.equal(download.suggestedFilename(), "note-copy.md");
   return readFile(await download.path());
 }
@@ -24,14 +24,14 @@ test("the published editor opens a file with or without query parameters", async
   t.after(() => browser.close());
   for (const suffix of ["", "?markdown", "?utm_source=docs#file"]) {
     await t.test(base + suffix, async (run) => {
-      const context = await browser.newContext({ serviceWorkers: "block" });
+      const context = await browser.newContext({ serviceWorkers: "block", hasTouch: true });
       context.setDefaultTimeout(6500);
       const failures = [];
       context.on("weberror", event => failures.push(event.error().message));
       await context.route("**/*", async route => {
         const url = new URL(route.request().url());
         const name = url.pathname.slice(new URL(base).pathname.length);
-        if (!url.href.startsWith(base) || (name && !/^assets\/[\w-]+\.(?:css|js)$/.test(name))) {
+        if (route.request().method() !== "GET" || !url.href.startsWith(base) || (name && !/^assets\/[\w-]+\.(?:css|js)$/.test(name))) {
           failures.push(url.href);
           return route.abort();
         }
@@ -72,6 +72,33 @@ test("the published editor opens a file with or without query parameters", async
       assert.equal(await invitation.getAttribute("target"), "_blank");
       assert.equal(await invitation.evaluate(link => link.closest("[contenteditable]")), null);
       assert.equal(await page.locator('a[href*="docs.google.com/forms"]').count(), 1);
+      if (suffix === "?markdown") {
+        // The sample's shortcut instructions disappear when a real document replaces it.
+        const open = page.getByRole("button", { name: "Open .md", exact: true });
+        const save = page.getByRole("button", { name: "Save a copy", exact: true });
+        const long = Buffer.from(source + "\r\nDetails\r\n".repeat(28));
+        const edited = Buffer.from(expected + "\r\nDetails\r\n".repeat(28));
+        for (const width of [320, 375, 768, 1024, 1440]) {
+          await page.setViewportSize({ width, height: 800 });
+          const previous = await boxes.first().elementHandle();
+          await openFile(page, long, () => open.tap());
+          await page.waitForFunction(element => !element.isConnected, previous);
+          await boxes.nth(1).tap();
+          const saved = await saveCopy(page, () => save.tap());
+          assert.deepEqual(saved, edited);
+          const changed = await boxes.nth(1).elementHandle();
+          await openFile(page, saved, () => open.tap());
+          await page.waitForFunction(element => !element.isConnected, changed);
+          assert.equal(await boxes.nth(1).isChecked(), true);
+          const [left, right, question] = await Promise.all([open, save, invitation].map(item => item.boundingBox()));
+          assert.ok(left && right && question);
+          assert.ok(left.x >= 0 && left.x + left.width <= right.x && right.x + right.width <= question.x);
+          assert.ok(question.x + question.width <= width && Math.abs(left.y - question.y) < 5);
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+          assert.equal(await invitation.getAttribute("href"), form);
+        }
+        assert.equal(opens, 12);
+      }
       await page.close();
       assert.deepEqual(failures, []);
     });
