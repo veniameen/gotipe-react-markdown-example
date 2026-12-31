@@ -98,6 +98,30 @@ test("the published editor opens a file with or without query parameters", async
           assert.equal(await invitation.getAttribute("href"), form);
         }
         assert.equal(opens, 12);
+        // Fallback fonts differ between Linux and macOS. Leave room for a wide font too.
+        await page.setViewportSize({ width: 320, height: 800 });
+        const wide = await page.addStyleTag({ content: ".file-actions { font-family: monospace; }" });
+        const saveRect = await save.boundingBox();
+        const feedbackRect = await invitation.boundingBox();
+        assert.ok(saveRect && feedbackRect && saveRect.x + saveRect.width <= feedbackRect.x);
+        assert.ok(feedbackRect.x + feedbackRect.width <= 320 && Math.abs(saveRect.y - feedbackRect.y) < 5);
+        await wide.evaluate(element => element.remove());
+        // Replay the short walkthrough with the actual public sample.
+        const checklist = await readFile("dist/touch/release.md");
+        const webOnly = Buffer.from(checklist);
+        assert.equal(webOnly[71], 32);
+        webOnly[71] = 120;
+        await page.setViewportSize({ width: 375, height: 812 });
+        await openFile(page, checklist, () => open.tap());
+        await page.getByRole("heading", { name: "Web", exact: true }).waitFor();
+        await boxes.nth(1).tap();
+        const saved = await saveCopy(page, () => save.tap());
+        assert.deepEqual(saved, webOnly);
+        const webTask = await boxes.nth(1).elementHandle();
+        await openFile(page, saved, () => open.tap());
+        await page.waitForFunction(element => !element.isConnected, webTask);
+        assert.equal(await boxes.first().isChecked(), false);
+        assert.equal(await boxes.nth(1).isChecked(), true);
       }
       await page.close();
       assert.deepEqual(failures, []);

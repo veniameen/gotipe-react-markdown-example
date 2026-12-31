@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.000
+Two tasks have the same label.
+
+2
+00:00:02.000 --> 00:00:04.100
+Open release.md.
+
+3
+00:00:04.100 --> 00:00:07.000
+Tick “Check the build” under Web.
+
+4
+00:00:07.000 --> 00:00:08.600
+Leave Desktop unchecked.
+
+5
+00:00:08.600 --> 00:00:11.800
+Save a copy as note-copy.md.
+
+6
+00:00:11.800 --> 00:00:13.700
+Reopen the downloaded copy.
+
+7
+00:00:13.700 --> 00:00:15.500
+Desktop is still unchecked.
+
+8
+00:00:15.500 --> 00:00:17.300
+Only one byte changed.
+
+9
+00:00:17.300 --> 00:00:19.000
+GoTipe / React / MIT

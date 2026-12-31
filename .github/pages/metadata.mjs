@@ -1,6 +1,6 @@
 // Fixed URLs and preview assets belong to the official Pages build only.
 import assert from "node:assert/strict";
-import { lstat, readFile, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
 import { publishPlayground } from "./playground.mjs";
 
 export const base = "https://veniameen.github.io/gotipe-react-markdown-example/";
@@ -38,6 +38,9 @@ async function publish(name) {
     assert(bytes.indexOf("moov") > 0 && bytes.indexOf("moov") < bytes.indexOf("mdat"));
   } else if (name.endsWith(".vtt")) {
     assert(bytes.toString().startsWith("WEBVTT"));
+  } else if (name === "touch/release.md") {
+    assert.equal(bytes.length, 91);
+    assert.equal(bytes.toString().split("\r\n").filter(line => line === "- [ ] Check the build").length, 2);
   } else {
     assert.equal(name, "release.md");
     assert.equal(bytes.length, 165);
@@ -56,6 +59,10 @@ export async function pageMetadata(name, html) {
     for (const clip of ["one-byte", "keyboard", "rebuild", "route-a", "two-saves", "spec", "anchor", "callback"]) {
       await publish(`${clip}.mp4`);
       await publish(`${clip}.vtt`);
+    }
+    await mkdir("dist/touch");
+    for (const asset of ["two-tasks.mp4", "two-tasks.vtt", "release.md"]) {
+      await publish("touch/" + asset);
     }
     await publish("release.md");
     await publish("task-lines.png");

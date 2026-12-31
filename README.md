@@ -13,12 +13,19 @@ The [short link](https://veniameen.github.io/gotipe-react-markdown-example/edito
 opens the same file editor. In the downloaded Vite starter, use `npm run markdown`
 or visit `/?markdown`. Its home page opens the general block editor.
 
+**Try it without a keyboard.** [Watch the 19-second walkthrough](https://veniameen.github.io/gotipe-react-markdown-example/touch/two-tasks.mp4)
+or [read the captions](https://veniameen.github.io/gotipe-react-markdown-example/touch/two-tasks.vtt).
+Save [the 91-byte checklist](https://veniameen.github.io/gotipe-react-markdown-example/touch/release.md).
+Both sections say “Check the build”. Tick only the task under **Web**.
+After reopening the copy, **Desktop** should still be unchecked.
+The video uses Chrome with touch emulation. The system file chooser is off screen.
+
 **Want to see the React callback?** [Edit the React code in LiveCodes](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Flivecodes.json).
 Tick **Review the release notes** in the preview. Console shows the Markdown
 that `PageEditor` passes to `onChange`, including `- [x] Review the release notes`.
 Change **Ship Friday.** to **Ship Monday.** in the JSX to run a fresh example.
 LiveCodes loads packages from esm.sh. Use sample text only. For your own file,
-use the separate desktop editor above.
+use the separate file editor above.
 
 [Watch the React callback](https://veniameen.github.io/gotipe-react-markdown-example/callback.mp4) · [Callback transcript](https://veniameen.github.io/gotipe-react-markdown-example/callback.vtt)
 

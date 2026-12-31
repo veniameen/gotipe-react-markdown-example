@@ -65,7 +65,17 @@ main {
     padding-inline: var(--gt-space-2);
   }
 
-  .file-actions a span {
+  .file-actions a span:last-child {
     display: none;
+  }
+}
+
+@media (max-width: 22rem) {
+  .file-actions a span:first-child {
+    display: none;
+  }
+
+  .file-actions a::first-letter {
+    text-transform: uppercase;
   }
 }

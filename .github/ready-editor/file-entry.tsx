@@ -24,7 +24,7 @@ createRoot(document.getElementById("root")!).render(
             target="_blank"
             rel="noopener noreferrer"
           >
-            Answer one question<span> (no sign-in)</span>
+            <span>Answer </span>one question<span> (no sign-in)</span>
           </a>
         </header>
       )} />
