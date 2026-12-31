@@ -68,6 +68,18 @@ jobs:
       - name: Verify the original demo and prepare its notices
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: node scripts/prepare-pages.mjs
+      - name: Check the target in source and in the offline download
+        if: github.repository == 'veniameen/gotipe-react-markdown-example'
+        run: |
+          (
+            cd agent-edit
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm test
+          )
+          node --test .github/pages/agent-edit.test.mjs
+          node agent-edit/prepare-target.mjs
+          cd dist
+          sha256sum --check gotipe-target-check.zip.sha256
       - name: Check out the MIT React editor
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

@@ -75,6 +75,18 @@ change `const mobile = "blocked"` to `const mobile = "queued"`. Console now
 shows `ambiguous` for the word alone and `MATCH` for Mobile with its heading.
 Use sample text only. LiveCodes loads GoTipe from esm.sh. No AI service is called.
 
+Does your Markdown include the same task inside a code example?
+[Download the local target checker](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip) · [SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip.sha256).
+Extract it and run this with Node.js 24 in the extracted folder.
+
+```sh
+node check-target.mjs with-example.md reviewed.json 11
+```
+
+The unique match is inside a code block on line 18. Exit 2 flags it for review.
+[Check a real returned file](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/agent-edit/CHECK.md#review-a-real-edit)
+against the line you intended to change. Files stay local.
+
 ### Three Markdown checks
 
 [Download the examples](https://raw.githubusercontent.com/veniameen/gotipe-react-markdown-example/main/markdown-checks/GoTipe-Markdown-checks.zip)

@@ -46,6 +46,25 @@ on the earlier file where both reviews are queued. Web stays queued,
 Mobile becomes ready and Casey remains the owner. After parsing and
 serializing, all 104 bytes match the expected CRLF file.
 
+## Did the agent change a code example?
+
+[Download the target checker](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip) · [SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip.sha256) · [Instructions](CHECK.md)
+
+This separate ZIP accepts your own file and a JSON proposal. No package install.
+Try the same proposal on two files. In the first plan, Mobile becomes ready on
+line 11. In the second, the only match is inside a fenced example on line 18.
+Run the commands below from the extracted **target checker** directory.
+
+```sh
+node check-target.mjs release.md reviewed.json 11 returned.md
+node check-target.mjs with-example.md reviewed.json 11
+```
+
+Expect exit 0 and then exit 2. A source checkout with installed packages
+also supports both commands. The ZIP additionally supplies a 95-byte file for
+the [round trip through React](CHECK.md#try-a-round-trip-in-the-react-editor).
+The original replay ZIP above still contains the five-case demo.
+
 ## Before you save
 
 Duplicate the complete Mobile section and the longer match becomes
