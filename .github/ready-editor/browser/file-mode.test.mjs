@@ -61,6 +61,17 @@ test("the published editor opens a file with or without query parameters", async
       assert.equal(await boxes.nth(1).isChecked(), true);
       assert.deepEqual(await saveCopy(page), copy);
       assert.equal(opens, 2);
+      const readme = await readFile("README.md", "utf8");
+      const form = readme.match(/https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform/)?.[0];
+      assert.ok(form, "Missing public feedback URL");
+      const invitation = page.getByRole("link", { name: "Answer one question (no sign-in)" });
+      assert.equal(await invitation.count(), 1);
+      assert.ok(await invitation.isVisible());
+      assert.equal(await invitation.getAttribute("href"), form);
+      assert.equal(await invitation.getAttribute("rel"), "noopener noreferrer");
+      assert.equal(await invitation.getAttribute("target"), "_blank");
+      assert.equal(await invitation.evaluate(link => link.closest("[contenteditable]")), null);
+      assert.equal(await page.locator('a[href*="docs.google.com/forms"]').count(), 1);
       await page.close();
       assert.deepEqual(failures, []);
     });
