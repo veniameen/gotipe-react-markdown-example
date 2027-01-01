@@ -47,6 +47,37 @@ test("the source snapshot preserves the heading, CRLF and missing final newline"
   ]);
 });
 
+test("resaving a Mobile edit can change the hard break under Web too", async (t) => {
+  const run = await example(t, "breaks", "keepSnapshot");
+  const latest = [
+    "Before save",
+    "## Web",
+    "",
+    "Requires 3.4.5··",
+    "or later.",
+    "",
+    "## Mobile",
+    "",
+    "Requires 3.4.7··",
+    "or later.",
+  ];
+  assert.deepEqual(run(true), [...latest, "After save", ...latest.slice(1), "Exact copy"]);
+  assert.deepEqual(run(false), [
+    ...latest,
+    "After save",
+    "## Web",
+    "",
+    "Requires 3.4.5\\",
+    "or later.",
+    "",
+    "## Mobile",
+    "",
+    "Requires 3.4.7\\",
+    "or later.",
+    "Both hard breaks changed",
+  ]);
+});
+
 test("moving an escape changes the owner without changing file size or cell count", async (t) => {
   const run = await example(t, "table", "moveEscape");
   const script = await readFile(new URL("table.js", import.meta.url), "utf8");

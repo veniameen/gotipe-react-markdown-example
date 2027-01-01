@@ -53,6 +53,7 @@ export async function publishPlayground(base, directory = "dist") {
     ["selection", "Which Plan did you select?"],
     ["table", "Which column owns the pipe?"],
     ["snapshot", "Did an untouched file change?"],
+    ["breaks", "Why did Web change after a Mobile edit?"],
   ]) {
     await publish(`${file}.json`, {
       title: `GoTipe · ${title}`,

@@ -340,7 +340,14 @@ Compare the saved string before replacing your original.
 [Does an untouched file survive a round trip?](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Fsnapshot.json)
 Run the 24-byte example in LiveCodes. Set `keepSnapshot` to `false` and run again.
 The heading changes syntax, CRLF becomes LF, and a final newline appears.
-Both LiveCodes examples use public sample text. Keep your own files local.
+
+[Why did Web change after a Mobile edit?](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Fbreaks.json)
+Another writer updated Mobile to 3.4.7. Web still requires 3.4.5.
+Run the example with `keepSnapshot` set to `true`. Each `··` in the console stands for
+two trailing spaces that force a line break. Set the switch to `false` and run
+again. Without the snapshot, the serializer writes a backslash for both
+breaks, so Web shows up in the diff too. Use public samples in LiveCodes.
+Keep your own files local.
 
 Open a disposable note with `Plan __today__` and no final newline. Select all,
 delete, undo and compare the string from `onSave` with the original. Older
