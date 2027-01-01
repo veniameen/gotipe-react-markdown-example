@@ -46,3 +46,19 @@ test("the source snapshot preserves the heading, CRLF and missing final newline"
     `Source · ${original}`, 'Saved · 19 bytes "# Plan\\n\\n- [ ] Ship\\n"', "Formatting changed",
   ]);
 });
+
+test("moving an escape changes the owner without changing file size or cell count", async (t) => {
+  const run = await example(t, "table", "moveEscape");
+  const script = await readFile(new URL("table.js", import.meta.url), "utf8");
+  const sample = await readFile(new URL("../../samples/HANDOFF.md", import.meta.url), "utf8");
+  assert.ok(script.includes("const original = String.raw`" + sample + "`;"));
+  const before = '118 bytes ["Docs | Beta","Jo"]';
+  const after = '118 bytes ["Docs","Beta | Jo"]';
+  for (const move of [true, false]) {
+    assert.deepEqual(run(move), [
+      "Original " + before,
+      "Candidate " + (move ? after : before),
+      move ? "Check the table too" : "Only the task changed",
+    ]);
+  }
+});

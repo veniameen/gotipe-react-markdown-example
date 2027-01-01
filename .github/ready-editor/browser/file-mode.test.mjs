@@ -19,6 +19,34 @@ async function saveCopy(page, activate = () => page.keyboard.press("Control+s"))
   return readFile(await download.path());
 }
 
+async function checkTableEscape(page, open, save) {
+  const original = await readFile("dist/handoff.md");
+  assert.deepEqual(original, await readFile("samples/HANDOFF.md"));
+  const expected = Buffer.from(original);
+  assert.equal(expected.length, 118);
+  assert.equal(expected[22], 32);
+  expected[22] = 120;
+  const verifyRow = async () => {
+    const row = page.getByRole("row").filter({ hasText: "Docs" });
+    await row.waitFor();
+    assert.deepEqual(await row.locator("td").allInnerTexts(), ["Docs | Beta", "Jo"]);
+  };
+  await openFile(page, original, () => open.tap());
+  await page.getByRole("heading", { name: "Release handoff" }).waitFor();
+  await verifyRow();
+  const task = page.getByRole("checkbox");
+  assert.equal(await task.isChecked(), false);
+  await task.tap();
+  const copy = await saveCopy(page, () => save.tap());
+  assert.deepEqual(copy, expected);
+  const old = await task.elementHandle();
+  await openFile(page, copy, () => open.tap());
+  await page.waitForFunction(element => !element.isConnected, old);
+  assert.equal(await task.isChecked(), true);
+  await verifyRow();
+  assert.deepEqual(await saveCopy(page), expected);
+}
+
 async function checkHeadingRename(page) {
   const original = await readFile("dist/runbook.md");
   assert.deepEqual(original, await readFile("samples/RUNBOOK.md"));
@@ -144,6 +172,9 @@ test("the published editor opens a file with or without query parameters", async
         await page.waitForFunction(element => !element.isConnected, webTask);
         assert.equal(await boxes.first().isChecked(), false);
         assert.equal(await boxes.nth(1).isChecked(), true);
+        await run.test("checking a task preserves the escaped pipe and owner column", async () => {
+          await checkTableEscape(page, open, save);
+        });
         await run.test("renaming a heading preserves the original link and title", async () => {
           await checkHeadingRename(page);
         });

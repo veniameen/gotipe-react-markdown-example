@@ -8,6 +8,8 @@ on small screens). Open the downloaded `note-copy.md` and compare it with the
 original. No account or installation required.
 The editor reads the file locally and skips external images. A link you follow can open another site.
 
+**Checking a generated table?** [See what a misplaced backslash does to two cells](#check-a-table-after-a-task-edit).
+
 **Renaming a heading?** [Check the links that point to it](#check-a-heading-change-before-committing).
 A one-word diff can still break the table of contents.
 
@@ -89,6 +91,40 @@ For a question about saving in React, [get help with your own app](https://githu
 GitHub and Bluesky posts are public. Omit document text, file names, paths, credentials and personal details.
 
 [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe)
+
+## Check a table after a task edit
+
+[Move one backslash in LiveCodes](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Ftable.json).
+Both files are 118 bytes long. Both tables have two columns. Who owns the release?
+
+```diff
+-| Docs \| Beta | Jo |
++| Docs | Beta \| Jo |
+```
+
+The backslash makes a pipe part of the cell text. In the first row the owner
+is **Jo**. In the second the owner reads **Beta | Jo**. The example deliberately
+moves the backslash. Set `moveEscape` to `false` on line 1 to see the result
+when only the checkbox changes. Use public samples in LiveCodes.
+
+**Try the same file in React.** Save [the original](https://veniameen.github.io/gotipe-react-markdown-example/handoff.md)
+as `handoff.md`. In the [file editor](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown),
+choose **Open .md**, tick **Verify owner**, then **Save a copy**. Reopen
+`note-copy.md`. Look for **Jo** in the Owner column and a checked task.
+
+Put both files in one folder and open a terminal there. On macOS or Linux,
+compare the lines first, then the bytes.
+
+```sh
+diff -u "handoff.md" "note-copy.md"
+cmp -l "handoff.md" "note-copy.md"
+```
+
+The diff should show one changed task and no changed table rows. Both
+commands return status 1 when they find differences.
+For the original sample, `cmp` should report one difference at byte 23,
+from octal `40` (space) to `170` (x). If you use your own file, review the
+actual row in your renderer and keep the diff private.
 
 ## Check a heading change before committing
 

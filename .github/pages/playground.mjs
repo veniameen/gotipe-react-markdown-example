@@ -51,6 +51,7 @@ export async function publishPlayground(base, directory = "dist") {
   const markdown = pinned(app, "@gotipe/markdown");
   for (const [file, title] of [
     ["selection", "Which Plan did you select?"],
+    ["table", "Which column owns the pipe?"],
     ["snapshot", "Did an untouched file change?"],
   ]) {
     await publish(`${file}.json`, {

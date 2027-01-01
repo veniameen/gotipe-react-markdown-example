@@ -65,9 +65,11 @@ export async function pageMetadata(name, html) {
       await publish("touch/" + asset);
     }
     await publish("release.md");
-    const runbook = new URL("../../samples/RUNBOOK.md", import.meta.url);
-    assert((await lstat(runbook)).isFile());
-    await writeFile("dist/runbook.md", await readFile(runbook), { flag: "wx" });
+    for (const sample of ["RUNBOOK", "HANDOFF"]) {
+      const file = new URL(`../../samples/${sample}.md`, import.meta.url);
+      assert((await lstat(file)).isFile());
+      await writeFile(`dist/${sample.toLowerCase()}.md`, await readFile(file), { flag: "wx" });
+    }
     await publish("task-lines.png");
   }
   await publish(`${name}.png`);
