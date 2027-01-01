@@ -6,8 +6,10 @@ Change one word or tick a task. Select **Save a copy**, then open the downloaded
 `note-copy.md` and compare it with the original. Neither step needs an account or installation.
 The editor reads the file locally and skips external images. A link you follow can open another site.
 
-The hosted editor and the Vite starter both support **Ctrl+O** and **Ctrl+S**
-(**⌘O** and **⌘S** on Mac). The buttons above the document are specific to the hosted editor.
+[**Host the same editor**](#host-the-file-editor-on-a-static-server) on your own domain.
+The [static ZIP](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-file-editor.zip)
+includes both file buttons. The editor and the separate Vite starter also support
+**Ctrl+O** and **Ctrl+S** (**⌘O** and **⌘S** on Mac).
 
 The [short link](https://veniameen.github.io/gotipe-react-markdown-example/editor/)
 opens the same file editor. In the downloaded Vite starter, use `npm run markdown`
@@ -315,28 +317,43 @@ to open your file. See the [file editor source and shortcuts](https://github.com
 
 ### Host the file editor on a static server
 
-Use the [Vite file editor ZIP](#run-the-file-editor-locally) above. After
-`npm install`, open `vite.config.ts` in `gotipe-vite-react`. Add this line
-just below `plugins: [react()],` so Vite includes the dependency notices.
+[Download the static editor](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-file-editor.zip)
+and its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-file-editor.zip.sha256).
+Extract the ZIP and serve the contents of `gotipe-file-editor/` over HTTP or HTTPS.
+You can put it under a subpath such as `/notes/`. Keep `assets/` and
+`licenses.txt` alongside `index.html`. The built app needs no backend, package
+manager or query string. To try it locally with Python 3, run this from the
+directory containing the two downloads on macOS or Linux.
 
-```ts
-  build: { license: { fileName: "NOTICES.md" } },
+```sh
+shasum -a 256 -c gotipe-file-editor.zip.sha256
+unzip gotipe-file-editor.zip
+python3 -m http.server 8000 --bind 127.0.0.1 --directory gotipe-file-editor
 ```
 
-Run `npm run build`. Copy `LICENSE-MIT` into `dist/` and check that
-`dist/NOTICES.md` exists. Serve the contents of `dist/` at the root of
-a static site. The editor runs in the browser without an application server.
+Open `http://127.0.0.1:8000/`. Choose **Open .md**, tick one task, then use
+**Save a copy**. Reopen `note-copy.md` and check that only the intended task
+changed. The editor reads your file locally. Its optional feedback link opens a
+Google Form in a new tab. Keep file contents out of the form.
 
-Open `/?markdown` on that site. If you see the welcome document instead of
-**Release plan**, check the query string. On a desktop, open a local task
-list, tick one box and press **Ctrl+S** (**⌘S** on a Mac). Reopen
-`note-copy.md` and check the same box is still ticked. Your original file
-stays on disk unchanged.
+To build it yourself, run these commands from a clone of
+[this repository](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/file-editor)
+with Node.js 24 and npm. The separate starter ZIPs above have their own instructions.
+
+```sh
+cd file-editor
+npm ci --ignore-scripts
+npm run build
+npm run preview
+```
+
+Deploy only `file-editor/dist/`. The GitHub Pages version uses the same
+assets and adds social previews and a canonical URL for that site.
 
 ## Run it locally
 
-This repository runs the two-note demo. For **Ctrl+O** and **Ctrl+S**,
-use the [file editor starter](#run-the-file-editor-locally).
+The repository root runs the two-note demo. To edit your own files,
+use the [standalone editor](#host-the-file-editor-on-a-static-server).
 
 [Download the Vite project with autosave and tests](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip)
 and verify its [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-react-autosave.zip.sha256).

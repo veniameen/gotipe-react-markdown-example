@@ -40,6 +40,11 @@ jobs:
           npm test
           node trace-wasm.mjs
           node no-wasm-control.mjs
+      - name: Build the self-hosted Markdown editor and check the archive packer
+        run: |
+          npm ci --prefix file-editor --ignore-scripts --no-audit --no-fund
+          npm run build --prefix file-editor
+          node --test .github/ready-editor/archive.test.mjs
       - name: Build a standalone copy
         if: github.repository != 'veniameen/gotipe-react-markdown-example'
         run: npm run build
@@ -80,7 +85,7 @@ jobs:
           node agent-edit/prepare-target.mjs
           cd dist
           sha256sum --check gotipe-target-check.zip.sha256
-      - name: Check out the MIT React editor
+      - name: Check out the pinned starter sources
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -92,23 +97,12 @@ jobs:
             examples/nextjs
           path: .react-source
           persist-credentials: false
-      - name: Build and verify the React file editor
+      - name: Verify the React file editor and publish its static files to the Pages artifact
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: |
           cmp src/MarkdownFile.tsx .react-source/examples/markdown-file/markdown-file.tsx
-          # Keep the downloadable starter untouched, including its two entry modes.
-          cp -R .react-source/examples/vite-react .react-source/hosted
-          cp file-editor/package-lock.json .react-source/hosted/
-          cp file-editor/src/main.tsx .react-source/hosted/src/main.tsx
-          cp file-editor/src/file-actions.css .react-source/hosted/src/
-          # Only the hosted copy exposes the starter's file commands to buttons.
-          git -C .react-source apply --no-index --directory=hosted/src ../.github/ready-editor/file-actions.patch
-          (
-            cd .react-source/hosted
-            npm ci --ignore-scripts --no-audit --no-fund
-            npm run build -- --base=./
-          )
           node .github/ready-editor/package.mjs
+          (cd dist && sha256sum --check gotipe-file-editor.zip.sha256)
       - name: Open, save and reopen Markdown on every hosted editor link
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: |

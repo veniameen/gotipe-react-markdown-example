@@ -2,6 +2,10 @@
 
 > Try a local Markdown file in your browser without installing anything or signing in. The editor and React examples are free under MIT, including for commercial projects.
 
+## Self-host the file editor
+
+- [Static ZIP](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-file-editor.zip) · [SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-file-editor.zip.sha256) · [Build from source](https://github.com/veniameen/gotipe-react-markdown-example#host-the-file-editor-on-a-static-server). Serve the extracted folder over HTTP or HTTPS. Open .md and Save a copy work at the root and under a subpath.
+
 ## Check an edit
 
 - [Check an agent's edit offline](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip) · [SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip.sha256) · [Instructions](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/agent-edit/CHECK.md). Use Node.js 24. Choose a line independently. Check one plain paragraph and optionally compare the entire returned file. The sample catches a match in a fenced example. Never ask for private documents or treat a matching line as proof of intent.
