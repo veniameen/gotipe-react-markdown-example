@@ -2,8 +2,10 @@
 
 [**Open a local file in React**](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown)
 in your browser. Select **Open .md** and choose a trusted UTF-8 file up to 1 MiB.
-Change one word or tick a task. Select **Save a copy**, then open the downloaded
-`note-copy.md` and compare it with the original. Neither step needs an account or installation.
+Change one word or tick a task. In a long file, scroll back to the top for
+**Save a copy** and the optional **Answer one question** link (**One question**
+on small screens). Open the downloaded `note-copy.md` and compare it with the
+original. No account or installation required.
 The editor reads the file locally and skips external images. A link you follow can open another site.
 
 Already have the file open in an IDE? [Start from a saved path](#open-a-saved-file-from-a-terminal) with Node.js.
@@ -28,8 +30,14 @@ The video uses Chrome with touch emulation. The system file chooser is off scree
 Tick **Review the release notes** in the preview. Console shows the Markdown
 that `PageEditor` passes to `onChange`, including `- [x] Review the release notes`.
 Change **Ship Friday.** to **Ship Monday.** in the JSX to run a fresh example.
-LiveCodes loads packages from esm.sh. Use sample text only. For your own file,
-use the separate file editor above.
+
+[Check the link after a task edit in Codi.link][codi-task].
+Tick **Ship Friday**. The Markdown below the editor should show `- [x] Ship Friday`
+and keep `[Spec](https://gotipe.com/)`. Clear the box, then change the heading
+in the preview. The callback now reports **Check the other edits.**
+
+Both playgrounds load packages from esm.sh. Use sample text only.
+Codi.link includes the code in its URL. Keep your own files in the local editor above.
 
 [Watch the React callback](https://veniameen.github.io/gotipe-react-markdown-example/callback.mp4) · [Callback transcript](https://veniameen.github.io/gotipe-react-markdown-example/callback.vtt)
 
@@ -1498,3 +1506,5 @@ Omit file names, paths, private text and credentials.
 
 The example source and the GoTipe packages it uses are MIT licensed. See [LICENSE-MIT](LICENSE-MIT).
 Prepared by the GoTipe project with AI assistance.
+
+[codi-task]: https://codi.link/PG1haW4gaWQ9InJvb3QiPjwvbWFpbj48cHJlIGlkPSJyZXN1bHQiPlRpY2sgdGhlIHRhc2suIEtlZXAgdGhlIGxpbmsgaW50YWN0LjwvcHJlPjxzY3JpcHQgdHlwZT0iaW1wb3J0bWFwIj57ImltcG9ydHMiOnsicmVhY3QiOiJodHRwczovL2VzbS5zaC9yZWFjdEAxOS4zLjEiLCJyZWFjdC9qc3gtcnVudGltZSI6Imh0dHBzOi8vZXNtLnNoL3JlYWN0QDE5LjMuMS9qc3gtcnVudGltZSIsInJlYWN0LWRvbSI6Imh0dHBzOi8vZXNtLnNoL3JlYWN0LWRvbUAxOS4zLjE/ZXh0ZXJuYWw9cmVhY3QiLCJyZWFjdC1kb20vY2xpZW50IjoiaHR0cHM6Ly9lc20uc2gvcmVhY3QtZG9tQDE5LjMuMS9jbGllbnQ/ZXh0ZXJuYWw9cmVhY3QiLCJAZ290aXBlL2Jsb2NrLWVkaXRvciI6Imh0dHBzOi8vZXNtLnNoL0Bnb3RpcGUvYmxvY2stZWRpdG9yQDAuMS43P2J1bmRsZSZleHRlcm5hbD1yZWFjdCxyZWFjdC1kb20ifX08L3NjcmlwdD4KPHNjcmlwdCB0eXBlPSJtb2R1bGUiPgovLyBVc2Ugc2FtcGxlIHRleHQgb25seS4gVGljayB0aGUgdGFzayB0byBzZWUgdGhlIE1hcmtkb3duLgovLyBDaGFuZ2UgRnJpZGF5IHRvIE1vbmRheSBoZXJlIGFuZCB0cnkgYWdhaW4uCmltcG9ydCB7IGNyZWF0ZUVsZW1lbnQgfSBmcm9tICJyZWFjdCIKaW1wb3J0IHsgY3JlYXRlUm9vdCB9IGZyb20gInJlYWN0LWRvbS9jbGllbnQiCmltcG9ydCB7IFBhZ2VFZGl0b3IgfSBmcm9tICJAZ290aXBlL2Jsb2NrLWVkaXRvciIKCmNvbnN0IG1hcmtkb3duID0gIiMgUmVsZWFzZSBwbGFuXG5cbi0gWyBdIFNoaXAgRnJpZGF5XG5cbltTcGVjXShodHRwczovL2dvdGlwZS5jb20vKSIKY3JlYXRlUm9vdChkb2N1bWVudC5xdWVyeVNlbGVjdG9yKCIjcm9vdCIpKS5yZW5kZXIoCiAgY3JlYXRlRWxlbWVudChQYWdlRWRpdG9yLCB7CiAgICBtYXJrZG93biwKICAgIGhvc3Q6IHtyZXNvbHZlQXNzZXQ6ICgpID0+IG51bGx9LAogICAgb25DaGFuZ2UodmFsdWUpIHsKICAgICAgY29uc3QgZXhwZWN0ZWQgPSBtYXJrZG93bi5yZXBsYWNlKCJbIF0iLCAiW3hdIikKICAgICAgY29uc3Qgc3RhdHVzID0gdmFsdWUgPT09IGV4cGVjdGVkID8gIk9ubHkgdGhlIGNoZWNrYm94IGNoYW5nZWQuIgogICAgICAgIDogdmFsdWUgPT09IG1hcmtkb3duID8gIk9yaWdpbmFsIHJlc3RvcmVkLiIgOiAiQ2hlY2sgdGhlIG90aGVyIGVkaXRzLiIKICAgICAgZG9jdW1lbnQucXVlcnlTZWxlY3RvcigiI3Jlc3VsdCIpLnRleHRDb250ZW50ID0gc3RhdHVzICsgIlxuIiArIHZhbHVlCiAgICB9CiAgfSkKKQo8L3NjcmlwdD4=%7CQGltcG9ydCAiaHR0cHM6Ly9lc20uc2gvQGdvdGlwZS90aGVtZUAwLjEuNy9iYXNlLmNzcyI7CkBpbXBvcnQgImh0dHBzOi8vZXNtLnNoL0Bnb3RpcGUvdGhlbWVAMC4xLjcvdGhlbWUuY3NzIjsKYm9keSB7IGJhY2tncm91bmQ6IHZhcigtLWd0LXBhZ2UtYmcpOyBjb2xvcjogdmFyKC0tZ3QtdGV4dCk7IH0=%7C
