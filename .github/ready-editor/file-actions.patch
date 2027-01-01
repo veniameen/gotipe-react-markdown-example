@@ -1,8 +1,14 @@
 diff --git a/markdown-file.tsx b/markdown-file.tsx
-index 246f2fc46390c87f69e0e04f7e09b339967ace83..0079cbe931ebe63d2c5d88dedf451d5b19d308b1 100644
+index 246f2fc46390c87f69e0e04f7e09b339967ace83..0e540998f150dd55a7808c842f55c1661c033e10 100644
 --- a/markdown-file.tsx
 +++ b/markdown-file.tsx
-@@ -18,3 +18,7 @@ async function readFile(file: File) {
+@@ -11,2 +11,4 @@ Ship Friday.
+-Open a local .md file with Ctrl+O (⌘O on Mac). Save a copy with Ctrl+S (⌘S).
++Tick the box and choose Save a copy. Use Open .md to reopen the download. Is the task still checked?
++
++Open your own .md file with Ctrl+O (⌘O on Mac). Save a copy with Ctrl+S (⌘S).
+ `;
+@@ -18,3 +20,7 @@ async function readFile(file: File) {
    }
 -  const bytes = await file.arrayBuffer();
 +  return decodeNote(new Uint8Array(await file.arrayBuffer()));
@@ -11,7 +17,7 @@ index 246f2fc46390c87f69e0e04f7e09b339967ace83..0079cbe931ebe63d2c5d88dedf451d5b
 +export function decodeNote(bytes: Uint8Array) {
 +  if (bytes.length > 1024 * 1024) throw new Error("Choose a .md file up to 1 MiB.");
    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-@@ -127,3 +131,9 @@ const host = { resolveAsset: () => null };
+@@ -127,3 +133,9 @@ const host = { resolveAsset: () => null };
 -export function MarkdownFile() {
 -  const [file, setFile] = useState({ id: 0, bom: "", markdown: sample });
 +type FileCommands = { open: () => void; save: () => void };
@@ -23,7 +29,7 @@ index 246f2fc46390c87f69e0e04f7e09b339967ace83..0079cbe931ebe63d2c5d88dedf451d5b
 +  const commands = useRef<FileCommands | null>(null);
 +  const [file, setFile] = useState({ id: 0, ...(initial ?? { bom: "", markdown: sample }) });
    const page = useRef<PageEditorHandle>(null);
-@@ -184,3 +194,6 @@ export function MarkdownFile() {
+@@ -184,3 +196,6 @@ export function MarkdownFile() {
        if (opening) open();
 -      else download(file.bom + fileCopy(file.markdown, page.current.flush()));
 +      else save();
@@ -31,15 +37,15 @@ index 246f2fc46390c87f69e0e04f7e09b339967ace83..0079cbe931ebe63d2c5d88dedf451d5b
 +    function save() {
 +      if (page.current?.editor) download(file.bom + fileCopy(file.markdown, page.current.flush()));
      }
-@@ -194,2 +207,3 @@ export function MarkdownFile() {
+@@ -194,2 +209,3 @@ export function MarkdownFile() {
      }
 +    commands.current = { open, save };
      window.addEventListener("keydown", shortcut);
-@@ -197,2 +211,3 @@ export function MarkdownFile() {
+@@ -197,2 +213,3 @@ export function MarkdownFile() {
      return () => {
 +      commands.current = null;
        request++;
-@@ -208,2 +223,3 @@ export function MarkdownFile() {
+@@ -208,2 +225,3 @@ export function MarkdownFile() {
      <>
 +      {actions({ open: () => commands.current?.open(), save: () => commands.current?.save() })}
        <input hidden ref={input} type="file" accept=".md" />

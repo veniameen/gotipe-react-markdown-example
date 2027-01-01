@@ -8,7 +8,9 @@ Ship Friday.
 
 - [ ] Review the release notes
 
-Open a local .md file with Ctrl+O (⌘O on Mac). Save a copy with Ctrl+S (⌘S).
+Tick the box and choose Save a copy. Use Open .md to reopen the download. Is the task still checked?
+
+Open your own .md file with Ctrl+O (⌘O on Mac). Save a copy with Ctrl+S (⌘S).
 `;
 
 // Preserve an optional UTF-8 byte order mark outside the editable document.

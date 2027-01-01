@@ -19,6 +19,26 @@ async function saveCopy(page, activate = () => page.keyboard.press("Control+s"))
   return readFile(await download.path());
 }
 
+async function checkSample(page) {
+  const box = page.getByRole("checkbox");
+  const save = page.getByRole("button", { name: "Save a copy", exact: true });
+  const open = page.getByRole("button", { name: "Open .md", exact: true });
+  await page.getByText("Use Open .md to reopen the download.", { exact: false }).waitFor();
+  const original = await saveCopy(page, () => save.click());
+  const marker = original.indexOf("- [ ] Review the release notes");
+  assert.notEqual(marker, -1);
+  const checked = Buffer.from(original);
+  checked[marker + 3] = 120; // Change only the space within [ ] to x.
+  await box.click();
+  const saved = await saveCopy(page, () => save.click());
+  assert.deepEqual(saved, checked);
+  const previous = await box.elementHandle();
+  await openFile(page, saved, () => open.click());
+  await page.waitForFunction(element => !element.isConnected, previous);
+  assert.equal(await box.isChecked(), true);
+  assert.deepEqual(await saveCopy(page), saved);
+}
+
 async function checkTableEscape(page, open, save) {
   const original = await readFile("dist/handoff.md");
   assert.deepEqual(original, await readFile("samples/HANDOFF.md"));
@@ -95,8 +115,14 @@ test("the published editor opens a file with or without query parameters", async
       await page.goto(base + suffix);
       await page.getByRole("heading", { name: "Release plan" }).waitFor();
       assert.equal(page.url(), base + suffix);
+      if (suffix === "?markdown") {
+        await checkSample(page);
+        assert.equal(opens, 1);
+        opens = 0;
+      }
       await openFile(page, Buffer.from(source));
       await page.getByRole("heading", { name: "Mobile 🧭" }).waitFor();
+      assert.equal(await page.getByText("Is the task still checked?", { exact: false }).count(), 0);
       const boxes = page.getByRole("checkbox");
       assert.equal(await boxes.count(), 2);
       await boxes.nth(1).click();
