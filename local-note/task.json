@@ -1,0 +1,9 @@
+{
+  "label": "GoTipe: open a saved Markdown copy",
+  "type": "process",
+  "command": "node",
+  "args": ["${userHome}/gotipe-local-note/open-note.mjs", "--", "${file}"],
+  "options": { "cwd": "${userHome}/gotipe-local-note" },
+  "problemMatcher": [],
+  "presentation": { "echo": false, "reveal": "always", "panel": "dedicated", "clear": true }
+}

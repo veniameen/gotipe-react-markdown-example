@@ -16,7 +16,11 @@ async function readFile(file: File) {
   if (!/\.md$/i.test(file.name) || file.size > 1024 * 1024) {
     throw new Error("Choose a .md file up to 1 MiB.");
   }
-  const bytes = await file.arrayBuffer();
+  return decodeNote(new Uint8Array(await file.arrayBuffer()));
+}
+
+export function decodeNote(bytes: Uint8Array) {
+  if (bytes.length > 1024 * 1024) throw new Error("Choose a .md file up to 1 MiB.");
   const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   if (text.includes("\0")) throw new Error("This file contains a NUL character.");
   const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
@@ -125,9 +129,13 @@ function download(text: string) {
 const host = { resolveAsset: () => null };
 
 type FileCommands = { open: () => void; save: () => void };
-export function MarkdownFile({ actions }: { actions: (commands: FileCommands) => React.ReactNode }) {
+type FileProps = {
+  actions: (commands: FileCommands) => React.ReactNode;
+  initial?: ReturnType<typeof decodeNote>;
+};
+export function MarkdownFile({ actions, initial }: FileProps) {
   const commands = useRef<FileCommands | null>(null);
-  const [file, setFile] = useState({ id: 0, bom: "", markdown: sample });
+  const [file, setFile] = useState({ id: 0, ...(initial ?? { bom: "", markdown: sample }) });
   const page = useRef<PageEditorHandle>(null);
   const input = useRef<HTMLInputElement>(null);
 

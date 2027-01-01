@@ -24,7 +24,7 @@ async function setup(t) {
   for (const [file, text] of Object.entries(fixture)) await writeFile(join(built, file), text);
   // Even the first import runs in the fixture, never in the real checkout.
   const path = new URL("./archive.mjs", import.meta.url).href;
-  const load = `const { archiveEditor } = await import(${JSON.stringify(path)});`;
+  const load = `const { archiveEditor, archiveLocalNote } = await import(${JSON.stringify(path)});`;
   const run = (action = "await archiveEditor();") =>
     execFileSync(process.execPath, ["--input-type=module", "-e", load + action], { cwd, stdio: "pipe" });
   return { cwd, built, out, run };
@@ -92,3 +92,29 @@ for (const [label, change] of Object.entries({
     assert.deepEqual(await readdir(out), []);
   });
 }
+
+test("the launcher download includes only the command, task, notices and static editor", async t => {
+  const { out, cwd, run } = await setup(t);
+  const local = join(cwd, "local-note");
+  await mkdir(local);
+  const extras = ["open-note.mjs", "task.json", "README.md", "LICENSE-MIT"];
+  for (const file of extras) {
+    await writeFile(join(file === "LICENSE-MIT" ? cwd : local, file), file);
+  }
+  await writeFile(join(local, "private.md"), "exclude me");
+  const pack = () => run("await archiveLocalNote();");
+  pack();
+  const target = "gotipe-local-note";
+  const path = join(out, target + ".zip");
+  const listing = execFileSync("unzip", ["-Z1", path], { encoding: "utf8" }).trim().split("\n");
+  const expected = [...Object.keys(fixture).map(file => "editor/" + file), ...extras];
+  assert.deepEqual(listing.sort(), expected.map(file => target + "/" + file).sort());
+  const bytes = await readFile(path);
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  assert.equal(await readFile(path + ".sha256", "utf8"), digest + "  " + target + ".zip\n");
+  await rm(path);
+  await rm(path + ".sha256");
+  await replaceWithLink(join(local, "open-note.mjs"));
+  assert.throws(pack, /open-note.mjs/);
+  assert.deepEqual(await readdir(out), []);
+});

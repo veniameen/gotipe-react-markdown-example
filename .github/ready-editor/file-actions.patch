@@ -1,14 +1,29 @@
 diff --git a/markdown-file.tsx b/markdown-file.tsx
-index 246f2fc46390c87f69e0e04f7e09b339967ace83..e3db208cf4d68250d62074c16cbad0b37767bc12 100644
+index 246f2fc46390c87f69e0e04f7e09b339967ace83..0079cbe931ebe63d2c5d88dedf451d5b19d308b1 100644
 --- a/markdown-file.tsx
 +++ b/markdown-file.tsx
-@@ -127,2 +127,4 @@ const host = { resolveAsset: () => null };
+@@ -18,3 +18,7 @@ async function readFile(file: File) {
+   }
+-  const bytes = await file.arrayBuffer();
++  return decodeNote(new Uint8Array(await file.arrayBuffer()));
++}
++
++export function decodeNote(bytes: Uint8Array) {
++  if (bytes.length > 1024 * 1024) throw new Error("Choose a .md file up to 1 MiB.");
+   const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+@@ -127,3 +131,9 @@ const host = { resolveAsset: () => null };
 -export function MarkdownFile() {
+-  const [file, setFile] = useState({ id: 0, bom: "", markdown: sample });
 +type FileCommands = { open: () => void; save: () => void };
-+export function MarkdownFile({ actions }: { actions: (commands: FileCommands) => React.ReactNode }) {
++type FileProps = {
++  actions: (commands: FileCommands) => React.ReactNode;
++  initial?: ReturnType<typeof decodeNote>;
++};
++export function MarkdownFile({ actions, initial }: FileProps) {
 +  const commands = useRef<FileCommands | null>(null);
-   const [file, setFile] = useState({ id: 0, bom: "", markdown: sample });
-@@ -184,3 +186,6 @@ export function MarkdownFile() {
++  const [file, setFile] = useState({ id: 0, ...(initial ?? { bom: "", markdown: sample }) });
+   const page = useRef<PageEditorHandle>(null);
+@@ -184,3 +194,6 @@ export function MarkdownFile() {
        if (opening) open();
 -      else download(file.bom + fileCopy(file.markdown, page.current.flush()));
 +      else save();
@@ -16,15 +31,15 @@ index 246f2fc46390c87f69e0e04f7e09b339967ace83..e3db208cf4d68250d62074c16cbad0b3
 +    function save() {
 +      if (page.current?.editor) download(file.bom + fileCopy(file.markdown, page.current.flush()));
      }
-@@ -194,2 +199,3 @@ export function MarkdownFile() {
+@@ -194,2 +207,3 @@ export function MarkdownFile() {
      }
 +    commands.current = { open, save };
      window.addEventListener("keydown", shortcut);
-@@ -197,2 +203,3 @@ export function MarkdownFile() {
+@@ -197,2 +211,3 @@ export function MarkdownFile() {
      return () => {
 +      commands.current = null;
        request++;
-@@ -208,2 +215,3 @@ export function MarkdownFile() {
+@@ -208,2 +223,3 @@ export function MarkdownFile() {
      <>
 +      {actions({ open: () => commands.current?.open(), save: () => commands.current?.save() })}
        <input hidden ref={input} type="file" accept=".md" />

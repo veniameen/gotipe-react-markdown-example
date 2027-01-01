@@ -44,7 +44,7 @@ jobs:
         run: |
           npm ci --prefix file-editor --ignore-scripts --no-audit --no-fund
           npm run build --prefix file-editor
-          node --test .github/ready-editor/archive.test.mjs
+          node --test .github/ready-editor/archive.test.mjs local-note/open-note.test.mjs
       - name: Build a standalone copy
         if: github.repository != 'veniameen/gotipe-react-markdown-example'
         run: npm run build
@@ -102,7 +102,7 @@ jobs:
         run: |
           cmp src/MarkdownFile.tsx .react-source/examples/markdown-file/markdown-file.tsx
           node .github/ready-editor/package.mjs
-          (cd dist && sha256sum --check gotipe-file-editor.zip.sha256)
+          (cd dist && sha256sum --check gotipe-file-editor.zip.sha256 gotipe-local-note.zip.sha256)
       - name: Open, save and reopen Markdown on every hosted editor link
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: |
@@ -111,7 +111,7 @@ jobs:
             npm ci --ignore-scripts --no-audit --no-fund
             ./node_modules/.bin/playwright-core install --only-shell chromium
           )
-          node --test .github/ready-editor/browser/file-mode.test.mjs
+          node --test .github/ready-editor/browser/*.test.mjs
       - name: Package MIT starters and verify both downloads
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: |

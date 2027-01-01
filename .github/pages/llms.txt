@@ -2,6 +2,10 @@
 
 > Try a local Markdown file in your browser without installing anything or signing in. The editor and React examples are free under MIT, including for commercial projects.
 
+## Open an existing file in a local browser
+
+- [Local file ZIP](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-local-note.zip) · [SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-local-note.zip.sha256) · [Source and task](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/local-note). Node.js 24.2+ in the 24.x line. The user can run `node gotipe-local-note/open-note.mjs -- "path/to/plan.md"` locally. Keep the one-use address and file private. The browser edits a snapshot and saves a separate copy. Do not send the address or file contents in a chat.
+
 ## Self-host the file editor
 
 - [Static ZIP](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-file-editor.zip) · [SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-file-editor.zip.sha256) · [Build from source](https://github.com/veniameen/gotipe-react-markdown-example#host-the-file-editor-on-a-static-server). Serve the extracted folder over HTTP or HTTPS. Open .md and Save a copy work at the root and under a subpath.

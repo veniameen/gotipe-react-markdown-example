@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmod, link, lstat, mkdir, mkdtemp, readFile, readdir, rm, unlink, utimes, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const source = "file-editor/dist";
 const folder = "gotipe-file-editor";
-const filename = folder + ".zip";
 
 async function editorFiles() {
   for (const dir of ["file-editor", source, source + "/assets"]) {
@@ -36,14 +35,32 @@ async function editorFiles() {
 }
 
 export async function archiveEditor() {
-  const files = await editorFiles();
+  await writeArchive(folder + ".zip", await editorFiles());
+}
+
+export async function archiveLocalNote() {
+  const root = "gotipe-local-note";
+  const files = new Map();
+  for (const [file, bytes] of await editorFiles()) {
+    files.set(join(root, "editor", file.slice(folder.length + 1)), bytes);
+  }
+  for (const name of ["open-note.mjs", "task.json", "README.md", "LICENSE-MIT"]) {
+    const sourcePath = name === "LICENSE-MIT" ? name : join("local-note", name);
+    const stat = await lstat(sourcePath);
+    assert(stat.isFile() && stat.nlink === 1 && stat.size > 0, sourcePath);
+    files.set(join(root, name), await readFile(sourcePath));
+  }
+  await writeArchive(root + ".zip", files);
+}
+
+async function writeArchive(filename, files) {
   assert((await lstat("dist")).isDirectory());
   // Stage on the destination filesystem so link() publishes complete files exclusively.
   const cwd = await mkdtemp("dist/.editor-");
   try {
-    await mkdir(join(cwd, folder, "assets"), { recursive: true });
     for (const [name, bytes] of files) {
       const path = join(cwd, name);
+      await mkdir(dirname(path), { recursive: true });
       await writeFile(path, bytes, { flag: "wx" });
       await chmod(path, 0o644);
       await utimes(path, 946684800, 946684800);

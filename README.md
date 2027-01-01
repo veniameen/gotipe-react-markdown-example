@@ -6,6 +6,8 @@ Change one word or tick a task. Select **Save a copy**, then open the downloaded
 `note-copy.md` and compare it with the original. Neither step needs an account or installation.
 The editor reads the file locally and skips external images. A link you follow can open another site.
 
+Already have the file open in an IDE? [Start from a saved path](#open-a-saved-file-from-a-terminal) with Node.js.
+
 [**Host the same editor**](#host-the-file-editor-on-a-static-server) on your own domain.
 The [static ZIP](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-file-editor.zip)
 includes both file buttons. The editor and the separate Vite starter also support
@@ -314,6 +316,30 @@ npm run markdown
 Look for **Release plan** and **Ship Friday.** If the browser stays closed, append
 `?markdown` to the local URL Vite prints. Press **Ctrl+O** (**⌘O** on a Mac)
 to open your file. See the [file editor source and shortcuts](https://github.com/veniameen/gotipe/tree/main/examples/vite-react#open-a-markdown-file).
+
+### Open a saved file from a terminal
+
+If you have a plan open in an IDE, save it first. To start on that document
+instead of the sample, download [GoTipe for a local file](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-local-note.zip)
+and the [SHA-256 checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-local-note.zip.sha256).
+Verify the archive, extract it, and run the command below with Node.js 24.2 or
+later in the 24.x line. You can disconnect before opening a file. No npm install is needed.
+
+```sh
+node gotipe-local-note/open-note.mjs -- "docs/Release plan.md"
+```
+
+Replace the example path with a trusted, saved UTF-8 Markdown file up to 1 MiB.
+Open the printed address in a browser on the same machine within one minute.
+Keep the address private. The launcher serves one snapshot on 127.0.0.1 and
+exits after loading the editor. It never writes to the original. Reloading
+requires a new command. Try changing the second of two similar tasks and check
+the downloaded `note-copy.md` before using it.
+
+The [optional VS Code process task](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/local-note)
+passes the active file path as one argument. We tested the process arguments
+and browser separately from VS Code. Only saved changes are available.
+For a web server, use the separate static build below.
 
 ### Host the file editor on a static server
 

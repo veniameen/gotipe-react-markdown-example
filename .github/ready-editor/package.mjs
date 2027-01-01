@@ -5,7 +5,7 @@ import { copyFile, lstat, mkdir, readFile, readdir, writeFile } from "node:fs/pr
 import { join } from "node:path";
 import { editor as address, pageMetadata } from "../pages/metadata.mjs";
 import { constants } from "node:fs";
-import { archiveEditor } from "./archive.mjs";
+import { archiveEditor, archiveLocalNote } from "./archive.mjs";
 
 const source = "file-editor";
 const target = "dist/editor";
@@ -20,7 +20,7 @@ assert((await read("dist/index.html")).includes(href));
 assert((await read("README.md")).includes("](" + address + ")"));
 assert((await read(".react-source/examples/vite-react/src/main.tsx")).includes('has("markdown")'));
 assert.equal(await read(join(source, "LICENSE-MIT")), await read("LICENSE-MIT"));
-// The downloadable starter stays untouched. The file editor adds two button actions.
+// The downloadable starter stays untouched. The file editor adds two actions and a local input.
 const patch = await read(".github/ready-editor/file-actions.patch");
 const ids = patch.match(/^index ([a-f0-9]{40})[.][.]([a-f0-9]{40}) 100644$/m);
 assert.ok(ids, "Expected full Git object IDs for the file commands");
@@ -63,3 +63,4 @@ for (const name of assets) {
 await writeFile(join(target, "index.html"), document, { flag: "wx" });
 await writeFile(join(target, "licenses.txt"), notices, { flag: "wx" });
 await archiveEditor();
+await archiveLocalNote();
