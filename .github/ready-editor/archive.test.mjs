@@ -24,7 +24,7 @@ async function setup(t) {
   for (const [file, text] of Object.entries(fixture)) await writeFile(join(built, file), text);
   // Even the first import runs in the fixture, never in the real checkout.
   const path = new URL("./archive.mjs", import.meta.url).href;
-  const load = `const { archiveEditor, archiveLocalNote } = await import(${JSON.stringify(path)});`;
+  const load = `const { archiveEditor, archiveLinkedNotes, archiveLocalNote } = await import(${JSON.stringify(path)});`;
   const run = (action = "await archiveEditor();") =>
     execFileSync(process.execPath, ["--input-type=module", "-e", load + action], { cwd, stdio: "pipe" });
   return { cwd, built, out, run };
@@ -116,5 +116,34 @@ test("the launcher download includes only the command, task, notices and static 
   await rm(path + ".sha256");
   await replaceWithLink(join(local, "open-note.mjs"));
   assert.throws(pack, /open-note.mjs/);
+  assert.deepEqual(await readdir(out), []);
+});
+
+test("the linked notes ZIP keeps just the two Markdown files together", async t => {
+  const { out, cwd, run } = await setup(t);
+  const samples = join(cwd, "samples");
+  const names = ["SIGNOFF.md", "RUNBOOK.md"];
+  await mkdir(samples);
+  for (const file of names) {
+    const bytes = await readFile(new URL("../../samples/" + file, import.meta.url));
+    await writeFile(join(samples, file), bytes);
+  }
+  await writeFile(join(samples, "private.md"), "exclude me");
+  const pack = () => run("await archiveLinkedNotes();");
+  pack();
+  const root = "gotipe-linked-notes";
+  const path = join(out, root + ".zip");
+  const listing = execFileSync("unzip", ["-Z1", path], { encoding: "utf8" }).trim().split("\n");
+  assert.deepEqual(listing, names.map(file => root + "/" + file));
+  for (const file of names) {
+    const bytes = execFileSync("unzip", ["-p", path, root + "/" + file]);
+    assert.deepEqual(bytes, await readFile(join(samples, file)));
+  }
+  const digest = createHash("sha256").update(await readFile(path)).digest("hex");
+  assert.equal(await readFile(path + ".sha256", "utf8"), digest + "  " + root + ".zip\n");
+  await rm(path);
+  await rm(path + ".sha256");
+  await replaceWithLink(join(samples, "RUNBOOK.md"));
+  assert.throws(pack, /RUNBOOK.md/);
   assert.deepEqual(await readdir(out), []);
 });

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { chromium } from "playwright-core";
@@ -64,6 +65,30 @@ async function checkTableEscape(page, open, save) {
   await page.waitForFunction(element => !element.isConnected, old);
   assert.equal(await task.isChecked(), true);
   await verifyRow();
+  assert.deepEqual(await saveCopy(page), expected);
+}
+
+async function checkLinkedNotes(page, open, save) {
+  const extract = name => execFileSync("unzip", ["-p", "dist/gotipe-linked-notes.zip", "gotipe-linked-notes/" + name]);
+  const original = extract("SIGNOFF.md");
+  assert.deepEqual(original, await readFile("samples/SIGNOFF.md"));
+  assert.match(original.toString(), /\[Web deployment\]\(\.\/RUNBOOK\.md#production-deployment\)/);
+  assert.match(extract("RUNBOOK.md").toString(), /^## Production deployment$/m);
+  const expected = Buffer.from(original);
+  assert.equal(original.indexOf("## Web\n\n- [ ] Check the build") + "## Web\n\n- [".length, 67);
+  expected[67] = 120; // cmp -l numbers bytes from 1.
+  await openFile(page, original, () => open.tap());
+  await page.getByRole("heading", { name: "Release checklist" }).waitFor();
+  const boxes = page.getByRole("checkbox");
+  assert.equal(await boxes.count(), 2);
+  await boxes.nth(1).tap();
+  const copy = await saveCopy(page, () => save.tap());
+  assert.deepEqual(copy, expected);
+  const old = await boxes.first().elementHandle();
+  await openFile(page, copy, () => open.tap());
+  await page.waitForFunction(element => !element.isConnected, old);
+  assert.equal(await boxes.first().isChecked(), false);
+  assert.equal(await boxes.nth(1).isChecked(), true);
   assert.deepEqual(await saveCopy(page), expected);
 }
 
@@ -222,6 +247,9 @@ test("the published editor opens a file with or without query parameters", async
         assert.equal(await boxes.nth(1).isChecked(), true);
         await run.test("checking a task preserves the escaped pipe and owner column", async () => {
           await checkTableEscape(page, open, save);
+        });
+        await run.test("checking Web changes one byte and keeps the relative runbook link", async () => {
+          await checkLinkedNotes(page, open, save);
         });
         await run.test("renaming a heading preserves the original link and title", async () => {
           await checkHeadingRename(page);

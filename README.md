@@ -140,6 +140,22 @@ For the original sample, `cmp` should report one difference at byte 23,
 from octal `40` (space) to `170` (x). If you use your own file, review the
 actual row in your renderer and keep the diff private.
 
+## Follow a link after saving a copy
+
+[Download the two Markdown files](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-linked-notes.zip)
+and extract them into a fresh folder. Both tasks in [SIGNOFF.md](samples/SIGNOFF.md)
+say **Check the build**. Only the Web build passed.
+
+1. In the [React editor](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown),
+   choose **Open .md**, open `SIGNOFF.md`, tick the task under **Web** and select **Save a copy**.
+2. Place the new `note-copy.md` beside `SIGNOFF.md` and `RUNBOOK.md`. Keep both originals.
+   Compare the copy with `SIGNOFF.md` in your IDE. Desktop should still be unchecked.
+   On macOS or Linux, `cmp -l SIGNOFF.md note-copy.md` should report one change at
+   byte 68, from a space to `x` (octal `40` to `170`).
+3. In your IDE’s Markdown preview, follow **Web deployment** from the copy.
+   Look for **Production deployment** in `RUNBOOK.md`. If you preview the copy in
+   Downloads, the same link can fail because `./RUNBOOK.md` is relative to the copy.
+
 ## Check a heading change before committing
 
 An agent changed **Production** to **Staging** in a heading. The diff looks right.

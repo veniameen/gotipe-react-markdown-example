@@ -38,6 +38,22 @@ export async function archiveEditor() {
   await writeArchive(folder + ".zip", await editorFiles());
 }
 
+async function sourceBytes(path) {
+  const stat = await lstat(path);
+  assert(stat.isFile() && stat.nlink === 1 && stat.size > 0, path);
+  return readFile(path);
+}
+
+export async function archiveLinkedNotes() {
+  const root = "gotipe-linked-notes";
+  const files = new Map();
+  assert((await lstat("samples")).isDirectory());
+  for (const name of ["SIGNOFF.md", "RUNBOOK.md"]) {
+    files.set(join(root, name), await sourceBytes(join("samples", name)));
+  }
+  await writeArchive(root + ".zip", files);
+}
+
 export async function archiveLocalNote() {
   const root = "gotipe-local-note";
   const files = new Map();
@@ -46,9 +62,7 @@ export async function archiveLocalNote() {
   }
   for (const name of ["open-note.mjs", "task.json", "README.md", "LICENSE-MIT"]) {
     const sourcePath = name === "LICENSE-MIT" ? name : join("local-note", name);
-    const stat = await lstat(sourcePath);
-    assert(stat.isFile() && stat.nlink === 1 && stat.size > 0, sourcePath);
-    files.set(join(root, name), await readFile(sourcePath));
+    files.set(join(root, name), await sourceBytes(sourcePath));
   }
   await writeArchive(root + ".zip", files);
 }

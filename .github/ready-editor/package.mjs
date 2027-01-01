@@ -5,7 +5,7 @@ import { copyFile, lstat, mkdir, readFile, readdir, writeFile } from "node:fs/pr
 import { join } from "node:path";
 import { editor as address, pageMetadata } from "../pages/metadata.mjs";
 import { constants } from "node:fs";
-import { archiveEditor, archiveLocalNote } from "./archive.mjs";
+import { archiveEditor, archiveLinkedNotes, archiveLocalNote } from "./archive.mjs";
 
 const source = "file-editor";
 const target = "dist/editor";
@@ -64,3 +64,4 @@ await writeFile(join(target, "index.html"), document, { flag: "wx" });
 await writeFile(join(target, "licenses.txt"), notices, { flag: "wx" });
 await archiveEditor();
 await archiveLocalNote();
+await archiveLinkedNotes();
