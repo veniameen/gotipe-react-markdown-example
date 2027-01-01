@@ -220,6 +220,10 @@ Your app handles writing to disk. After a write finishes, reopen a disposable
 copy and [check the saved bytes](https://github.com/veniameen/gotipe/tree/main/examples/markdown-file#did-your-app-save-the-edit).
 See [the limits of source preservation](https://gotipe.com/docs/conversion/markdown/#limits).
 
+[Submit Markdown with FormData](form/README.md) shows how to review the source
+and save the same field again. If a diff marks every line as changed, compare
+the form value with the multipart and JSON copies before changing the editor.
+
 ### Check one edit inside a formatted paragraph
 
 Use the Markdown source `__Send__ Friday. ` with a space after the period.

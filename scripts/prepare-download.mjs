@@ -14,6 +14,12 @@ const files = [
   "browser/task-copy.d.mts",
   "browser/task-copy.test.mjs",
   "first-edit.patch",
+  "form/MarkdownField.tsx",
+  "form/README.md",
+  "form/form.test.mjs",
+  "form/tsconfig.json",
+  ".github/ready-editor/browser/package.json",
+  ".github/ready-editor/browser/package-lock.json",
   "index.html",
   "package-lock.json",
   "package.json",
@@ -74,7 +80,10 @@ export async function prepareDownload() {
   await writeFile(path, archive, { flag: "wx" });
 
   const entries = execFileSync("unzip", ["-Z1", path], { encoding: "utf8" }).trimEnd().split("\n");
-  const expected = ["", "browser/", "src/", "scripts/", "samples/", ...files].map((entry) => prefix + entry);
+  const expected = [
+    "", "browser/", "src/", "scripts/", "samples/", "form/",
+    ".github/", ".github/ready-editor/", ".github/ready-editor/browser/", ...files,
+  ].map((entry) => prefix + entry);
   assert.deepEqual(entries.sort(), expected.sort());
   for (const file of files) {
     assert((await lstat(file)).isFile(), file);
@@ -83,6 +92,9 @@ export async function prepareDownload() {
   }
 
   checkReadmeLinks(await readFile("README.md", "utf8"), new Set(files));
+  checkReadmeLinks(await readFile("form/README.md", "utf8"), new Set(
+    files.map((name) => name.startsWith("form/") ? name.slice(5) : "../" + name),
+  ));
   const digest = createHash("sha256").update(archive).digest("hex");
   await writeFile(`${path}.sha256`, `${digest}  ${filename}\n`, { flag: "wx" });
 }

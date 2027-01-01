@@ -112,6 +112,11 @@ jobs:
             ./node_modules/.bin/playwright-core install --only-shell chromium
           )
           node --test .github/ready-editor/browser/*.test.mjs
+      - name: Check Markdown form values before and after encoding
+        if: github.repository == 'veniameen/gotipe-react-markdown-example'
+        run: |
+          ./node_modules/.bin/tsc -p form
+          node --test form/form.test.mjs
       - name: Package MIT starters and verify both downloads
         if: github.repository == 'veniameen/gotipe-react-markdown-example'
         run: |
