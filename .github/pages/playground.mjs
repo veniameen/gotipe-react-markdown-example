@@ -19,7 +19,7 @@ export async function publishPlayground(base, directory = "dist") {
     await writeFile(join(directory, name), `${JSON.stringify(config, null, 2)}\n`, { flag: "wx" });
   }
 
-  const { packages } = JSON.parse(await read("../ready-editor/package-lock.json"));
+  const { packages } = JSON.parse(await read("../../file-editor/package-lock.json"));
   const cdn = (name) => `https://esm.sh/${pinned(packages, name)}`;
   const theme = cdn("@gotipe/theme");
   const script = await read("release-plan.jsx");

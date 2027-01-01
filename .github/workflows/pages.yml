@@ -98,9 +98,9 @@ jobs:
           cmp src/MarkdownFile.tsx .react-source/examples/markdown-file/markdown-file.tsx
           # Keep the downloadable starter untouched, including its two entry modes.
           cp -R .react-source/examples/vite-react .react-source/hosted
-          cp .github/ready-editor/package-lock.json .react-source/hosted/
-          cp .github/ready-editor/file-entry.tsx .react-source/hosted/src/main.tsx
-          cp .github/ready-editor/file-actions.css .react-source/hosted/src/
+          cp file-editor/package-lock.json .react-source/hosted/
+          cp file-editor/src/main.tsx .react-source/hosted/src/main.tsx
+          cp file-editor/src/file-actions.css .react-source/hosted/src/
           # Only the hosted copy exposes the starter's file commands to buttons.
           git -C .react-source apply --no-index --directory=hosted/src ../.github/ready-editor/file-actions.patch
           (

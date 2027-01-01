@@ -18,8 +18,8 @@ const href = 'href="' + address + '" target="_blank" rel="noopener noreferrer"';
 assert((await read("dist/index.html")).includes(href));
 assert((await read("README.md")).includes("](" + address + ")"));
 assert((await read(".react-source/examples/vite-react/src/main.tsx")).includes('has("markdown")'));
-assert.equal(await read(join(source, "src/main.tsx")), await read(".github/ready-editor/file-entry.tsx"));
-assert.equal(await read(join(source, "src/file-actions.css")), await read(".github/ready-editor/file-actions.css"));
+assert.equal(await read(join(source, "src/main.tsx")), await read("file-editor/src/main.tsx"));
+assert.equal(await read(join(source, "src/file-actions.css")), await read("file-editor/src/file-actions.css"));
 // Verify both sides of the hosted-only change, including the unmodified starter.
 const patch = await read(".github/ready-editor/file-actions.patch");
 const ids = patch.match(/^index ([a-f0-9]{40})[.][.]([a-f0-9]{40}) 100644$/m);
@@ -27,7 +27,7 @@ assert.ok(ids, "Expected full Git object IDs for the file commands");
 const blob = (file) => execFileSync("git", ["hash-object", "--no-filters", file], { encoding: "utf8" }).trim();
 assert.equal(blob(".react-source/examples/vite-react/src/markdown-file.tsx"), ids[1]);
 assert.equal(blob(join(source, "src/markdown-file.tsx")), ids[2]);
-assert.equal(await read(join(source, "package-lock.json")), await read(".github/ready-editor/package-lock.json"));
+assert.equal(await read(join(source, "package-lock.json")), await read("file-editor/package-lock.json"));
 
 const built = join(source, "dist");
 assert((await lstat(built)).isDirectory());
