@@ -19,6 +19,28 @@ async function saveCopy(page, activate = () => page.keyboard.press("Control+s"))
   return readFile(await download.path());
 }
 
+async function checkHeadingRename(page) {
+  const original = await readFile("dist/runbook.md");
+  assert.deepEqual(original, await readFile("samples/RUNBOOK.md"));
+  await openFile(page, original);
+  const title = page.getByRole("heading", { name: "Production deployment", exact: true });
+  await title.dblclick({ position: { x: 25, y: 10 } });
+  assert.equal(await page.evaluate(() => getSelection().toString()), "Production");
+  await page.keyboard.type("Staging");
+  const saved = await saveCopy(page);
+  const text = saved.toString();
+  assert.equal(text, original.toString().replace("## Production deployment", "## Staging deployment"));
+  assert.ok(text.includes("title: Production deployment"));
+  assert.ok(text.includes("[Jump to deployment](#production-deployment)"));
+  const edited = await page.getByRole("heading", { name: "Staging deployment" }).elementHandle();
+  await openFile(page, saved);
+  await page.waitForFunction(element => !element.isConnected, edited);
+  assert.deepEqual(await saveCopy(page), saved);
+  const reviewed = text.replace("title: Production", "title: Staging")
+    .replace("(#production-deployment)", "(#staging-deployment)");
+  assert.equal(await readFile("samples/STAGING.md", "utf8"), reviewed);
+}
+
 test("the published editor opens a file with or without query parameters", async (t) => {
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
@@ -122,6 +144,9 @@ test("the published editor opens a file with or without query parameters", async
         await page.waitForFunction(element => !element.isConnected, webTask);
         assert.equal(await boxes.first().isChecked(), false);
         assert.equal(await boxes.nth(1).isChecked(), true);
+        await run.test("renaming a heading preserves the original link and title", async () => {
+          await checkHeadingRename(page);
+        });
       }
       await page.close();
       assert.deepEqual(failures, []);

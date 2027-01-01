@@ -65,6 +65,9 @@ export async function pageMetadata(name, html) {
       await publish("touch/" + asset);
     }
     await publish("release.md");
+    const runbook = new URL("../../samples/RUNBOOK.md", import.meta.url);
+    assert((await lstat(runbook)).isFile());
+    await writeFile("dist/runbook.md", await readFile(runbook), { flag: "wx" });
     await publish("task-lines.png");
   }
   await publish(`${name}.png`);

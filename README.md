@@ -8,6 +8,9 @@ on small screens). Open the downloaded `note-copy.md` and compare it with the
 original. No account or installation required.
 The editor reads the file locally and skips external images. A link you follow can open another site.
 
+**Renaming a heading?** [Check the links that point to it](#check-a-heading-change-before-committing).
+A one-word diff can still break the table of contents.
+
 Already have the file open in an IDE? [Start from a saved path](#open-a-saved-file-from-a-terminal) with Node.js.
 
 [**Host the same editor**](#host-the-file-editor-on-a-static-server) on your own domain.
@@ -86,6 +89,37 @@ For a question about saving in React, [get help with your own app](https://githu
 GitHub and Bluesky posts are public. Omit document text, file names, paths, credentials and personal details.
 
 [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe)
+
+## Check a heading change before committing
+
+An agent changed **Production** to **Staging** in a heading. The diff looks right.
+What happens when someone follows **Jump to deployment**?
+
+1. Follow the link in [the original runbook](samples/RUNBOOK.md).
+   Save [runbook.md](https://veniameen.github.io/gotipe-react-markdown-example/runbook.md)
+   to your device and open it with **Open .md** in the [React editor](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown).
+2. In the **Production deployment** heading, replace only **Production** with
+   **Staging**. Select **Save a copy**. Open `note-copy.md` as plain text in your IDE.
+3. Look at the first link. It still points to `#production-deployment`.
+   [GitHub builds a section link from the heading](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#section-links).
+   The new target here is `#staging-deployment`. The YAML title still says
+   **Production deployment**, too.
+
+Compare [the reviewed runbook](samples/STAGING.md). Its link and title now match
+the new heading. Follow **Jump to deployment** and **Back to the top** on GitHub.
+
+For your own docs, copy the old fragment before the rename. Search for it from
+the repository root, including links in other files. Replace the sample fragment
+in this command with yours.
+
+```sh
+git grep -n -F -- '#production-deployment' -- '*.md' '*.mdx'
+```
+
+This checks tracked Markdown and MDX files for literal matches. It can miss
+external links and generated navigation. Preview the page in your docs site,
+check the title and follow the links you found. Your site may use explicit IDs
+or number repeated headings differently. Keep the original until the links work.
 
 ## Which task does the agent change?
 

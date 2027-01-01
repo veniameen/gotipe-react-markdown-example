@@ -12,6 +12,8 @@
 
 ## Check an edit
 
+- [Review a heading rename](https://github.com/veniameen/gotipe-react-markdown-example#check-a-heading-change-before-committing) · [Sample runbook](https://veniameen.github.io/gotipe-react-markdown-example/runbook.md). Check the title, old fragment and inbound links in the target renderer. Keep the user's files local.
+
 - [Check an agent's edit offline](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip) · [SHA-256](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip.sha256) · [Instructions](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/agent-edit/CHECK.md). Use Node.js 24. Choose a line independently. Check one plain paragraph and optionally compare the entire returned file. The sample catches a match in a fenced example. Never ask for private documents or treat a matching line as proof of intent.
 - [Compare the two proposals in LiveCodes](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Fagent-edit.json). Use sample text only. In Console, look for `WRONG ROW` on Web and `missing` with the Mobile heading. Change `const mobile = "blocked"` to `const mobile = "queued"` for `ambiguous` and a match on Mobile. No live model or file access.
 - [When a unique match changes the wrong task](https://github.com/veniameen/gotipe-react-markdown-example/tree/main/agent-edit). Reproduce two agent proposals against three Markdown revisions. The Node.js 24 ZIP works offline. [Watch the 27-second example](https://veniameen.github.io/gotipe-react-markdown-example/anchor.mp4) · [English captions](https://veniameen.github.io/gotipe-react-markdown-example/anchor.vtt).
