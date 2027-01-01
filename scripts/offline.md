@@ -11,6 +11,11 @@ Choose a trusted UTF-8 `.md` file up to 1 MiB. It opens as `plan.md`.
 3. Check that the line number matches the task you meant. Count the header and
    blank lines. Review the diff before replacing anything.
 
+Moving notes from another editor? Open [samples/UNDERLINE.md](samples/UNDERLINE.md).
+The first date shows its plus signs. The second date appears underlined.
+Tick **Review the deadline**, save a copy and reopen it. Only line 9 should change.
+Both dates retain their original Markdown. Check the formatting in your publishing tool too.
+
 For a wording edit, try changing the second Friday in two tasks that both
 read `- [ ] Ship __Friday__ now`. Check the reported line and the double
 underscores. Before switching files, undo the edit and save again. The copy
@@ -22,13 +27,21 @@ and look for `[03:12] Due __月曜日__ at noon.` in the Markdown. If your copy
 lost the formatting, check that you opened the latest `Open.html` in this ZIP.
 
 Reloading discards the draft. The original file stays on disk. This editor
-uses the [Vue example](https://github.com/veniameen/gotipe-vue-headless-example/tree/222b1c168eecca207deb5cd137914ac7f360e375)
+uses the [Vue example](https://github.com/veniameen/gotipe-vue-headless-example/tree/b8d03822b2702d029d59e00da64ddd172e737d18)
 and includes its license notices.
+
+When you're back online, you can [answer one question](https://docs.google.com/forms/d/e/1FAIpQLSd_CdryJMyw_1_iylJK2gUJvXXh-iW1sQ2OmncSuA1cu9CBGg/viewform)
+without signing in. Keep your file on your computer.
 
 If you want help, sign in to [GitHub](https://github.com/veniameen/gotipe/issues/2)
 or [Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i) when online.
 Say what you tried and where you got stuck. Replies are public.
 Keep documents, file names, paths and private text out of your reply.
+
+Already have an agent's revision? [Check a one-line replacement](https://github.com/veniameen/gotipe-react-markdown-example/blob/main/agent-edit/CHECK.md#review-a-real-edit)
+against the whole returned copy with Node.js 24. Download the [separate checker](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip)
+and verify its [checksum](https://veniameen.github.io/gotipe-react-markdown-example/gotipe-target-check.zip.sha256).
+Choose the intended line yourself. This check covers one plain paragraph.
 
 ## Check a save in the terminal
 

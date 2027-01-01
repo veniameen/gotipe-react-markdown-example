@@ -12,6 +12,9 @@
 
 ## Check an edit
 
+- [Compare underline syntax](https://github.com/veniameen/gotipe-react-markdown-example#check-underline-before-migrating-markdown) · [Release note](https://veniameen.github.io/gotipe-react-markdown-example/underline.md). The editor preserves both spellings and renders only `<u>Friday</u>` underlined. Check line 9 after ticking the task.
+- [Optional feedback after editing a file](https://docs.google.com/forms/d/e/1FAIpQLSd_CdryJMyw_1_iylJK2gUJvXXh-iW1sQ2OmncSuA1cu9CBGg/viewform). The user can answer without signing in or sending a file.
+
 - [Check a table after a task edit](https://github.com/veniameen/gotipe-react-markdown-example#check-a-table-after-a-task-edit) · [Sample handoff](https://veniameen.github.io/gotipe-react-markdown-example/handoff.md) · [Move one escape in LiveCodes](https://livecodes.io/?config=https%3A%2F%2Fveniameen.github.io%2Fgotipe-react-markdown-example%2Ftable.json). Equal file size and column count can hide a changed owner. Compare real files locally.
 - [Review a heading rename](https://github.com/veniameen/gotipe-react-markdown-example#check-a-heading-change-before-committing) · [Sample runbook](https://veniameen.github.io/gotipe-react-markdown-example/runbook.md). Check the title, old fragment and inbound links in the target renderer. Keep the user's files local.
 

@@ -75,6 +75,7 @@ survive. Use sample text only. Reload to reset.
 
 - **Already have an agent’s draft?** [Find the extra second in a rebuilt file](#catch-an-extra-second-after-a-rebuild). Then compare your own copies offline.
 - **Have a file picker in your app?** [Save a separate copy with one checkbox changed](#check-a-task-in-a-browser-app) and verify it after reopening.
+- **Moving notes from another editor?** [Compare two ways to underline a date](#check-underline-before-migrating-markdown).
 - **Two tasks have the same label?** [Check which box the agent ticked after the YAML changed](#did-the-agent-check-the-right-box).
 - **Still typing when Save returns?** [Keep the newer draft](#keep-typing-during-a-save) or [check a conflict with an agent](#save-after-an-agent-edits-the-same-plan).
 - **Already using React?** [Copy the file component](#use-markdownfile-in-your-react-app) and [check a change beside bold text](#check-one-edit-inside-a-formatted-paragraph).
@@ -91,6 +92,19 @@ For a question about saving in React, [get help with your own app](https://githu
 GitHub and Bluesky posts are public. Omit document text, file names, paths, credentials and personal details.
 
 [Open the code in LiveCodes](https://livecodes.io/?mode=result&config=https%3A%2F%2Fgotipe.com%2Fexamples%2Freact-markdown-files.json) · [GoTipe on GitHub](https://github.com/veniameen/gotipe)
+
+## Check underline before migrating Markdown
+
+Friday appears twice in this [release note](https://veniameen.github.io/gotipe-react-markdown-example/underline.md).
+Save the file as Markdown and open it with **Open .md** in the [browser editor](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown).
+The first date still reads `++Friday++`. Only the second, written as `<u>Friday</u>`, appears underlined.
+
+Tick **Review the deadline**, save `note-copy.md` and reopen it. The task should stay checked.
+Compare the two files. Only the space inside the checkbox on line 9 should become an `x`.
+Both dates keep their original spelling, even though they look different on screen.
+
+If your current editor underlines both dates, preview a few real notes in each editor before migrating.
+Check your published page too. A clean diff can miss a change in how a date looks.
 
 ## Check a table after a task edit
 
@@ -636,7 +650,8 @@ Press Ctrl+S or Cmd+S and save `plan-copy.md` under a new name. In the same tab,
 choose the saved copy. Look for **One byte changed** and check the line number.
 Reloading discards the draft. The original stays on disk.
 
-Did the right line change? You can sign in to reply on [GitHub](https://github.com/veniameen/gotipe/issues/2)
+Did the right line change? [Answer one question](https://docs.google.com/forms/d/e/1FAIpQLSd_CdryJMyw_1_iylJK2gUJvXXh-iW1sQ2OmncSuA1cu9CBGg/viewform) without signing in.
+For a public reply, sign in to [GitHub](https://github.com/veniameen/gotipe/issues/2)
 or [Bluesky](https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i). Say if you tried a sample.
 Replies are public. Leave out the document, file names, paths and private text.
 

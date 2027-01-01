@@ -60,6 +60,10 @@ const separate = 'target="_blank" rel="noopener noreferrer"';
 const form = readme.match(/https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform/)?.[0];
 assert(form && html.includes(`href="${form}" ${separate}>answer one question about your edit</a>`));
 assert.equal(html.split("docs.google.com").length, 2);
+for (const path of ["scripts/offline.md", ".github/pages/llms.txt"]) {
+  const guideText = await readFile(path, "utf8");
+  assert(guideText.includes(`(${form})`), `Check the feedback link in ${path}`);
+}
 const offline = `<a href="${editor}#offline" ${separate}>Get the offline editor</a>`;
 assert.equal(html.split(offline).length, 2);
 const planReply = "https://bsky.app/profile/veniameen.bsky.social/post/3n4qpw3dhqk2i";

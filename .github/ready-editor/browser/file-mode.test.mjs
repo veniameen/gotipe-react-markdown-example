@@ -89,6 +89,28 @@ async function checkHeadingRename(page) {
   assert.equal(await readFile("samples/STAGING.md", "utf8"), reviewed);
 }
 
+async function checkUnderline(page) {
+  const original = await readFile("dist/underline.md");
+  assert.deepEqual(original, await readFile("samples/UNDERLINE.md"));
+  const text = original.toString();
+  assert.match(text.split("\n")[8], /^- \[ \] Review the /);
+  const editor = page.locator("[contenteditable=true]").first();
+  const task = page.getByRole("checkbox");
+  await openFile(page, original);
+  await page.getByRole("heading", { name: "Release note" }).waitFor();
+  assert.equal(await task.isChecked(), false);
+  await task.click();
+  const copy = await saveCopy(page);
+  assert.deepEqual(copy, Buffer.from(text.replace("- [ ]", "- [x]")));
+  const previous = await task.elementHandle();
+  await openFile(page, copy);
+  await page.waitForFunction(element => !element.isConnected, previous);
+  assert.equal(await task.isChecked(), true);
+  assert.ok((await editor.innerText()).includes("++Friday++"));
+  assert.deepEqual(await editor.locator("u").allTextContents(), ["Friday"]);
+  assert.deepEqual(await saveCopy(page), copy);
+}
+
 test("the published editor opens a file with or without query parameters", async (t) => {
   const browser = await chromium.launch({ headless: true });
   t.after(() => browser.close());
@@ -203,6 +225,9 @@ test("the published editor opens a file with or without query parameters", async
         });
         await run.test("renaming a heading preserves the original link and title", async () => {
           await checkHeadingRename(page);
+        });
+        await run.test("both date spellings survive but only the HTML date is underlined", async () => {
+          await checkUnderline(page);
         });
       }
       await page.close();

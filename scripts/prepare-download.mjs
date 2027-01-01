@@ -41,6 +41,7 @@ const files = [
   "samples/LATEST.md",
   "samples/REBUILT.md",
   "samples/RELEASE.md",
+  "samples/UNDERLINE.md",
   "samples/HANDOFF.md",
   "samples/RUNBOOK.md",
   "samples/STAGING.md",

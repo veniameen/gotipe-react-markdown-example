@@ -65,7 +65,7 @@ export async function pageMetadata(name, html) {
       await publish("touch/" + asset);
     }
     await publish("release.md");
-    for (const sample of ["RUNBOOK", "HANDOFF"]) {
+    for (const sample of ["RUNBOOK", "HANDOFF", "UNDERLINE"]) {
       const file = new URL(`../../samples/${sample}.md`, import.meta.url);
       assert((await lstat(file)).isFile());
       await writeFile(`dist/${sample.toLowerCase()}.md`, await readFile(file), { flag: "wx" });
