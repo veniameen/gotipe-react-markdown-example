@@ -8,7 +8,8 @@ on small screens). Open the downloaded `note-copy.md` and compare it with the
 original. No account or installation required.
 The editor reads the file locally and skips external images. A link you follow can open another site.
 
-**Checking a generated table?** [See what a misplaced backslash does to two cells](#check-a-table-after-a-task-edit).
+**Did a pasted table turn into lines of pipes?** [Open the Markdown source as a file](#why-did-the-table-paste-as-text).
+If the table renders but a value moved, [check the backslash between two cells](#check-a-table-after-a-task-edit).
 
 **Renaming a heading?** [Check the links that point to it](#check-a-heading-change-before-committing).
 A one-word diff can still break the table of contents.
@@ -105,6 +106,23 @@ Both dates keep their original spelling, even though they look different on scre
 
 If your current editor underlines both dates, preview a few real notes in each editor before migrating.
 Check your published page too. A clean diff can miss a change in how a date looks.
+
+## Why did the table paste as text?
+
+Pasting Markdown into a paragraph can leave the pipes and `- [ ]` visible
+as text. **Open .md** parses the whole file, including tables and tasks.
+If the paste was your last edit, undo it. Save any other work before
+switching files.
+
+For a draft from an agent or IDE, save the original source as a UTF-8
+`.md` file. Leave out any outer code fence the chat used just to display
+the draft. Keep the fences around code that belongs in the document.
+
+Try it with [handoff.md](https://veniameen.github.io/gotipe-react-markdown-example/handoff.md).
+Open the file with **Open .md** in the [editor](https://veniameen.github.io/gotipe-react-markdown-example/editor/?markdown).
+Can you tick **Verify owner**? Look for **Docs | Beta** in one cell and
+**Jo** in the next. [Check the saved copy](#check-a-table-after-a-task-edit)
+before replacing your original.
 
 ## Check a table after a task edit
 
