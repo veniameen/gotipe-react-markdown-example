@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
+import { editor } from "../pages/metadata.mjs";
 
 const shared = [".gitignore", "AGENTS.md", "README.md", "package.json", "tsconfig.json"];
 const projects = {
@@ -36,7 +37,11 @@ for (const [name, files] of Object.entries(projects)) {
   assert.deepEqual(names.sort(), [...shared, ...files].sort());
   const manifest = JSON.parse(git("show", `HEAD:examples/${name}/package.json`).toString());
   assert.equal(manifest.license, "MIT");
-  if (name === "vite-react") assert.match(manifest.scripts.markdown, /\?markdown/);
+  if (name === "vite-react") {
+    assert.match(manifest.scripts.markdown, /\?markdown/);
+    const readme = git("show", tree + "/README.md").toString();
+    assert(readme.includes(`](${editor})`), "Vite README must link to the hosted file editor");
+  }
 
   const root = `gotipe-${name}`;
   const file = `${root}.zip`;
